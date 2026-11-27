@@ -26,10 +26,9 @@
 			})}
 		</span>
 		<div class="social-links">
-			<span>vpsDB は <a href="https://github.com/otoDB/otoDB">otoDB</a> のフォークです</span>
-			<!-- 公開用リポジトリを作ったら下のコメントを外してURLを入れる -->
-			<!-- / <a href="https://github.com/あなたのユーザー名/リポジトリ名">Source</a> -->
-		</div>
+<span>vpsDB は <a href="https://github.com/otoDB/otoDB" target="_blank" rel="noopener noreferrer">otoDB</a> のフォークです</span>
+<span> / <a href="https://github.com/NessVi0let/vpsDB" target="_blank" rel="noopener noreferrer">ソースコード (GitHub)</a></span>
+</div>
 	</div>
 
 	<div class="footer-right flex items-center"><!-- 言語切り替え一時無効化 --></div>
