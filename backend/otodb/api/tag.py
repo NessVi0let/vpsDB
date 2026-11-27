@@ -666,10 +666,13 @@ def update(
 	tag.category = payload.category
 	tag.save()
 
-	ps = [
-		get_object_or_404(TagWork, slug=s)
-		for s in [slugify_tag(p) for p in payload.parent_slugs]
-	]
+	ps = []
+	for raw_p in payload.parent_slugs:
+		s = slugify_tag(raw_p)
+		try:
+			ps.append(TagWork.objects.get(slug=s))
+		except TagWork.DoesNotExist:
+			ps.append(TagWork.objects.create(name=raw_p.replace('_', ' ')))
 	ps = [p.aliased_to if p.aliased_to else p for p in ps]
 	assert payload.primary is None or 0 <= payload.primary < len(ps)
 	tag.childhood.exclude(parent__in=ps).delete()

@@ -24,3 +24,7 @@ CLAUDE.local.md
 
 # Shared agent overrides
 AGENTS.override.md
+
+# Local media uploads and temporary files
+media/
+cookies.txt

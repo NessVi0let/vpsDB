@@ -42,7 +42,7 @@
 
 <Section title={m.orange_born_seal_ascend()}>
 	<div class="flex flex-col gap-8">
-		<div>
+		{#if false}<div>
 			<label for="language" class="font-bold">{m.hour_loud_squirrel_ascend()}</label>
 			<div class="mt-1 flex items-center gap-2">
 				<select
@@ -58,7 +58,7 @@
 				</select>
 				<span class="text-otodb-content-fainter italic">{m.calm_wide_swan_rest()}</span>
 			</div>
-		</div>
+		</div>{/if}
 
 		<div>
 			<div id="theme-label" class="font-bold">{m.acidic_sound_opossum_bump()}</div>

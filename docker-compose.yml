@@ -8,6 +8,7 @@ x-backend: &backend
     OTODB_DB_HOST: db
     OTODB_DB_PORT: "5432"
     OTODB_VALKEY_URL: valkey://valkey:6379/0
+    OTODB_COOKIES_FILE: /app/cookies.txt
   working_dir: /app
   depends_on:
     - db
@@ -39,6 +40,7 @@ services:
     volumes:
       - ./cookies.txt:/app/cookies.txt:ro # Mount cookies for yt-dlp
       - static:/srv/static
+      - ./media:/app/media
     stop_signal: SIGINT
 
   frontend:
@@ -47,6 +49,8 @@ services:
       context: ./frontend
       additional_contexts:
         backend: ./backend
+    ports:
+      - "5173:5173"
     env_file:
       - .env
     environment:
@@ -67,6 +71,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
       - static:/srv/static
+      - ./media:/app/media
     depends_on:
       - backend
       - frontend

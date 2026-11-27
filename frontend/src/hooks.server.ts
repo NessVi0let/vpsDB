@@ -21,10 +21,12 @@ if (env.OTODB_FRONTEND_SENTRY_DSN) {
 }
 
 defineCustomServerStrategy('custom-userPreference', {
-	getLocale: () => {
-		const lang = getRequestEvent().locals.user?.prefs.LANGUAGE;
-		return lang ? resolveLanguageKeyById(lang) : undefined;
-	}
+getLocale: () => {
+// 一時的に日本語固定（翻訳準備後に下の2行に戻す）
+return 'ja';
+// const lang = getRequestEvent().locals.user?.prefs.LANGUAGE;
+// return lang ? resolveLanguageKeyById(lang) : undefined;
+}
 });
 
 const handleParaglide: Handle = ({ event, resolve }) =>

@@ -115,13 +115,13 @@
 
 <svelte:head>
 	{#if page.data.head?.title}
-		<title>{page.data.head.title} | otoDB</title>
+		<title>{page.data.head.title} | vpsDB</title>
 		<meta property="og:title" content={page.data.head.title} />
 		<meta name="twitter:title" content={page.data.head.title} />
 	{:else}
-		<title>otoDB</title>
-		<meta property="og:title" content="otoDB" />
-		<meta name="twitter:title" content="otoDB" />
+		<title>vpsDB</title>
+		<meta property="og:title" content="vpsDB" />
+		<meta name="twitter:title" content="vpsDB" />
 	{/if}
 	{#if page.data.head?.description}
 		<meta name="description" content={page.data.head.description} />
@@ -167,7 +167,7 @@
 	<header class="relative col-span-2 px-6 py-16 md:px-48">
 		<address class="font-mono text-2xl italic">
 			<a href="/" class="no-underline!">
-				{m.mild_loud_shad_enchant({ type: 'otoDB', name: m.glad_born_mouse_taste() })}
+				{m.mild_loud_shad_enchant({ type: 'vpsDB', name: m.glad_born_mouse_taste() })}
 			</a>
 		</address>
 	</header>
