@@ -52,7 +52,7 @@ nav {
 }
 
 body::after {
-	content: 'the otomad/ytpmv database';
+	content: 'the vocal percussion database';
 	position: absolute;
 	top: 5rem;
 	left: 10rem;

@@ -121,10 +121,10 @@ const baseData = {
 	head: {
 		title: m.glad_born_mouse_taste(),
 		description: m.mild_loud_shad_enchant({
-			type: 'otoDB',
+			type: 'vpsDB',
 			name: m.glad_born_mouse_taste()
 		}),
-		image: 'https://otodb.net/thumb.png'
+		image: '/thumb.png'
 	}
 };
 

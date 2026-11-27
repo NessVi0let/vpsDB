@@ -92,7 +92,7 @@ app = Litestar(
 	middleware=[CrossOriginProtectionMiddleware(), SessionAuthMiddleware],
 	openapi_config=None
 	if settings.OTODB_PROTECT_API_DOCS
-	else OpenAPIConfig(title='otoDB', version='1'),
+	else OpenAPIConfig(title='vpsDB', version='1'),
 	plugins=[SQLAlchemyPlugin(config=config)],
 	lifespan=[scheduler(jobs, config.get_engine)],
 	debug=settings.DEBUG,

@@ -1,7 +1,6 @@
-name: otodb
+name: vpsdb
 
 x-backend: &backend
-  image: ghcr.io/otodb/otodb-backend:latest
   env_file:
     - .env
   environment:
@@ -44,7 +43,6 @@ services:
     stop_signal: SIGINT
 
   frontend:
-    image: ghcr.io/otodb/otodb-frontend:latest
     build:
       context: ./frontend
       additional_contexts:
@@ -75,12 +73,6 @@ services:
     depends_on:
       - backend
       - frontend
-
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: 172.20.0.0/24
 
 volumes:
   postgres17_data:

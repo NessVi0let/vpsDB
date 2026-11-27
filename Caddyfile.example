@@ -1,4 +1,4 @@
-otodb.net {
+example.com {
 	handle_path /static/* {
 		root * /srv/static
 		file_server

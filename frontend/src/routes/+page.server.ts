@@ -2,7 +2,7 @@ import client from '$lib/api.server';
 import type { PageServerLoad } from './$types';
 import { m } from '$lib/paraglide/messages';
 
-export const load: PageServerLoad = async ({ fetch }) => {
+export const load: PageServerLoad = async ({ fetch, url }) => {
 	const [randomWork, recentWork, changes, posts] = await Promise.all([
 		client.GET('/api/work/random', {
 			fetch,
@@ -33,7 +33,7 @@ export const load: PageServerLoad = async ({ fetch }) => {
 				type: 'vpsDB',
 				name: m.glad_born_mouse_taste()
 			}),
-			image: '/thumb.png'
+			image: new URL('/thumb.png', url.origin).href
 		}
 	};
 };
