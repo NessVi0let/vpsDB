@@ -33,7 +33,7 @@ export const load: PageServerLoad = async ({ fetch }) => {
 				type: 'vpsDB',
 				name: m.glad_born_mouse_taste()
 			}),
-			image: 'https://otodb.net/thumb.png'
+			image: '/thumb.png'
 		}
 	};
 };

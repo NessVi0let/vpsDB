@@ -156,7 +156,7 @@
 	a[href^='//'],
 	a[href^='http://'],
 	a[href^='https://'] {
-		&:not([href^='http://otodb.net']):not([href^='https://otodb.net'])::after {
+		&::after {
 			content: '';
 			display: inline-block;
 			background-image: url(/external-link.svg);

@@ -202,70 +202,70 @@ def reset_password(request: HttpRequest, body: ResetPasswordRequestSchema):
 
 PASSWORD_RESET_EMAIL = {
 	LanguageTypes.ENGLISH: [
-		'[otodb.net] Reset Your Password',
+		'[vpsDB] Reset Your Password',
 		lambda name, token: (
 			f"""Hello {name},
 
 
 A request to reset your password has been issued. To reset your password, go here:
-https://otodb.net/reset_password?token={token}
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/reset_password?token={token}
 
 Do not share this link with anyone. If you did not try to reset your password, ignore this email.
 
 
-otoDB
-https://otodb.net/
+vpsDB
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/
 """
 		),
 	],
 	LanguageTypes.JAPANESE: [
-		'[otodb.net] パスワード再設定のご案内',
+		'[vpsDB] パスワード再設定のご案内',
 		lambda name, token: (
 			f"""{name} 様
 
 
 パスワード再設定のリクエストがありました。パスワードを再設定するには、以下のリンクにアクセスしてください：
-https://otodb.net/reset_password?token={token}
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/reset_password?token={token}
 
 このリンクを他人と共有しないでください。もしパスワード再設定のリクエストに心当たりがない場合は、このメールを無視してください。
 
 
-otoDB
-https://otodb.net/
+vpsDB
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/
 """
 		),
 	],
 	LanguageTypes.SIMPLIFIED_CHINESE: [
-		'[otodb.net] 重置您的密码',
+		'[vpsDB] 重置您的密码',
 		lambda name, token: (
 			f"""{name}，您好：
 
 
 我们收到一个重置您密码的请求。要重置密码，请访问：
-https://otodb.net/reset_password?token={token}
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/reset_password?token={token}
 
 请不要将此链接分享给任何人。如果您未申请重置密码，请忽略此邮件。
 
 
-otoDB
-https://otodb.net/
+vpsDB
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/
 """
 		),
 	],
 	LanguageTypes.KOREAN: [
-		'[otodb.net] 비밀번호 재설정 안내',
+		'[vpsDB] 비밀번호 재설정 안내',
 		lambda name, token: (
 			f"""{name}님 안녕하세요,
 
 
 비밀번호 재설정 요청이 접수되었습니다. 비밀번호를 재설정하려면 아래 링크를 방문하세요:
-https://otodb.net/reset_password?token={token}
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/reset_password?token={token}
 
 이 링크를 다른 사람과 공유하지 마십시오. 비밀번호 재설정을 요청하지 않으셨다면 이 이메일을 무시하시면 됩니다.
 
 
-otoDB
-https://otodb.net/
+vpsDB
+https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/
 """
 		),
 	],
@@ -310,7 +310,7 @@ def send_reset_password_token(request: HttpRequest, body: SendResetTokenRequestS
 			send_email,
 			subject=PASSWORD_RESET_EMAIL[language][0],
 			body=PASSWORD_RESET_EMAIL[language][1](user.username, user.reset_token),
-			from_email='noreply@otodb.net',
+			from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@localhost'),
 			to=[user.email],
 		)
 	except Account.DoesNotExist:

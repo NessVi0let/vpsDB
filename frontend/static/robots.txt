@@ -67,9 +67,9 @@ Allow: /*/search$
 Disallow: /*/search?
 
 # Sitemaps
-Sitemap: https://otodb.net/sitemap.xml?type=works
-Sitemap: https://otodb.net/sitemap.xml?type=tags
-Sitemap: https://otodb.net/sitemap.xml?type=song_attributes
-Sitemap: https://otodb.net/sitemap.xml?type=lists
-Sitemap: https://otodb.net/sitemap.xml?type=posts
-Sitemap: https://otodb.net/sitemap.xml?type=profiles
+# Sitemap: https://your-domain.example/sitemap.xml?type=works
+# Sitemap: https://your-domain.example/sitemap.xml?type=tags
+# Sitemap: https://your-domain.example/sitemap.xml?type=song_attributes
+# Sitemap: https://your-domain.example/sitemap.xml?type=lists
+# Sitemap: https://your-domain.example/sitemap.xml?type=posts
+# Sitemap: https://your-domain.example/sitemap.xml?type=profiles
