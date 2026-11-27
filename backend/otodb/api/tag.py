@@ -77,6 +77,7 @@ from .common import (
 	get_search_grammar,
 	make_alt_value_parser,
 	make_range_metatag,
+	normalize_connection_url,
 	post_relations,
 	profile_connection_parsers,
 	re_to_parser,
@@ -716,7 +717,8 @@ def connection(request: HttpRequest, tag_slug: str):
 def query_parser(param_arg: str, param_match=None):
 	def match(link):
 		try:
-			parse = parse_qs(urlparse(link).query)[param_arg][0]
+			normalized = normalize_connection_url(link, strip_query=False)
+			parse = parse_qs(urlparse(normalized).query)[param_arg][0]
 			if param_match is None or param_match(parse):
 				return parse
 		except KeyError, IndexError, ValueError:
@@ -727,8 +729,9 @@ def query_parser(param_arg: str, param_match=None):
 
 def parser_conjunction(parser, conditions):
 	def match(link):
-		if all(c(link) for c in conditions):
-			return parser(link)
+		normalized = normalize_connection_url(link, strip_query=False)
+		if all(c(normalized) for c in conditions):
+			return parser(normalized)
 
 	return match
 
@@ -736,48 +739,48 @@ def parser_conjunction(parser, conditions):
 song_connection_parser = make_alt_value_parser(
 	(
 		SongConnectionTypes.VGMDB,
-		re_to_parser(re.compile(r'https?:\/\/vgmdb\.net\/album\/(\d+)(?:\/*)?')),
+		re_to_parser(re.compile(r'(?:https?://)?vgmdb\.net/album/(\d+)/?')),
 	),
 	(
 		SongConnectionTypes.VOCADB,
-		re_to_parser(re.compile(r'https?:\/\/vocadb\.net\/S\/(\d+)(?:\/*)?')),
+		re_to_parser(re.compile(r'(?:https?://)?vocadb\.net/S/(\d+)/?')),
 	),
 	(
 		SongConnectionTypes.DISCOGS,
 		re_to_parser(
-			re.compile(r'https?:\/\/www\.discogs\.com\/master\/(\d+)(?:\/*)?')
+			re.compile(
+				r'(?:https?://)?(?:www\.)?discogs\.com/(?:[a-z]{2}/)?master/(\d+)(?:-[^/?#]+)?/?'
+			)
 		),
 	),
 	(
 		SongConnectionTypes.MUSICBRAINZ,
 		re_to_parser(
-			re.compile(r'https?:\/\/musicbrainz\.org\/recording\/([a-f0-9-]+)(?:\/*)?')
+			re.compile(r'(?:https?://)?musicbrainz\.org/recording/([a-f0-9-]+)/?')
 		),
 	),
 	(
 		SongConnectionTypes.RATEYOURMUSIC,
-		re_to_parser(
-			re.compile(r'https?:\/\/rateyourmusic\.com\/song\/([^/]+)(?:\/+)?')
-		),
+		re_to_parser(re.compile(r'(?:https?://)?rateyourmusic\.com/song/([^/?#]+)/?')),
 	),
 	(
 		SongConnectionTypes.DOJINMUSIC,
 		re_to_parser(
-			re.compile(r'https?:\/\/www.dojin-music\.info\/song\/(\d+)(?:\/+)?')
+			re.compile(r'(?:https?://)?(?:www\.)?dojin-music\.info/song/(\d+)/?')
 		),
 	),
 	(
 		SongConnectionTypes.TOUHOUDB,
-		re_to_parser(re.compile(r'https?:\/\/touhoudb\.com\/S\/(\d+)(?:\/*)?')),
+		re_to_parser(re.compile(r'(?:https?://)?touhoudb\.com/S/(\d+)/?')),
 	),
 	(
 		SongConnectionTypes.REMYWIKI,
-		re_to_parser(re.compile(r'https?:\/\/remywiki\.com\/(.+?)(?:\/*)?')),
+		re_to_parser(re.compile(r'(?:https?://)?remywiki\.com/([^?#]+?)/*')),
 	),
 	(
 		SongConnectionTypes.SILENTBLUE,
 		re_to_parser(
-			re.compile(r'https?:\/\/silentblue\.remywiki\.com\/(.+?)(?:\/*)?')
+			re.compile(r'(?:https?://)?silentblue\.remywiki\.com/([^?#]+?)/*')
 		),
 	),
 	(
@@ -786,14 +789,14 @@ song_connection_parser = make_alt_value_parser(
 			query_parser('songid', lambda s: s.isdigit()),
 			[
 				lambda link: re.compile(
-					r'https?:\/\/zenius-i-vanisher\.com\/v5\.2\/songdb\.php'
+					r'(?:https?://)?(?:www\.)?zenius-i-vanisher\.com/v5\.2/songdb\.php(?:[?#]|$)'
 				).match(link),
 			],
 		),
 	),
 	(
 		SongConnectionTypes.NNDMEDLEYWIKI,
-		re_to_parser(re.compile(r'https?:\/\/medley\.bepis\.io\/wiki\/(.+?)(?:\/*)?')),
+		re_to_parser(re.compile(r'(?:https?://)?medley\.bepis\.io/wiki/([^?#]+?)/*')),
 	),
 	(
 		SongConnectionTypes.MODARCHIVE,
@@ -801,9 +804,9 @@ song_connection_parser = make_alt_value_parser(
 			query_parser('query', lambda s: s.isdigit()),
 			[
 				lambda link: query_parser('request')(link) == 'view_by_moduleid',
-				lambda link: re.compile(r'https?:\/\/modarchive\.org\/index.php').match(
-					link
-				),
+				lambda link: re.compile(
+					r'(?:https?://)?(?:www\.)?modarchive\.org/index\.php(?:[?#]|$)'
+				).match(link),
 			],
 		),
 	),
@@ -812,82 +815,96 @@ song_connection_parser = make_alt_value_parser(
 tag_work_connection_parser = make_alt_value_parser(
 	(
 		TagWorkConnectionTypes.OTOMADWIKI,
-		re_to_parser(re.compile(r'https?:\/\/otomad\.wiki\/([^/?#]+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?(?:www\.)?otomad\.wiki/([^?#]+?)/*')),
 	),
 	(
 		TagWorkConnectionTypes.OTOMADFANDOM,
 		re_to_parser(
-			re.compile(r'https?:\/\/otomad\.fandom\.com\/ja\/wiki\/([^/?#]+)\/?')
+			re.compile(r'(?:https?://)?otomad\.fandom\.com/ja/wiki/([^?#]+?)/*')
 		),
 	),
 	(
 		TagWorkConnectionTypes.NICOPEDIA,
 		re_to_parser(
-			re.compile(r'https?:\/\/dic\.nicovideo\.jp\/((?:a|v|u|l)\/[^/?#]+)\/?')
+			re.compile(
+				r'(?:https?://)?(?:sp\.)?dic\.nicovideo\.jp/((?:a|v|u|l)/[^/?#]+)/?'
+			)
 		),
 	),
 	(
 		TagWorkConnectionTypes.PIXIV_DICT,
-		re_to_parser(re.compile(r'https?:\/\/dic\.pixiv\.net\/a\/([^/?#]+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?dic\.pixiv\.net/a/([^/?#]+)/?')),
 	),
 	(
 		TagWorkConnectionTypes.WIKIPEDIA,
-		re_to_parser(re.compile(r'https?:\/\/en\.wikipedia\.org\/wiki\/([^/?#]+)\/?')),
+		re_to_parser(
+			re.compile(r'(?:https?://)?en\.(?:m\.)?wikipedia\.org/wiki/([^?#]+?)/*')
+		),
 	),
 	(
 		TagWorkConnectionTypes.NAMUWIKI,
 		re_to_parser(
-			re.compile(r'https?:\/\/(?:[a-z]{2,}\.)?namu\.wiki\/w\/([^/?#]+)\/?')
+			re.compile(r'(?:https?://)?(?:[a-z]{2,}\.)?namu\.wiki/w/([^?#]+?)/*')
 		),
 	),
 	(
 		TagWorkConnectionTypes.KNOWYOURMEME,
-		re_to_parser(re.compile(r'https?:\/\/knowyourmeme\.com\/([^?#]+)\/?')),
+		re_to_parser(
+			re.compile(r'(?:https?://)?(?:www\.)?knowyourmeme\.com/([^?#]+?)/*')
+		),
 	),
 )
 
 media_connection_parser = make_alt_value_parser(
 	(
 		MediaConnectionTypes.ANIKORE,
-		re_to_parser(re.compile(r'https?:\/\/www\.anikore\.jp\/anime\/(\d+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?(?:www\.)?anikore\.jp/anime/(\d+)/?')),
 	),
 	(
 		MediaConnectionTypes.BANGUMI,
-		re_to_parser(re.compile(r'https?:\/\/bangumi\.tv\/subject\/(\d+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?(?:bangumi|bgm)\.tv/subject/(\d+)/?')),
 	),
 	(
 		MediaConnectionTypes.ANIDB,
-		re_to_parser(re.compile(r'https?:\/\/anidb\.net\/anime\/(\d+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?anidb\.net/anime/(\d+)/?')),
 	),
 	(
 		MediaConnectionTypes.MYANIMELIST,
-		re_to_parser(re.compile(r'https?:\/\/myanimelist\.net\/anime\/(\d+)\/?')),
+		re_to_parser(
+			re.compile(
+				r'(?:https?://)?(?:www\.)?myanimelist\.net/anime/(\d+)(?:/[^/?#]+)?/?'
+			)
+		),
 	),
 	(
 		MediaConnectionTypes.ANILIST,
-		re_to_parser(re.compile(r'https?:\/\/anilist\.co\/anime\/(\d+)\/?')),
+		re_to_parser(
+			re.compile(r'(?:https?://)?anilist\.co/anime/(\d+)(?:/[^/?#]+)?/?')
+		),
 	),
 	(
 		MediaConnectionTypes.KITSU,
-		re_to_parser(re.compile(r'https?:\/\/kitsu\.io\/anime\/([^/?#]+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?kitsu\.(?:io|app)/anime/([^/?#]+)/?')),
 	),
 	(
 		MediaConnectionTypes.ANIMEPLANET,
 		re_to_parser(
-			re.compile(r'https?:\/\/www\.anime-planet\.com\/anime\/([^/?#]+)\/?')
+			re.compile(r'(?:https?://)?(?:www\.)?anime-planet\.com/anime/([^/?#]+)/?')
 		),
 	),
 	(
 		MediaConnectionTypes.IMDB,
-		re_to_parser(re.compile(r'https?:\/\/www\.imdb\.com\/title\/(tt\d+)\/?')),
+		re_to_parser(
+			re.compile(r'(?:https?://)?(?:(?:www|m)\.)?imdb\.com/title/(tt\d+)/?')
+		),
 	),
 	(
 		MediaConnectionTypes.LETTERBOXD,
-		re_to_parser(re.compile(r'https?:\/\/letterboxd\.com\/film\/([^/?#]+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?letterboxd\.com/film/([^/?#]+)/?')),
 	),
 	(
 		MediaConnectionTypes.VNDB,
-		re_to_parser(re.compile(r'https?:\/\/vndb\.org\/(v\d+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?vndb\.org/(v\d+)/?')),
 	),
 	(
 		MediaConnectionTypes.EROGAMESCAPE,
@@ -895,22 +912,23 @@ media_connection_parser = make_alt_value_parser(
 			query_parser('game', lambda s: s.isdigit()),
 			[
 				lambda link: re.compile(
-					r'https?:\/\/erogamescape\.dyndns\.org\/~ap2\/ero\/toukei_kaiseki\/game\.php'
+					r'(?:https?://)?(?:www\.)?erogamescape\.dyndns\.org/~ap2/ero/toukei_kaiseki/game\.php(?:[?#]|$)'
 				).match(link),
 			],
 		),
 	),
 	(
 		MediaConnectionTypes.VGMDB,
-		re_to_parser(re.compile(r'https?:\/\/vgmdb\.net\/product\/(\d+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?vgmdb\.net/product/(\d+)/?')),
 	),
 )
 
 
 def make_dead_link_parser(parser):
 	def match(link):
+		link = link.strip()
 		dead = link.startswith('-')
-		parse = parser(link[1:] if dead else link)
+		parse = parser((link[1:] if dead else link).strip())
 		return (dead, parse) if parse else None
 
 	return match
@@ -937,7 +955,7 @@ def edit_connections(request: HttpRequest, tag_slug: str, urls: str):
 	total_parser = make_alt_value_parser(
 		(TagWorkConnection, tag_work_connection_parser), category_parser_tp
 	)
-	urls = [total_parser(url) for url in urls.split('\n') if url.strip()]
+	urls = [total_parser(url.strip()) for url in urls.split('\n') if url.strip()]
 	urls = [url for url in urls if url]
 	general_con = [url for tp, url in urls if tp is TagWorkConnection]
 	category_con = [url for tp, url in urls if tp is not TagWorkConnection]
@@ -1254,6 +1272,7 @@ def similar(request: HttpRequest, tag_slug: str):
 	'query_connection', response={200: ConnectionLookupResponse, 404: Error}
 )
 def query_connection(request: HttpRequest, url: str):
+	url = url.strip()
 	results = {}  # tag.pk -> (tag, has_connection)
 
 	# TagWork connections

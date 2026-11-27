@@ -177,9 +177,11 @@ def edit_connections(request: AuthedHttpRequest, urls: str):
 	user = request.user
 	ProfileConnection.objects.filter(profile=user).delete()
 	urls = [
-		creator_tag_connection_parser(url) for url in urls.split('\n') if url.strip()
+		creator_tag_connection_parser(url.strip())
+		for url in urls.split('\n')
+		if url.strip()
 	]
-	urls = [url for url in urls if url]
+	urls = list(dict.fromkeys(url for url in urls if url))
 	connections = [
 		ProfileConnection(profile=user, site=site, content_id=content_id)
 		for site, content_id in urls

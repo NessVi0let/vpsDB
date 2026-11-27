@@ -437,13 +437,169 @@ UserPreferenceSchema = create_model(
 )
 
 
-def re_to_parser(regex):
+_SCHEME_HOST_RE = re.compile(r'^(https?://)?([^/?#]+\.[^/?#]+)(.*)$', re.IGNORECASE)
+
+_YOUTUBE_CHANNEL_TABS = frozenset(
+	{
+		'featured',
+		'videos',
+		'shorts',
+		'streams',
+		'live',
+		'playlists',
+		'community',
+		'posts',
+		'about',
+		'releases',
+		'podcasts',
+		'store',
+		'membership',
+		'search',
+	}
+)
+
+_YOUTUBE_RESERVED_ROOTS = frozenset(
+	{
+		'watch',
+		'shorts',
+		'playlist',
+		'results',
+		'feed',
+		'live',
+		'clip',
+		'embed',
+		'post',
+		'hashtag',
+		'redirect',
+		'account',
+		'gaming',
+		'music',
+		'kids',
+		'tv',
+		'premium',
+		'paid_memberships',
+		'channel',
+		'c',
+		'user',
+	}
+)
+
+_YOUTUBE_DOMAIN_RE = re.compile(
+	r'(?:https?://)?(?:(?:www|m|music)\.)?youtube\.com/(.+)'
+)
+
+_TWITTER_TABS = frozenset({'with_replies', 'highlights', 'articles', 'media', 'likes'})
+
+_TWITTER_RESERVED_ROOTS = frozenset(
+	{
+		'home',
+		'explore',
+		'notifications',
+		'messages',
+		'search',
+		'settings',
+		'compose',
+		'intent',
+		'hashtag',
+		'i',
+		'login',
+		'signup',
+		'tos',
+		'privacy',
+	}
+)
+
+_TWITTER_DOMAIN_RE = re.compile(
+	r'(?:https?://)?(?:(?:www|mobile)\.)?(?:twitter|x)\.com/(.+)'
+)
+
+_TWITTER_HANDLE_RE = re.compile(r'[A-Za-z0-9_]{1,15}')
+
+
+def normalize_connection_url(link: str, *, strip_query: bool = True) -> str:
+	"""Trim whitespace, optionally strip query/fragment, and lowercase scheme/host."""
+	link = link.strip()
+	if strip_query:
+		link = link.split('#', 1)[0].split('?', 1)[0]
+	m = _SCHEME_HOST_RE.match(link)
+	if m:
+		scheme, host, rest = m.groups()
+		return (scheme.lower() if scheme else '') + host.lower() + rest
+	return link
+
+
+def re_to_parser(regex, *, strip_query: bool = True):
 	def matcher(link):
-		m = regex.fullmatch(link)
+		target = normalize_connection_url(link, strip_query=strip_query)
+		m = regex.fullmatch(target)
 		if m:
 			return m.group(1)
 
 	return matcher
+
+
+def _parse_youtube_profile(link: str) -> str | None:
+	target = normalize_connection_url(link, strip_query=True)
+	m = _YOUTUBE_DOMAIN_RE.fullmatch(target)
+	if not m:
+		return None
+	path = m.group(1).strip('/')
+	if not path:
+		return None
+	parts = path.split('/')
+	head = parts[0]
+
+	if head in ('channel', 'c', 'user'):
+		if len(parts) == 2 and parts[1]:
+			return f'{head}/{parts[1]}'
+		if len(parts) == 3 and parts[1] and parts[2].lower() in _YOUTUBE_CHANNEL_TABS:
+			return f'{head}/{parts[1]}'
+		return None
+
+	if head.startswith('@') or head.lower().startswith('%40'):
+		handle = ('@' + head[3:]) if head.lower().startswith('%40') else head
+		if len(handle) > 1 and (
+			len(parts) == 1
+			or (len(parts) == 2 and parts[1].lower() in _YOUTUBE_CHANNEL_TABS)
+		):
+			return handle
+		return None
+
+	if head.lower() not in _YOUTUBE_RESERVED_ROOTS and (
+		len(parts) == 1
+		or (len(parts) == 2 and parts[1].lower() in _YOUTUBE_CHANNEL_TABS)
+	):
+		return head
+
+	return None
+
+
+def _parse_twitter_profile(link: str) -> str | None:
+	target = normalize_connection_url(link, strip_query=True)
+	m = _TWITTER_DOMAIN_RE.fullmatch(target)
+	if not m:
+		return None
+	path = m.group(1).strip('/')
+	if not path:
+		return None
+	parts = path.split('/')
+
+	if (
+		len(parts) == 3
+		and parts[0] == 'i'
+		and parts[1] == 'user'
+		and parts[2].isdigit()
+	):
+		return f'i/user/{parts[2]}'
+
+	if (
+		_TWITTER_HANDLE_RE.fullmatch(parts[0])
+		and parts[0].lower() not in _TWITTER_RESERVED_ROOTS
+		and (len(parts) == 1 or (len(parts) == 2 and parts[1].lower() in _TWITTER_TABS))
+	):
+		return parts[0]
+
+	return None
 
 
 def make_alt_value_parser(*parsers):
@@ -460,40 +616,47 @@ profile_connection_parsers = [
 	(
 		ProfileConnectionTypes.NICONICO,
 		re_to_parser(
-			re.compile(r'https?:\/\/www\.nico(?:video|log)\.jp\/user\/(\d+)\/?')
-		),
-	),
-	(
-		ProfileConnectionTypes.YOUTUBE,
-		re_to_parser(
-			re.compile(r'https?:\/\/www\.youtube\.com\/([^/?#]+(?:\/[^/?#]+)*)\/?')
-		),
-	),
-	(
-		ProfileConnectionTypes.BILIBILI,
-		re_to_parser(re.compile(r'https?:\/\/space\.bilibili\.com\/(\d+)\/?')),
-	),
-	(
-		ProfileConnectionTypes.TWITTER,
-		re_to_parser(
 			re.compile(
-				r'https?:\/\/(?:twitter|x)\.com\/((?:[A-Za-z0-9_]{1,15})|(?:i\/user\/\d+))\/?'
+				r'(?:https?://)?(?:(?:www|sp)\.)?nico(?:video|log)\.jp/user/(\d+)(?:/(?:top|video|mylist|series|live|follow))?/?'
 			)
 		),
 	),
 	(
+		ProfileConnectionTypes.YOUTUBE,
+		_parse_youtube_profile,
+	),
+	(
+		ProfileConnectionTypes.BILIBILI,
+		re_to_parser(
+			re.compile(
+				r'(?:https?://)?(?:space\.bilibili\.com/|m\.bilibili\.com/space/)(\d+)(?:/(?:video|dynamic|upload(?:/video)?|fans|follow|lists|channel))?/?'
+			)
+		),
+	),
+	(
+		ProfileConnectionTypes.TWITTER,
+		_parse_twitter_profile,
+	),
+	(
 		ProfileConnectionTypes.BLUESKY,
-		re_to_parser(re.compile(r'https?:\/\/bsky\.app\/profile\/(.+?)(?:\/*)')),
+		re_to_parser(re.compile(r'(?:https?://)?bsky\.app/profile/([^/?#]+)/?')),
 	),
 	(
 		ProfileConnectionTypes.SOUNDCLOUD,
-		re_to_parser(re.compile(r'https?:\/\/soundcloud\.com\/(.+?)(?:\/*)')),
+		re_to_parser(
+			re.compile(
+				r'(?:https?://)?(?:(?:www|m)\.)?soundcloud\.com/([^/?#]+)(?:/(?:tracks|popular-tracks|albums|sets|reposts))?/?'
+			)
+		),
 	),
 	(
 		ProfileConnectionTypes.OTOMAD_SITE,
-		re_to_parser(re.compile(r'https?:\/\/otomad\.site\/@([A-Za-z0-9_]+)\/?')),
+		re_to_parser(re.compile(r'(?:https?://)?otomad\.site/@([A-Za-z0-9_]+)/?')),
 	),
-	(ProfileConnectionTypes.WEBSITE, re_to_parser(re.compile(r'(https?://.+)'))),
+	(
+		ProfileConnectionTypes.WEBSITE,
+		re_to_parser(re.compile(r'(https?://.+)'), strip_query=False),
+	),
 ]
 
 
