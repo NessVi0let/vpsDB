@@ -62,12 +62,28 @@ class TestConnectionParsers:
 				'https://www.nicolog.jp/user/33437227?foo=1',
 				(ProfileConnectionTypes.NICONICO, '33437227'),
 			),
-			# Specific mylist stays Website rather than dropping mylist id
+			(
+				'https://www.nicovideo.jp/user/56950469/follow/follower?ref=pc_userpage_top',
+				(ProfileConnectionTypes.NICONICO, '56950469'),
+			),
+			(
+				'https://www.nicovideo.jp/user/56950469/follow/user',
+				(ProfileConnectionTypes.NICONICO, '56950469'),
+			),
 			(
 				'https://www.nicovideo.jp/user/33437227/mylist/999',
+				(ProfileConnectionTypes.NICONICO, '33437227'),
+			),
+			(
+				'https://www.nicovideo.jp/user/33437227/series/12345?ref=pc_userpage',
+				(ProfileConnectionTypes.NICONICO, '33437227'),
+			),
+			# Standalone mylist / watch URLs without /user/<id> stay Website
+			(
+				'https://www.nicovideo.jp/mylist/999',
 				(
 					ProfileConnectionTypes.WEBSITE,
-					'https://www.nicovideo.jp/user/33437227/mylist/999',
+					'https://www.nicovideo.jp/mylist/999',
 				),
 			),
 			# YouTube
@@ -80,11 +96,19 @@ class TestConnectionParsers:
 				(ProfileConnectionTypes.YOUTUBE, 'channel/UCInXAc7Xiy2PwDjNELGQGKQ'),
 			),
 			(
+				'https://www.youtube.com/channel/UCInXAc7Xiy2PwDjNELGQGKQ/channels/featured',
+				(ProfileConnectionTypes.YOUTUBE, 'channel/UCInXAc7Xiy2PwDjNELGQGKQ'),
+			),
+			(
 				'https://youtube.com/@SomeCreator?si=abc123',
 				(ProfileConnectionTypes.YOUTUBE, '@SomeCreator'),
 			),
 			(
 				'https://m.youtube.com/@SomeCreator/shorts#tab',
+				(ProfileConnectionTypes.YOUTUBE, '@SomeCreator'),
+			),
+			(
+				'https://www.youtube.com/@SomeCreator/playlists/featured?view=1',
 				(ProfileConnectionTypes.YOUTUBE, '@SomeCreator'),
 			),
 			(
@@ -123,6 +147,14 @@ class TestConnectionParsers:
 				(ProfileConnectionTypes.BILIBILI, '12345'),
 			),
 			(
+				'https://space.bilibili.com/12345/fans/follow?spm_id_from=333.999.0.0',
+				(ProfileConnectionTypes.BILIBILI, '12345'),
+			),
+			(
+				'https://space.bilibili.com/12345/relation/fans',
+				(ProfileConnectionTypes.BILIBILI, '12345'),
+			),
+			(
 				'https://m.bilibili.com/space/12345?from=search',
 				(ProfileConnectionTypes.BILIBILI, '12345'),
 			),
@@ -133,6 +165,14 @@ class TestConnectionParsers:
 			),
 			(
 				'https://mobile.twitter.com/User_Name/media?lang=ja',
+				(ProfileConnectionTypes.TWITTER, 'User_Name'),
+			),
+			(
+				'https://x.com/User_Name/followers',
+				(ProfileConnectionTypes.TWITTER, 'User_Name'),
+			),
+			(
+				'https://x.com/User_Name/following',
 				(ProfileConnectionTypes.TWITTER, 'User_Name'),
 			),
 			(
@@ -152,11 +192,30 @@ class TestConnectionParsers:
 				(ProfileConnectionTypes.BLUESKY, 'alice.bsky.social'),
 			),
 			(
+				'https://bsky.app/profile/alice.bsky.social/followers',
+				(ProfileConnectionTypes.BLUESKY, 'alice.bsky.social'),
+			),
+			(
+				'https://bsky.app/profile/alice.bsky.social/post/3kabc123',
+				(
+					ProfileConnectionTypes.WEBSITE,
+					'https://bsky.app/profile/alice.bsky.social/post/3kabc123',
+				),
+			),
+			(
 				'https://soundcloud.com/dj_test/tracks?si=xyz',
 				(ProfileConnectionTypes.SOUNDCLOUD, 'dj_test'),
 			),
 			(
+				'https://soundcloud.com/dj_test/followers',
+				(ProfileConnectionTypes.SOUNDCLOUD, 'dj_test'),
+			),
+			(
 				'https://otomad.site/@creator_1?tab=media',
+				(ProfileConnectionTypes.OTOMAD_SITE, 'creator_1'),
+			),
+			(
+				'https://otomad.site/@creator_1/followers',
 				(ProfileConnectionTypes.OTOMAD_SITE, 'creator_1'),
 			),
 			# Generic website preserves query string
@@ -265,7 +324,7 @@ class TestConnectionEndpoints:
 			name='creator_test', category=WorkTagCategory.CREATOR
 		)
 		urls = (
-			'https://www.nicovideo.jp/user/33437227?rf=nvpc&rp=tag&ra=main\r\n'
+			'https://www.nicovideo.jp/user/56950469/follow/follower?ref=pc_userpage_top\r\n'
 			'https://www.youtube.com/channel/UCInXAc7Xiy2PwDjNELGQGKQ/videos?si=123\r\n'
 			'https://dic.nicovideo.jp/a/creator_test?rf=nvpc\r\n'
 		)
@@ -282,18 +341,18 @@ class TestConnectionEndpoints:
 			)
 		)
 		assert set(creator_conns) == {
-			(ProfileConnectionTypes.NICONICO, '33437227', False),
+			(ProfileConnectionTypes.NICONICO, '56950469', False),
 			(ProfileConnectionTypes.YOUTUBE, 'channel/UCInXAc7Xiy2PwDjNELGQGKQ', False),
 		}
 		assert list(
 			TagWorkConnection.objects.filter(tag=tag).values_list('site', 'content_id')
 		) == [(TagWorkConnectionTypes.NICOPEDIA, 'a/creator_test')]
 
-		# query_connection also finds the tag using a URL with tracking params
+		# query_connection also finds the tag using a URL with subpaths and tracking params
 		q_res = tag_client.get(
 			'/query_connection',
 			query_params={
-				'url': 'https://www.nicovideo.jp/user/33437227?rf=nvpc&rp=watch'
+				'url': 'https://www.nicovideo.jp/user/56950469/follow/follower?ref=pc_userpage_top'
 			},
 		)
 		assert q_res.status_code == 200

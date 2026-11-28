@@ -450,10 +450,13 @@ _YOUTUBE_CHANNEL_TABS = frozenset(
 		'community',
 		'posts',
 		'about',
+		'channels',
 		'releases',
 		'podcasts',
+		'courses',
 		'store',
 		'membership',
+		'join',
 		'search',
 	}
 )
@@ -488,7 +491,26 @@ _YOUTUBE_DOMAIN_RE = re.compile(
 	r'(?:https?://)?(?:(?:www|m|music)\.)?youtube\.com/(.+)'
 )
 
-_TWITTER_TABS = frozenset({'with_replies', 'highlights', 'articles', 'media', 'likes'})
+_TWITTER_TABS = frozenset(
+	{
+		'with_replies',
+		'highlights',
+		'articles',
+		'media',
+		'likes',
+		'following',
+		'followers',
+		'verified_followers',
+		'followers_you_follow',
+		'subs',
+		'superfollows',
+		'affiliates',
+		'lists',
+		'topics',
+		'photo',
+		'header_photo',
+	}
+)
 
 _TWITTER_RESERVED_ROOTS = frozenset(
 	{
@@ -546,28 +568,26 @@ def _parse_youtube_profile(link: str) -> str | None:
 	path = m.group(1).strip('/')
 	if not path:
 		return None
-	parts = path.split('/')
+	parts = [p for p in path.split('/') if p]
+	if not parts:
+		return None
 	head = parts[0]
+	head_lower = head.lower()
 
-	if head in ('channel', 'c', 'user'):
-		if len(parts) == 2 and parts[1]:
-			return f'{head}/{parts[1]}'
-		if len(parts) == 3 and parts[1] and parts[2].lower() in _YOUTUBE_CHANNEL_TABS:
-			return f'{head}/{parts[1]}'
+	if head_lower in ('channel', 'c', 'user'):
+		if len(parts) >= 2 and parts[1]:
+			return f'{head_lower}/{parts[1]}'
 		return None
 
-	if head.startswith('@') or head.lower().startswith('%40'):
-		handle = ('@' + head[3:]) if head.lower().startswith('%40') else head
-		if len(handle) > 1 and (
-			len(parts) == 1
-			or (len(parts) == 2 and parts[1].lower() in _YOUTUBE_CHANNEL_TABS)
-		):
+	if head.startswith('@') or head_lower.startswith('%40'):
+		handle = ('@' + head[3:]) if head_lower.startswith('%40') else head
+		if len(handle) > 1:
 			return handle
 		return None
 
-	if head.lower() not in _YOUTUBE_RESERVED_ROOTS and (
+	if head_lower not in _YOUTUBE_RESERVED_ROOTS and (
 		len(parts) == 1
-		or (len(parts) == 2 and parts[1].lower() in _YOUTUBE_CHANNEL_TABS)
+		or (len(parts) >= 2 and parts[1].lower() in _YOUTUBE_CHANNEL_TABS)
 	):
 		return head
 
@@ -582,13 +602,16 @@ def _parse_twitter_profile(link: str) -> str | None:
 	path = m.group(1).strip('/')
 	if not path:
 		return None
-	parts = path.split('/')
+	parts = [p for p in path.split('/') if p]
+	if not parts:
+		return None
 
 	if (
-		len(parts) == 3
-		and parts[0] == 'i'
-		and parts[1] == 'user'
+		len(parts) >= 3
+		and parts[0].lower() == 'i'
+		and parts[1].lower() == 'user'
 		and parts[2].isdigit()
+		and (len(parts) == 3 or parts[3].lower() in _TWITTER_TABS)
 	):
 		return f'i/user/{parts[2]}'
 
@@ -617,7 +640,8 @@ profile_connection_parsers = [
 		ProfileConnectionTypes.NICONICO,
 		re_to_parser(
 			re.compile(
-				r'(?:https?://)?(?:(?:www|sp)\.)?nico(?:video|log)\.jp/user/(\d+)(?:/(?:top|video|mylist|series|live|follow))?/?'
+				r'(?:https?://)?(?:(?:www|sp)\.)?nico(?:video|log)\.jp/user/(\d+)(?:/.*)?',
+				re.IGNORECASE,
 			)
 		),
 	),
@@ -629,7 +653,8 @@ profile_connection_parsers = [
 		ProfileConnectionTypes.BILIBILI,
 		re_to_parser(
 			re.compile(
-				r'(?:https?://)?(?:space\.bilibili\.com/|m\.bilibili\.com/space/)(\d+)(?:/(?:video|dynamic|upload(?:/video)?|fans|follow|lists|channel))?/?'
+				r'(?:https?://)?(?:space\.bilibili\.com/|m\.bilibili\.com/space/)(\d+)(?:/.*)?',
+				re.IGNORECASE,
 			)
 		),
 	),
@@ -639,19 +664,27 @@ profile_connection_parsers = [
 	),
 	(
 		ProfileConnectionTypes.BLUESKY,
-		re_to_parser(re.compile(r'(?:https?://)?bsky\.app/profile/([^/?#]+)/?')),
+		re_to_parser(
+			re.compile(
+				r'(?:https?://)?bsky\.app/profile/([^/?#]+)(?:/(?:follows|followers|media|videos|likes|feeds|lists|starter-packs))?/?'
+			)
+		),
 	),
 	(
 		ProfileConnectionTypes.SOUNDCLOUD,
 		re_to_parser(
 			re.compile(
-				r'(?:https?://)?(?:(?:www|m)\.)?soundcloud\.com/([^/?#]+)(?:/(?:tracks|popular-tracks|albums|sets|reposts))?/?'
+				r'(?:https?://)?(?:(?:www|m)\.)?soundcloud\.com/([^/?#]+)(?:/(?:tracks|popular-tracks|albums|sets|reposts|likes|following|followers|comments))?/?'
 			)
 		),
 	),
 	(
 		ProfileConnectionTypes.OTOMAD_SITE,
-		re_to_parser(re.compile(r'(?:https?://)?otomad\.site/@([A-Za-z0-9_]+)/?')),
+		re_to_parser(
+			re.compile(
+				r'(?:https?://)?otomad\.site/@([A-Za-z0-9_]+)(?:/(?:with_replies|media|following|followers|clips|pages|gallery))?/?'
+			)
+		),
 	),
 	(
 		ProfileConnectionTypes.WEBSITE,
