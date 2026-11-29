@@ -20,7 +20,7 @@ from otodb.models import (
 	TagWorkInstance,
 	WorkSource,
 )
-from otodb.models.enums import ErrorCode, Platform, Rating, WorkOrigin
+from otodb.models.enums import ErrorCode, Platform, Rating, WorkOrigin, WorkStatus
 
 
 def random_str(length):
@@ -376,13 +376,19 @@ class TestWorkSearch:
 		if created_at is not None:
 			MediaWork.objects.filter(pk=work.pk).update(created_at=created_at)
 			work.refresh_from_db()
-		for i, (origin, pub_date) in enumerate(sources):
+		for i, src_spec in enumerate(sources):
+			if len(src_spec) == 3:
+				origin, pub_date, status = src_spec
+			else:
+				origin, pub_date = src_spec
+				status = WorkStatus.AVAILABLE
 			WorkSource.objects.create(
 				media=work,
 				platform=Platform.YOUTUBE,
 				source_id=f'src_{work.pk}_{i}',
 				url=f'https://youtube.com/watch?v=src_{work.pk}_{i}',
 				work_origin=origin,
+				work_status=status,
 				published_date=pub_date,
 				title=f'{title} src {i}',
 				added_by=editor,
@@ -508,17 +514,34 @@ class TestWorkSearch:
 				(WorkOrigin.REUPLOAD, date(2020, 1, 3)),
 			],
 		)
+		w_down_author_with_reupload = self._create_work(
+			editor,
+			'DownAuthorWithReupload',
+			[
+				(WorkOrigin.AUTHOR, date(2020, 1, 4), WorkStatus.DOWN),
+				(WorkOrigin.REUPLOAD, date(2020, 1, 5), WorkStatus.AVAILABLE),
+			],
+		)
+		self._create_work(
+			editor,
+			'DownAuthorOnly',
+			[(WorkOrigin.AUTHOR, date(2020, 1, 6), WorkStatus.DOWN)],
+		)
 		w_reupload_only = self._create_work(
-			editor, 'ReuploadOnly', [(WorkOrigin.REUPLOAD, date(2020, 1, 4))]
+			editor, 'ReuploadOnly', [(WorkOrigin.REUPLOAD, date(2020, 1, 7))]
 		)
 
-		# Any work with at least one author source counts as author
+		# Only works with at least one AVAILABLE author source count as author
 		assert set(self._search_ids(work_client, origin='author')) == {
 			w_author_only.pk,
 			w_both.pk,
 		}
-		# Reupload-only excludes works that also have an author source
-		assert self._search_ids(work_client, origin='reupload') == [w_reupload_only.pk]
+		# Reupload includes works with a reupload and no AVAILABLE author source
+		# (including works whose original author link is DOWN)
+		assert set(self._search_ids(work_client, origin='reupload')) == {
+			w_down_author_with_reupload.pk,
+			w_reupload_only.pk,
+		}
 
 	def test_filter_by_include_and_exclude_tags_with_raw_query(
 		self, editor, work_client

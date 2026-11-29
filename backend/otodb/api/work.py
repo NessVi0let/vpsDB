@@ -721,7 +721,9 @@ def search(
 	if origin == 'author':
 		q = q & Exists(
 			WorkSource.objects.filter(
-				media_id=OuterRef('id'), work_origin=WorkOrigin.AUTHOR
+				media_id=OuterRef('id'),
+				work_origin=WorkOrigin.AUTHOR,
+				work_status=WorkStatus.AVAILABLE,
 			)
 		)
 	elif origin == 'reupload':
@@ -729,7 +731,9 @@ def search(
 			q
 			& ~Exists(
 				WorkSource.objects.filter(
-					media_id=OuterRef('id'), work_origin=WorkOrigin.AUTHOR
+					media_id=OuterRef('id'),
+					work_origin=WorkOrigin.AUTHOR,
+					work_status=WorkStatus.AVAILABLE,
 				)
 			)
 			& Exists(
