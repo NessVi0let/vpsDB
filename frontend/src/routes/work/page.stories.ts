@@ -71,6 +71,22 @@ const baseData = {
 	links,
 	query: '',
 	query_tags: '',
+	sort: '' as '' | 'submitted' | 'published',
+	dir: 'desc' as 'desc' | 'asc',
+	published_from: '',
+	published_to: '',
+	origin: '' as '' | 'author' | 'reupload',
+	include_tags: [] as string[],
+	exclude_tags: [] as string[],
+	filter_tag_meta: {} as Record<
+		string,
+		{
+			name: string;
+			slug: string;
+			category: WorkTagCategory;
+			lang_prefs: { lang: number; tag: string; slug: string }[];
+		}
+	>,
 	results: { items: sampleWorks, count: sampleWorks.length },
 	batch_size: 18,
 	head: {
@@ -111,6 +127,42 @@ export const SearchResults: Story = {
 			query: 'touhou',
 			query_tags: 'touhou',
 			results: { items: [sampleWorks[0]], count: 1 }
+		}
+	}
+};
+
+export const WithUiFilters: Story = {
+	args: {
+		data: {
+			...baseData,
+			sort: 'published',
+			dir: 'asc',
+			published_from: '2018',
+			published_to: '2022',
+			origin: 'author',
+			include_tags: ['touhou', 'parody'],
+			exclude_tags: ['reupload_tag'],
+			filter_tag_meta: {
+				touhou: {
+					name: 'Touhou',
+					slug: 'touhou',
+					category: WorkTagCategory.Source,
+					lang_prefs: []
+				},
+				parody: {
+					name: 'Creator A',
+					slug: 'parody',
+					category: WorkTagCategory.Creator,
+					lang_prefs: []
+				},
+				reupload_tag: {
+					name: 'Bad Apple!!',
+					slug: 'reupload_tag',
+					category: WorkTagCategory.Song,
+					lang_prefs: []
+				}
+			},
+			results: { items: sampleWorks.slice(0, 6), count: 6 }
 		}
 	}
 };

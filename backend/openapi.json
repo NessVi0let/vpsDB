@@ -356,6 +356,112 @@
           },
           {
             "in": "query",
+            "name": "order",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "submitted_asc",
+                    "submitted_desc",
+                    "published_asc",
+                    "published_desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "published_from",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Published From"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "published_to",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Published To"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "author",
+                    "reupload"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include Tags"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "exclude_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exclude Tags"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 30,
@@ -2728,6 +2834,26 @@
               "default": "newest",
               "title": "Order",
               "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "dir",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dir"
             },
             "required": false
           },

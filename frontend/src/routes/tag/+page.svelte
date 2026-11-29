@@ -57,6 +57,10 @@
 			<option value="count">{m.low_icy_lizard_commend()}</option>
 			<option value="name">{m.livid_dull_parakeet_devour()}</option>
 		</select>
+		<select name="dir" value={data.dir ?? 'desc'} aria-label={m.good_heavy_mayfly_spin()}>
+			<option value="desc">{m.sort_dir_desc()}</option>
+			<option value="asc">{m.sort_dir_asc()}</option>
+		</select>
 		<div class="mt-2 flex flex-wrap items-start gap-4">
 			<label class="flex flex-col">
 				{m.loose_trite_bat_roam()}

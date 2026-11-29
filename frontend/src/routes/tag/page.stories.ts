@@ -62,6 +62,7 @@ const baseData = {
 	batch_size: 20,
 	media_type: [],
 	order: 'newest',
+	dir: 'desc' as 'desc' | 'asc',
 	deprecated_only: false,
 	hide_orphans: true,
 	wiki_lang: [],

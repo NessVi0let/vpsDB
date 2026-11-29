@@ -3,7 +3,7 @@ import json
 import random
 import string
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
@@ -13,8 +13,14 @@ from django.contrib.contenttypes.models import ContentType
 
 from otodb.api.common import ApiError
 from otodb.common import process_video_info
-from otodb.models import Comment, MediaWork, WorkSource
-from otodb.models.enums import ErrorCode, Platform, Rating
+from otodb.models import (
+	Comment,
+	MediaWork,
+	TagWork,
+	TagWorkInstance,
+	WorkSource,
+)
+from otodb.models.enums import ErrorCode, Platform, Rating, WorkOrigin
 
 
 def random_str(length):
@@ -359,3 +365,196 @@ class TestWork:
 		work.refresh_from_db()
 		assert work.moved_to is None
 		assert work.title == 'Work'
+
+
+@pytest.mark.django_db
+class TestWorkSearch:
+	"""Tests for work search sorting and filtering parameters."""
+
+	def _create_work(self, editor, title, sources, *, created_at=None, tags=None):
+		work = MediaWork.objects.create(title=title, rating=Rating.GENERAL)
+		if created_at is not None:
+			MediaWork.objects.filter(pk=work.pk).update(created_at=created_at)
+			work.refresh_from_db()
+		for i, (origin, pub_date) in enumerate(sources):
+			WorkSource.objects.create(
+				media=work,
+				platform=Platform.YOUTUBE,
+				source_id=f'src_{work.pk}_{i}',
+				url=f'https://youtube.com/watch?v=src_{work.pk}_{i}',
+				work_origin=origin,
+				published_date=pub_date,
+				title=f'{title} src {i}',
+				added_by=editor,
+			)
+		for tag in tags or []:
+			TagWorkInstance.objects.create(work=work, work_tag=tag)
+		return work
+
+	def _search_ids(self, work_client, **params):
+		params.setdefault('query', '')
+		res = work_client.get('/search?' + urlencode(params))
+		assert res.status_code == 200
+		return [int(item['id']) for item in res.json()['items']]
+
+	def test_sort_by_submitted_asc_and_desc(self, editor, work_client):
+		w1 = self._create_work(
+			editor,
+			'First',
+			[(WorkOrigin.AUTHOR, date(2020, 1, 1))],
+			created_at=datetime(2024, 1, 1, tzinfo=timezone.utc),
+		)
+		w2 = self._create_work(
+			editor,
+			'Second',
+			[(WorkOrigin.AUTHOR, date(2019, 1, 1))],
+			created_at=datetime(2024, 2, 1, tzinfo=timezone.utc),
+		)
+		w3 = self._create_work(
+			editor,
+			'Third',
+			[(WorkOrigin.AUTHOR, date(2021, 1, 1))],
+			created_at=datetime(2024, 3, 1, tzinfo=timezone.utc),
+		)
+
+		assert self._search_ids(work_client, order='submitted_asc') == [
+			w1.pk,
+			w2.pk,
+			w3.pk,
+		]
+		assert self._search_ids(work_client, order='submitted_desc') == [
+			w3.pk,
+			w2.pk,
+			w1.pk,
+		]
+
+	def test_sort_by_earliest_published_date(self, editor, work_client):
+		# Multi-source work: oldest published_date is 2018-03-01 (even though reupload is 2023)
+		w_multi = self._create_work(
+			editor,
+			'Multi',
+			[
+				(WorkOrigin.REUPLOAD, date(2023, 6, 1)),
+				(WorkOrigin.AUTHOR, date(2018, 3, 1)),
+			],
+		)
+		w_mid = self._create_work(
+			editor, 'Mid', [(WorkOrigin.AUTHOR, date(2020, 5, 10))]
+		)
+		w_new = self._create_work(
+			editor, 'New', [(WorkOrigin.AUTHOR, date(2022, 12, 1))]
+		)
+		# Work without published_date should be excluded when sorting by published date
+		self._create_work(editor, 'NoDate', [(WorkOrigin.AUTHOR, None)])
+
+		assert self._search_ids(work_client, order='published_asc') == [
+			w_multi.pk,
+			w_mid.pk,
+			w_new.pk,
+		]
+		assert self._search_ids(work_client, order='published_desc') == [
+			w_new.pk,
+			w_mid.pk,
+			w_multi.pk,
+		]
+
+	def test_filter_by_published_date_uses_oldest_source(self, editor, work_client):
+		# Oldest date is 2018-03-01; newer reupload is 2021-07-01
+		w_2018 = self._create_work(
+			editor,
+			'W2018',
+			[
+				(WorkOrigin.AUTHOR, date(2018, 3, 1)),
+				(WorkOrigin.REUPLOAD, date(2021, 7, 1)),
+			],
+		)
+		w_2020 = self._create_work(
+			editor, 'W2020', [(WorkOrigin.AUTHOR, date(2020, 6, 15))]
+		)
+		w_2022 = self._create_work(
+			editor, 'W2022', [(WorkOrigin.AUTHOR, date(2022, 11, 20))]
+		)
+		self._create_work(editor, 'NoDate', [(WorkOrigin.AUTHOR, None)])
+
+		# 2020以降 -> excludes w_2018 even though it has a 2021 reupload
+		assert set(self._search_ids(work_client, published_from='2020')) == {
+			w_2020.pk,
+			w_2022.pk,
+		}
+		# 2020以前 -> includes w_2018 and w_2020
+		assert set(self._search_ids(work_client, published_to='2020')) == {
+			w_2018.pk,
+			w_2020.pk,
+		}
+		# 2019..2021 -> only w_2020
+		assert self._search_ids(
+			work_client, published_from='2019', published_to='2021'
+		) == [w_2020.pk]
+		# Month / exact day bounds and invalid date handling
+		assert self._search_ids(
+			work_client, published_from='2020-06', published_to='2020-06-30'
+		) == [w_2020.pk]
+		assert self._search_ids(work_client, published_from='not-a-date') == []
+
+	def test_filter_by_origin(self, editor, work_client):
+		w_author_only = self._create_work(
+			editor, 'AuthorOnly', [(WorkOrigin.AUTHOR, date(2020, 1, 1))]
+		)
+		w_both = self._create_work(
+			editor,
+			'AuthorAndReupload',
+			[
+				(WorkOrigin.AUTHOR, date(2020, 1, 2)),
+				(WorkOrigin.REUPLOAD, date(2020, 1, 3)),
+			],
+		)
+		w_reupload_only = self._create_work(
+			editor, 'ReuploadOnly', [(WorkOrigin.REUPLOAD, date(2020, 1, 4))]
+		)
+
+		# Any work with at least one author source counts as author
+		assert set(self._search_ids(work_client, origin='author')) == {
+			w_author_only.pk,
+			w_both.pk,
+		}
+		# Reupload-only excludes works that also have an author source
+		assert self._search_ids(work_client, origin='reupload') == [w_reupload_only.pk]
+
+	def test_filter_by_include_and_exclude_tags_with_raw_query(
+		self, editor, work_client
+	):
+		t_a = TagWork.objects.create(name='Tag Alpha')
+		t_b = TagWork.objects.create(name='Tag Beta')
+		t_c = TagWork.objects.create(name='Tag Gamma')
+
+		w_ab = self._create_work(
+			editor, 'AB', [(WorkOrigin.AUTHOR, date(2020, 1, 1))], tags=[t_a, t_b]
+		)
+		w_abc = self._create_work(
+			editor, 'ABC', [(WorkOrigin.AUTHOR, date(2020, 1, 2))], tags=[t_a, t_b, t_c]
+		)
+		w_ac = self._create_work(
+			editor, 'AC', [(WorkOrigin.AUTHOR, date(2020, 1, 3))], tags=[t_a, t_c]
+		)
+
+		# AND + NOT via UI params
+		assert self._search_ids(
+			work_client,
+			include_tags=f'{t_a.slug} {t_b.slug}',
+			exclude_tags=t_c.slug,
+		) == [w_ab.pk]
+
+		# Raw OR query combined with UI exclude_tags without precedence breakage
+		assert set(
+			self._search_ids(
+				work_client,
+				tags=f'{t_b.slug} | {t_c.slug}',
+				exclude_tags=t_c.slug,
+			)
+		) == {w_ab.pk}
+
+		# Existing raw order: syntax still works when UI order is unset
+		assert self._search_ids(
+			work_client,
+			tags=f'{t_a.slug} order:published_desc',
+		) == [w_ac.pk, w_abc.pk, w_ab.pk]

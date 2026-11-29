@@ -2,6 +2,7 @@ import re
 from enum import Enum
 from functools import reduce, wraps
 from itertools import groupby
+from typing import Literal
 from urllib.parse import parse_qs, unquote, urlparse
 
 import lark
@@ -234,6 +235,7 @@ def search(
 	category: WorkTagCategory | None = None,
 	media_type: list[int] | None = Query(None),
 	order: str = 'newest',
+	dir: Literal['asc', 'desc'] | None = None,
 	deprecated_only: bool = False,
 	hide_orphans: bool = True,
 	wiki_lang: list[int] | None = Query(None),
@@ -338,11 +340,13 @@ def search(
 	if max_parents is not None:
 		qs = qs.filter(n_parents__lte=max_parents)
 
+	resolved_dir = dir or ('asc' if order == 'name' else 'desc')
+	asc = resolved_dir == 'asc'
 	order_fields = {
-		'newest': ['-id'],
-		'count': ['-n_instance', 'name'],  # tie-breaker to keep pages stable
-		'name': ['name'],
-	}.get(order, ['-id'])
+		'newest': ['id'] if asc else ['-id'],
+		'count': ['n_instance', 'name'] if asc else ['-n_instance', 'name'],
+		'name': ['name', 'id'] if asc else ['-name', '-id'],
+	}.get(order, ['id'] if asc else ['-id'])
 
 	cleaned_slug = slugify_tag(query)
 	if cleaned_slug:

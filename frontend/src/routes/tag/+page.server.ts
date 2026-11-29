@@ -1,8 +1,10 @@
 import client from '$lib/api.server';
 import { asEnum } from '$lib/enums';
 import { m } from '$lib/paraglide/messages';
-import { WorkTagCategory } from '$lib/schema';
+import { PathsApiTagSearchGetParametersQueryDirAnyOf0, WorkTagCategory } from '$lib/schema';
 import type { PageServerLoad } from './$types';
+
+type ApiDir = PathsApiTagSearchGetParametersQueryDirAnyOf0;
 
 export const load: PageServerLoad = async ({ url, fetch }) => {
 	const batch_size = 20;
@@ -11,6 +13,14 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 	const category = asEnum(WorkTagCategory, paramCategory);
 	const media_type = (url.searchParams.getAll('media_type') as string[]).map((s) => +s);
 	const order = url.searchParams.get('order') ?? 'newest';
+	const rawDir = url.searchParams.get('dir');
+	const defaultDir: 'asc' | 'desc' = order === 'name' ? 'asc' : 'desc';
+	const dir: 'asc' | 'desc' = rawDir === 'asc' || rawDir === 'desc' ? rawDir : defaultDir;
+	const apiDir: ApiDir | undefined = Object.values(
+		PathsApiTagSearchGetParametersQueryDirAnyOf0
+	).includes(dir as ApiDir)
+		? (dir as ApiDir)
+		: undefined;
 	const deprecated_only = url.searchParams.get('deprecated_only') === 'on';
 	const hide_orphans_vals = url.searchParams.getAll('hide_orphans');
 	const hide_orphans = hide_orphans_vals.length === 0 || hide_orphans_vals.includes('on');
@@ -39,6 +49,7 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 				category,
 				media_type,
 				order,
+				dir: apiDir,
 				deprecated_only,
 				hide_orphans: hide_orphans,
 				wiki_lang,
@@ -59,6 +70,7 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 		batch_size,
 		media_type,
 		order,
+		dir,
 		deprecated_only,
 		hide_orphans: hide_orphans,
 		wiki_lang,

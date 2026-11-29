@@ -1,4 +1,8 @@
+import calendar
+import re
+from datetime import date
 from functools import reduce
+from typing import Literal
 
 import lark
 from django.conf import settings
@@ -10,6 +14,7 @@ from django.db.models import (
 	Exists,
 	F,
 	IntegerField,
+	Min,
 	OuterRef,
 	Q,
 	Subquery,
@@ -25,6 +30,7 @@ from ninja.throttling import AuthRateThrottle
 
 from otodb.account.models import Account
 from otodb.common import (
+	NFKC,
 	process_tag_for_display,
 	slugify_tag,
 )
@@ -251,7 +257,7 @@ def _resolve_work_order(v: WorkOrder) -> tuple[dict, Q, tuple[str, ...]]:
 		case WorkOrder.ID:
 			return {}, Q(), by('id')
 		case WorkOrder.SUBMITTED:
-			return {}, Q(), by('created_at')
+			return {}, Q(), (*by('created_at'), *by('id'))
 		case WorkOrder.PUBLISHED:
 			dates = WorkSource.objects.filter(
 				media_id=OuterRef('id'), published_date__isnull=False
@@ -261,7 +267,7 @@ def _resolve_work_order(v: WorkOrder) -> tuple[dict, Q, tuple[str, ...]]:
 					dates.order_by('published_date').values('published_date')[:1]
 				)
 			}
-			return ann, Exists(dates), by('_pub')
+			return ann, Exists(dates), (*by('_pub'), *by('id'))
 		case WorkOrder.RESOLUTION:
 			resolutions = WorkSource.objects.filter(
 				media_id=OuterRef('id'),
@@ -621,12 +627,59 @@ class WorkTagTransformer(AbstractTagTransformer):
 	}
 
 
+_PUBLISHED_DATE_RE = re.compile(r'^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$')
+
+
+def _parse_published_bound(raw: str, *, is_end: bool) -> date | None:
+	"""Parse YYYY, YYYY-MM, or YYYY-MM-DD (also allowing slashes / full-width digits)."""
+	normalized = NFKC(raw).strip().replace('/', '-')
+	match = _PUBLISHED_DATE_RE.match(normalized)
+	if not match:
+		return None
+	year = int(match.group(1))
+	month_str, day_str = match.group(2), match.group(3)
+	try:
+		if month_str is None:
+			return date(year, 12, 31) if is_end else date(year, 1, 1)
+		month = int(month_str)
+		if day_str is None:
+			last_day = calendar.monthrange(year, month)[1]
+			return date(year, month, last_day) if is_end else date(year, month, 1)
+		return date(year, month, int(day_str))
+	except ValueError:
+		return None
+
+
+def _tag_slug_to_q(slug: str) -> Q:
+	"""Build a tag match Q (resolving aliases and descendants), matching search grammar."""
+	cleaned = slugify_tag(NFKC(slug))
+	if not cleaned:
+		return Q(pk__in=[])
+	try:
+		tag = TagWork.objects.get(slug=cleaned)
+	except TagWork.DoesNotExist:
+		return Q(pk__in=[])
+	if tag.aliased_to:
+		tag = tag.aliased_to
+	ids = [tag.id, *tag.get_descendants().values_list('id', flat=True)]
+	return Exists(TagWorkInstance.objects.filter(work=OuterRef('id'), work_tag__in=ids))
+
+
 @work_router.get('search', response=list[ThinWorkSchema], exclude_none=True)
 @paginate
 def search(
 	request: AuthedHttpRequest,
 	query: str,
 	tags: str | None = None,
+	order: Literal[
+		'submitted_asc', 'submitted_desc', 'published_asc', 'published_desc'
+	]
+	| None = None,
+	published_from: str | None = None,
+	published_to: str | None = None,
+	origin: Literal['author', 'reupload'] | None = None,
+	include_tags: str | None = None,
+	exclude_tags: str | None = None,
 ):
 	search_id = int(query) if query.isdigit() else -1
 	if query:
@@ -657,12 +710,77 @@ def search(
 		if search_id > 0:
 			q = q | Q(id=search_id)
 
+	if include_tags:
+		for slug in include_tags.split():
+			q = q & _tag_slug_to_q(slug)
+
+	if exclude_tags:
+		for slug in exclude_tags.split():
+			q = q & ~_tag_slug_to_q(slug)
+
+	if origin == 'author':
+		q = q & Exists(
+			WorkSource.objects.filter(
+				media_id=OuterRef('id'), work_origin=WorkOrigin.AUTHOR
+			)
+		)
+	elif origin == 'reupload':
+		q = (
+			q
+			& ~Exists(
+				WorkSource.objects.filter(
+					media_id=OuterRef('id'), work_origin=WorkOrigin.AUTHOR
+				)
+			)
+			& Exists(
+				WorkSource.objects.filter(
+					media_id=OuterRef('id'), work_origin=WorkOrigin.REUPLOAD
+				)
+			)
+		)
+
+	pub_start = None
+	if published_from and published_from.strip():
+		pub_start = _parse_published_bound(published_from, is_end=False)
+		if pub_start is None:
+			return []
+
+	pub_end = None
+	if published_to and published_to.strip():
+		pub_end = _parse_published_bound(published_to, is_end=True)
+		if pub_end is None:
+			return []
+
+	if pub_start is not None or pub_end is not None:
+		if pub_start is not None and pub_end is not None and pub_start > pub_end:
+			return []
+		pub_filters = {}
+		if pub_start is not None:
+			pub_filters['min_pub__gte'] = pub_start
+		if pub_end is not None:
+			pub_filters['min_pub__lte'] = pub_end
+		earliest_pub_ids = (
+			WorkSource.objects.filter(
+				media_id__isnull=False, published_date__isnull=False
+			)
+			.values('media_id')
+			.annotate(min_pub=Min('published_date'))
+			.filter(**pub_filters)
+			.values('media_id')
+		)
+		q = q & Q(id__in=earliest_pub_ids)
+
 	if uses_status_metatag:
 		qs = MediaWork.active_objects.filter(q)
 	else:
 		qs = MediaWork.active_objects.filter(q).visible()
 
-	if tag_orderings:
+	if order is not None:
+		ann, filter_q, order_fields = _resolve_work_order(WorkOrder[order.upper()])
+		if ann:
+			qs = qs.annotate(**ann)
+		qs = qs.filter(filter_q).order_by(*order_fields)
+	elif tag_orderings:
 		ann, filter_q, order_fields = tag_orderings[-1]
 		if ann:
 			qs = qs.annotate(**ann)
