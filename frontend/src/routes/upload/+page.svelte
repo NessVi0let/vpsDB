@@ -12,9 +12,9 @@
 <Section title={data.head.title}>
 	<form method="get" class="mb-4 flex flex-wrap items-end gap-3">
 		<label class="flex flex-col gap-1">
-			<span class="text-sm">Platform</span>
+			<span>{m.sour_swift_sparrow_spin()}</span>
 			<select name="platform" class="border" value={data.filters.platform ?? ''}>
-				<option value="">All</option>
+				<option value="">{m.keen_soft_crow_relish()}</option>
 				{#each enumValues(Platform) as p, i (i)}
 					<option value={p}>{PlatformNames[p]}</option>
 				{/each}
@@ -38,7 +38,7 @@
 			/>
 			{m.mean_simple_flea_aid()}
 		</label>
-		<input type="submit" value="Filter" class="border px-3 py-1" />
+		<input type="submit" value={m.livid_same_wren_create()} class="border px-3 py-1" />
 	</form>
 
 	{#if data.sources?.items?.length}
@@ -64,7 +64,9 @@
 						<td>{PlatformNames[source.platform]}</td>
 						<td>
 							{#if source.media}
-								<a href="/work/{source.media}">{source.media_title || `Work #${source.media}`}</a>
+								<a href="/work/{source.media}"
+									>{source.media_title || `${m.grand_merry_fly_succeed()} #${source.media}`}</a
+								>
 							{:else}
 								-
 							{/if}
@@ -75,7 +77,7 @@
 							{#if source.is_pending}
 								<span class="text-sky-600">{m.such_actual_okapi_dare()}</span>
 							{:else}
-								Active
+								{m.upload_status_active()}
 							{/if}
 						</td>
 					</tr>

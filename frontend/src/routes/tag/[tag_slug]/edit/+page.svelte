@@ -124,9 +124,8 @@
 					<th><label for="primary">{m.alive_light_eagle_stop()}</label></th>
 					<td
 						><select name="primary" bind:value={primary}
-							><option value={-1}>None</option>{#each parents as p, i (i)}<option value={i}
-									>{p}</option
-								>{/each}</select
+							><option value={-1}>{m.pale_blunt_moth_lack()}</option
+							>{#each parents as p, i (i)}<option value={i}>{p}</option>{/each}</select
 						></td
 					>
 				</tr>

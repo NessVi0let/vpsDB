@@ -18,9 +18,11 @@
 <table class="w-full table-auto text-center">
 	<tbody>
 		<tr>
-			<th>Version</th><th>Revision</th><th>Action</th><th>{m.fuzzy_crazy_cobra_lead()}</th><th
-				>{m.super_agent_pigeon_aim()}</th
-			><th>{m.weary_spicy_fly_attend()}</th>
+			<th>{m.history_version()}</th><th>{m.arable_direct_swan_glow()}</th><th
+				>{m.mild_full_sloth_work()}</th
+			><th>{m.fuzzy_crazy_cobra_lead()}</th><th>{m.super_agent_pigeon_aim()}</th><th
+				>{m.weary_spicy_fly_attend()}</th
+			>
 		</tr>
 		{#each revisions.items as rev, i (i)}
 			<tr

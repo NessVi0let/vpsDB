@@ -292,7 +292,7 @@
 						if (!error) location.reload();
 					})}
 				>
-					Approve
+					{m.lucky_bold_hornet_push()}
 				</button>
 				<button
 					class="border px-3 py-1"

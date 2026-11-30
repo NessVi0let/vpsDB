@@ -69,7 +69,7 @@
 		/>
 		<button
 			type="submit"
-			aria-label="Search"
+			aria-label={m.mean_top_antelope_love()}
 			class="bg-otodb-bg-faint/75 hover:bg-otodb-bg-fainter/75 px-2"
 		>
 			<span class="icon-[gravity-ui--magnifier]" aria-hidden="true"></span>

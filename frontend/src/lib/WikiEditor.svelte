@@ -32,7 +32,7 @@
 	<table class="mb-3">
 		<tbody>
 			<tr>
-				<th><label for="wiki-title">Title</label></th>
+				<th><label for="wiki-title">{m.large_factual_octopus_exhale()}</label></th>
 				<td><input id="wiki-title" type="text" name="title" bind:value={title} required /></td>
 			</tr>
 		</tbody>

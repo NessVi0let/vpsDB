@@ -81,7 +81,9 @@
 						</td>
 						<td>
 							{#if source.media}
-								<a href="/work/{source.media}">{source.media_title || `Work #${source.media}`}</a>
+								<a href="/work/{source.media}"
+									>{source.media_title || `${m.grand_merry_fly_succeed()} #${source.media}`}</a
+								>
 							{:else}
 								-
 							{/if}

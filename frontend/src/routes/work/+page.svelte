@@ -10,6 +10,52 @@
 
 	let { data } = $props();
 
+	const MIN_YEAR = 2014;
+	const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
+
+	const pad2 = (n: number) => String(n).padStart(2, '0');
+	const daysInMonth = (year: number | null, month: number) =>
+		new Date(year ?? 2000, month, 0).getDate();
+
+	const parseInitialPinpoint = (
+		dateMode: 'range' | 'pinpoint',
+		from: string,
+		to: string,
+		md: string
+	): { year: string; month: string; day: string } => {
+		if (md) {
+			const mdMatch = /^(\d{1,2})(?:-(\d{1,2}))?$/.exec(md.trim());
+			if (mdMatch) {
+				return {
+					year: '',
+					month: String(Number(mdMatch[1])),
+					day: mdMatch[2] ? String(Number(mdMatch[2])) : ''
+				};
+			}
+		}
+		if (dateMode === 'pinpoint' && from && to) {
+			const fromMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(from);
+			const toMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(to);
+			if (fromMatch && toMatch && fromMatch[1] === toMatch[1]) {
+				const y = Number(fromMatch[1]);
+				const fm = Number(fromMatch[2]);
+				const fd = Number(fromMatch[3]);
+				const tm = Number(toMatch[2]);
+				const td = Number(toMatch[3]);
+				if (fm === 1 && fd === 1 && tm === 12 && td === 31) {
+					return { year: String(y), month: '', day: '' };
+				}
+				if (fm === tm && fd === 1 && td === daysInMonth(y, fm)) {
+					return { year: String(y), month: String(fm), day: '' };
+				}
+				if (fm === tm && fd === td) {
+					return { year: String(y), month: String(fm), day: String(fd) };
+				}
+			}
+		}
+		return { year: '', month: '', day: '' };
+	};
+
 	let searchMode = $derived<'simple' | 'advanced'>(data.query_tags ? 'advanced' : 'simple');
 	let query = $derived(data.query);
 	let queryTags = $derived<string[]>(
@@ -17,8 +63,15 @@
 	);
 	let sort = $derived(data.sort);
 	let dir = $derived(data.dir);
-	let publishedFrom = $derived(data.published_from);
-	let publishedTo = $derived(data.published_to);
+	let dateMode = $derived<'range' | 'pinpoint'>(data.date_mode);
+	let publishedFrom = $derived(data.date_mode === 'range' ? data.published_from : '');
+	let publishedTo = $derived(data.date_mode === 'range' ? data.published_to : '');
+	const initialPinpoint = $derived(
+		parseInitialPinpoint(data.date_mode, data.published_from, data.published_to, data.published_md)
+	);
+	let pinYear = $derived(initialPinpoint.year);
+	let pinMonth = $derived(initialPinpoint.month);
+	let pinDay = $derived(initialPinpoint.day);
 	let origin = $derived(data.origin);
 	let includeTags = $derived<string[]>([...data.include_tags]);
 	let excludeTags = $derived<string[]>([...data.exclude_tags]);
@@ -27,24 +80,66 @@
 	let includeInput = $state<ReturnType<typeof TagFilterInput>>();
 	let excludeInput = $state<ReturnType<typeof TagFilterInput>>();
 
+	const currentYear = $derived(Math.max(new Date().getFullYear(), Number(pinYear) || MIN_YEAR));
+	const yearOptions = $derived(
+		Array.from({ length: Math.max(1, currentYear - MIN_YEAR + 1) }, (_, i) => MIN_YEAR + i)
+	);
+
+	const maxPinDays = $derived(
+		pinMonth ? daysInMonth(pinYear ? Number(pinYear) : null, Number(pinMonth)) : 31
+	);
+	const dayOptions = $derived(Array.from({ length: maxPinDays }, (_, i) => i + 1));
+
+	const clampPinDay = () => {
+		if (!pinMonth) {
+			pinDay = '';
+			return;
+		}
+		const max = daysInMonth(pinYear ? Number(pinYear) : null, Number(pinMonth));
+		if (pinDay && Number(pinDay) > max) {
+			pinDay = '';
+		}
+	};
+
 	const hasActiveFilters = $derived(
 		Boolean(
 			query.trim() ||
 			queryTags.length ||
-			sort ||
+			sort !== 'submitted' ||
+			dir !== 'desc' ||
 			publishedFrom.trim() ||
 			publishedTo.trim() ||
+			data.published_md ||
+			pinYear ||
+			pinMonth ||
 			origin ||
 			includeTags.length ||
 			excludeTags.length
 		)
 	);
 
-	const normalizeDateInput = (value: string) =>
-		value
-			.trim()
-			.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
-			.replace(/[／/]/g, '-');
+	const handleClear = async (e: MouseEvent) => {
+		e.preventDefault();
+		includeInput?.clearPending();
+		excludeInput?.clearPending();
+		query = '';
+		queryTags = [];
+		sort = 'submitted';
+		dir = 'desc';
+		dateMode = 'range';
+		publishedFrom = '';
+		publishedTo = '';
+		pinYear = '';
+		pinMonth = '';
+		pinDay = '';
+		origin = '';
+		includeTags = [];
+		excludeTags = [];
+		tagMeta = {};
+		if (page.url.search) {
+			await goto('/work');
+		}
+	};
 
 	const handleSubmit = async (e: SubmitEvent) => {
 		e.preventDefault();
@@ -56,14 +151,42 @@
 			includeInput?.commitPending();
 			excludeInput?.commitPending();
 
-			if (sort) {
+			if (sort !== 'submitted' || dir !== 'desc') {
 				entries.push(['sort', sort]);
 				entries.push(['dir', dir]);
 			}
-			const normFrom = normalizeDateInput(publishedFrom);
-			const normTo = normalizeDateInput(publishedTo);
-			if (normFrom) entries.push(['published_from', normFrom]);
-			if (normTo) entries.push(['published_to', normTo]);
+
+			if (dateMode === 'range') {
+				const from = publishedFrom.trim();
+				const to = publishedTo.trim();
+				if (from) entries.push(['published_from', from]);
+				if (to) entries.push(['published_to', to]);
+			} else {
+				const y = pinYear ? Number(pinYear) : null;
+				const mo = pinMonth ? Number(pinMonth) : null;
+				const d = mo && pinDay ? Number(pinDay) : null;
+
+				if (y !== null && mo === null) {
+					entries.push(['published_from', `${y}-01-01`]);
+					entries.push(['published_to', `${y}-12-31`]);
+					entries.push(['date_mode', 'pinpoint']);
+				} else if (y !== null && mo !== null && d === null) {
+					const last = daysInMonth(y, mo);
+					entries.push(['published_from', `${y}-${pad2(mo)}-01`]);
+					entries.push(['published_to', `${y}-${pad2(mo)}-${pad2(last)}`]);
+					entries.push(['date_mode', 'pinpoint']);
+				} else if (y !== null && mo !== null && d !== null) {
+					const exact = `${y}-${pad2(mo)}-${pad2(d)}`;
+					entries.push(['published_from', exact]);
+					entries.push(['published_to', exact]);
+					entries.push(['date_mode', 'pinpoint']);
+				} else if (y === null && mo !== null && d !== null) {
+					entries.push(['published_md', `${pad2(mo)}-${pad2(d)}`]);
+				} else if (y === null && mo !== null && d === null) {
+					entries.push(['published_md', pad2(mo)]);
+				}
+			}
+
 			if (origin) entries.push(['origin', origin]);
 			if (includeTags.length) entries.push(['include_tags', includeTags.join(' ')]);
 			if (excludeTags.length) entries.push(['exclude_tags', excludeTags.join(' ')]);
@@ -118,29 +241,29 @@
 				</button>
 			</span>
 			{#if hasActiveFilters}
-				<a href="/work" class="text-otodb-content-faint ml-2">{m.work_search_clear()}</a>
+				<a href="/work" class="text-otodb-content-faint ml-2" onclick={handleClear}
+					>{m.work_search_clear()}</a
+				>
 			{/if}
 		</div>
 
 		{#if searchMode === 'simple'}
-			<div class="mt-2 flex flex-wrap items-start gap-4">
+			<div class="flex flex-wrap items-end gap-4">
 				<div class="flex flex-col">
 					<label for="work-sort">{m.good_heavy_mayfly_spin()}</label>
 					<div class="flex items-center gap-1">
 						<select id="work-sort" name="sort" bind:value={sort}>
-							<option value="">{m.work_search_sort_default()}</option>
-							<option value="submitted">{m.kind_vivid_niklas_savor()}</option>
-							<option value="published">{m.work_search_published_range()}</option>
+							<option value="submitted">{m.shy_quiet_anaconda_enrich()}</option>
+							<option value="published">{m.work_search_sort_published()}</option>
 						</select>
 						<select
 							id="work-sort-dir"
 							name="dir"
 							bind:value={dir}
-							disabled={!sort}
 							aria-label={m.good_heavy_mayfly_spin()}
 						>
-							<option value="desc">{m.work_search_order_desc()}</option>
-							<option value="asc">{m.work_search_order_asc()}</option>
+							<option value="desc">{m.sort_dir_desc()}</option>
+							<option value="asc">{m.sort_dir_asc()}</option>
 						</select>
 					</div>
 				</div>
@@ -155,31 +278,83 @@
 				</label>
 
 				<div class="flex flex-col">
-					<span>{m.work_search_published_range()}</span>
-					<div class="flex items-center gap-1">
-						<input
-							id="work-published-from"
-							type="text"
-							inputmode="numeric"
-							name="published_from"
-							class="w-28"
-							aria-label={m.fancy_round_quail_begin()}
-							pattern={'[0-9０-９]{4}(?:(?:-|/|／)[0-9０-９]{1,2}(?:(?:-|/|／)[0-9０-９]{1,2})?)?'}
-							bind:value={publishedFrom}
-						/>
-						<span aria-hidden="true">～</span>
-						<input
-							id="work-published-to"
-							type="text"
-							inputmode="numeric"
-							name="published_to"
-							class="w-28"
-							aria-label={m.moving_least_swift_stop()}
-							pattern={'[0-9０-９]{4}(?:(?:-|/|／)[0-9０-９]{1,2}(?:(?:-|/|／)[0-9０-９]{1,2})?)?'}
-							bind:value={publishedTo}
-						/>
+					<div class="flex items-center gap-2">
+						<span>{m.work_search_published_range()}</span>
+						<span class="inline-flex">
+							<button
+								type="button"
+								class={['mode-btn', { active: dateMode === 'range' }]}
+								aria-pressed={dateMode === 'range'}
+								onclick={() => (dateMode = 'range')}
+							>
+								{m.work_search_date_mode_range()}
+							</button><button
+								type="button"
+								class={['mode-btn', { active: dateMode === 'pinpoint' }]}
+								aria-pressed={dateMode === 'pinpoint'}
+								onclick={() => (dateMode = 'pinpoint')}
+							>
+								{m.work_search_date_mode_pinpoint()}
+							</button>
+						</span>
 					</div>
-					<span class="text-otodb-content-faint text-xs">{m.work_search_published_hint()}</span>
+					{#if dateMode === 'range'}
+						<div class="flex items-center gap-1">
+							<input
+								id="work-published-from"
+								type="date"
+								min="2014-05-04"
+								name="published_from"
+								aria-label={m.fancy_round_quail_begin()}
+								bind:value={publishedFrom}
+							/>
+							<span aria-hidden="true">-</span>
+							<input
+								id="work-published-to"
+								type="date"
+								min="2014-05-04"
+								name="published_to"
+								aria-label={m.moving_least_swift_stop()}
+								bind:value={publishedTo}
+							/>
+						</div>
+					{:else}
+						<div class="flex items-center gap-1">
+							<select
+								id="work-published-year"
+								aria-label={m.work_search_date_year()}
+								bind:value={pinYear}
+								onchange={clampPinDay}
+							>
+								<option value="">{m.work_search_date_unspecified()}</option>
+								{#each yearOptions as y (y)}
+									<option value={String(y)}>{m.work_search_year_option({ year: y })}</option>
+								{/each}
+							</select>
+							<select
+								id="work-published-month"
+								aria-label={m.work_search_date_month()}
+								bind:value={pinMonth}
+								onchange={clampPinDay}
+							>
+								<option value="">{m.work_search_date_unspecified()}</option>
+								{#each monthOptions as mo (mo)}
+									<option value={String(mo)}>{m.work_search_month_option({ month: mo })}</option>
+								{/each}
+							</select>
+							<select
+								id="work-published-day"
+								aria-label={m.work_search_date_day()}
+								bind:value={pinDay}
+								disabled={!pinMonth}
+							>
+								<option value="">{m.work_search_date_unspecified()}</option>
+								{#each dayOptions as d (d)}
+									<option value={String(d)}>{m.work_search_day_option({ day: d })}</option>
+								{/each}
+							</select>
+						</div>
+					{/if}
 				</div>
 			</div>
 
@@ -213,7 +388,7 @@
 				</div>
 			</div>
 		{:else}
-			<h4 class="mt-2">
+			<h4>
 				{m.mild_loud_shad_enchant({ type: m.empty_legal_chicken_taste(), name: '' })}
 			</h4>
 			<TagsField type="work" name="tags" bind:value={queryTags} class="w-full" />

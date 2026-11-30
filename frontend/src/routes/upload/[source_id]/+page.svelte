@@ -382,7 +382,8 @@
 								<th class="w-24">{m.grand_merry_fly_succeed()}</th>
 								<td
 									><a href="/work/{data.source.media}"
-										>{data.source.media_title || `Work #${data.source.media}`}</a
+										>{data.source.media_title ||
+											`${m.grand_merry_fly_succeed()} #${data.source.media}`}</a
 									></td
 								>
 							</tr>

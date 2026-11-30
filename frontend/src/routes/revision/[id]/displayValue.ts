@@ -62,7 +62,7 @@ const expand_bit_field =
 					e === '1' ? [...a, Values_to_DisplayFunction(r, fs)(1 << (aa.length - 1 - i))()] : a,
 				[] as string[]
 			)
-			.join(', ') || 'N/A';
+			.join(', ') || m.simple_less_marlin_enchant();
 
 const Languages = StraightValues_to_DisplayFunction(resolveLanguageKeyById, languages);
 

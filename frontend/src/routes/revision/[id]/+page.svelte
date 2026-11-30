@@ -59,7 +59,7 @@
 	{#if hasUserLevel(data.user?.level, Levels.Mod) && data.revision.id !== '1'}<button
 			class="my-5"
 			{@attach dirtyClick(async () => {
-				if (!confirm('Are you sure?')) return;
+				if (!confirm(m.confirm_are_you_sure())) return;
 				const p = client.POST('/api/history/rollback', {
 					fetch,
 					params: { query: { revision_id: data.revision.id } }
@@ -67,7 +67,7 @@
 				callSavingToast(p);
 				const { error } = await p;
 				if (!error) await goto('/revision');
-			})}>Revert changes made in this revision</button
+			})}>{m.revision_revert_button()}</button
 		>{/if}
 	{#if data.user && data.revision.user && data.user.username !== data.revision.user}
 		<button

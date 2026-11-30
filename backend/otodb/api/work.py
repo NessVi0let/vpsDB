@@ -662,6 +662,7 @@ work_metatag_grammars = {
 		}.items()
 	},
 	'order': MetatagSpec(OrderEnum(WorkOrder), _resolve_work_order),
+	'published_md': MetatagSpec(str, lambda v: _published_md_to_q(v)),
 }
 work_search_grammar = get_search_grammar(work_metatag_grammars)
 
@@ -680,6 +681,7 @@ class WorkTagTransformer(AbstractTagTransformer):
 
 
 _PUBLISHED_DATE_RE = re.compile(r'^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$')
+_PUBLISHED_MD_RE = re.compile(r'^(\d{1,2})(?:-(\d{1,2}))?$')
 
 
 def _parse_published_bound(raw: str, *, is_end: bool) -> date | None:
@@ -700,6 +702,45 @@ def _parse_published_bound(raw: str, *, is_end: bool) -> date | None:
 		return date(year, month, int(day_str))
 	except ValueError:
 		return None
+
+
+def _parse_published_md(raw: str) -> tuple[int, int | None] | None:
+	"""Parse MM or MM-DD (also allowing slashes / full-width digits) without year."""
+	normalized = NFKC(raw).strip().replace('/', '-')
+	match = _PUBLISHED_MD_RE.match(normalized)
+	if not match:
+		return None
+	month = int(match.group(1))
+	day_str = match.group(2)
+	if not (1 <= month <= 12):
+		return None
+	if day_str is None:
+		return (month, None)
+	day = int(day_str)
+	try:
+		# Validate against a leap year so 02-29 is accepted
+		date(2000, month, day)
+	except ValueError:
+		return None
+	return (month, day)
+
+
+def _published_md_to_q(raw: str) -> Q:
+	parsed = _parse_published_md(raw)
+	if parsed is None:
+		return Q(pk__in=[])
+	month, day = parsed
+	pub_filters: dict[str, int] = {'min_pub__month': month}
+	if day is not None:
+		pub_filters['min_pub__day'] = day
+	earliest_pub_ids = (
+		WorkSource.objects.filter(media_id__isnull=False, published_date__isnull=False)
+		.values('media_id')
+		.annotate(min_pub=Min('published_date'))
+		.filter(**pub_filters)
+		.values('media_id')
+	)
+	return Q(id__in=earliest_pub_ids)
 
 
 def _tag_slug_to_q(slug: str) -> Q:
@@ -727,6 +768,7 @@ def search(
 	| None = None,
 	published_from: str | None = None,
 	published_to: str | None = None,
+	published_md: str | None = None,
 	origin: Literal['author', 'reupload'] | None = None,
 	include_tags: str | None = None,
 	exclude_tags: str | None = None,
@@ -805,14 +847,25 @@ def search(
 		if pub_end is None:
 			return []
 
-	if pub_start is not None or pub_end is not None:
+	pub_md = None
+	if published_md and published_md.strip():
+		pub_md = _parse_published_md(published_md)
+		if pub_md is None:
+			return []
+
+	if pub_start is not None or pub_end is not None or pub_md is not None:
 		if pub_start is not None and pub_end is not None and pub_start > pub_end:
 			return []
-		pub_filters = {}
+		pub_filters: dict[str, object] = {}
 		if pub_start is not None:
 			pub_filters['min_pub__gte'] = pub_start
 		if pub_end is not None:
 			pub_filters['min_pub__lte'] = pub_end
+		if pub_md is not None:
+			md_month, md_day = pub_md
+			pub_filters['min_pub__month'] = md_month
+			if md_day is not None:
+				pub_filters['min_pub__day'] = md_day
 		earliest_pub_ids = (
 			WorkSource.objects.filter(
 				media_id__isnull=False, published_date__isnull=False

@@ -581,3 +581,99 @@ class TestWorkSearch:
 			work_client,
 			tags=f'{t_a.slug} order:published_desc',
 		) == [w_ac.pk, w_abc.pk, w_ab.pk]
+
+	def test_filter_by_published_md_and_leap_year(self, editor, work_client):
+		tag_anniv = TagWork.objects.create(name='Anniversary')
+
+		# Two different years on May 4 (one with a later reupload on a different date)
+		w_2015_may4 = self._create_work(
+			editor,
+			'May4_2015',
+			[
+				(WorkOrigin.AUTHOR, date(2015, 5, 4)),
+				(WorkOrigin.REUPLOAD, date(2019, 8, 10)),
+			],
+			tags=[tag_anniv],
+		)
+		w_2020_may4 = self._create_work(
+			editor,
+			'May4_2020',
+			[(WorkOrigin.AUTHOR, date(2020, 5, 4))],
+		)
+		# Another day in May
+		w_2018_may15 = self._create_work(
+			editor,
+			'May15_2018',
+			[(WorkOrigin.AUTHOR, date(2018, 5, 15))],
+		)
+		# Oldest date is April 1, reupload is May 4 -> should NOT match May 4
+		self._create_work(
+			editor,
+			'ReuploadMay4Only',
+			[
+				(WorkOrigin.AUTHOR, date(2017, 4, 1)),
+				(WorkOrigin.REUPLOAD, date(2021, 5, 4)),
+			],
+		)
+		# Leap day work
+		w_2020_feb29 = self._create_work(
+			editor,
+			'Feb29_2020',
+			[(WorkOrigin.AUTHOR, date(2020, 2, 29))],
+		)
+		self._create_work(editor, 'NoDate', [(WorkOrigin.AUTHOR, None)])
+
+		# Month + day across all years
+		assert set(self._search_ids(work_client, published_md='05-04')) == {
+			w_2015_may4.pk,
+			w_2020_may4.pk,
+		}
+		assert set(self._search_ids(work_client, published_md='5-4')) == {
+			w_2015_may4.pk,
+			w_2020_may4.pk,
+		}
+
+		# Month only across all years
+		assert set(self._search_ids(work_client, published_md='05')) == {
+			w_2015_may4.pk,
+			w_2020_may4.pk,
+			w_2018_may15.pk,
+		}
+
+		# Leap day via published_md and via full-month date range
+		assert self._search_ids(work_client, published_md='02-29') == [w_2020_feb29.pk]
+		assert self._search_ids(
+			work_client, published_from='2020-02-01', published_to='2020-02-29'
+		) == [w_2020_feb29.pk]
+
+		# Combined with range search and tag search
+		assert self._search_ids(
+			work_client,
+			published_md='05-04',
+			published_from='2018-01-01',
+			published_to='2025-12-31',
+		) == [w_2020_may4.pk]
+		assert self._search_ids(
+			work_client,
+			published_md='05-04',
+			tags=tag_anniv.slug,
+		) == [w_2015_may4.pk]
+
+		# Metatag syntax in advanced query
+		assert set(self._search_ids(work_client, tags='published_md:05-04')) == {
+			w_2015_may4.pk,
+			w_2020_may4.pk,
+		}
+		assert set(self._search_ids(work_client, tags='published_md:05')) == {
+			w_2015_may4.pk,
+			w_2020_may4.pk,
+			w_2018_may15.pk,
+		}
+		assert self._search_ids(
+			work_client, tags=f'{tag_anniv.slug} published_md:05-04'
+		) == [w_2015_may4.pk]
+
+		# Invalid values return empty list
+		assert self._search_ids(work_client, published_md='13-01') == []
+		assert self._search_ids(work_client, published_md='02-30') == []
+		assert self._search_ids(work_client, published_md='not-md') == []

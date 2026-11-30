@@ -84,6 +84,13 @@
 		addFromInput();
 	}
 
+	export function clearPending() {
+		inputText = '';
+		suggestions = [];
+		lastQuery = '';
+		controller?.abort();
+	}
+
 	const removeTag = (slug: string) => {
 		tags = tags.filter((t) => t !== slug);
 	};

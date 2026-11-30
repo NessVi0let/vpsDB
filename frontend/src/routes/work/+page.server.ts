@@ -11,9 +11,10 @@ const VALID_SORTS = ['submitted', 'published'] as const;
 const VALID_DIRS = ['desc', 'asc'] as const;
 const VALID_ORIGINS = ['author', 'reupload'] as const;
 
-type SortField = (typeof VALID_SORTS)[number] | '';
+type SortField = (typeof VALID_SORTS)[number];
 type SortDir = (typeof VALID_DIRS)[number];
 type OriginFilter = (typeof VALID_ORIGINS)[number] | '';
+type DateMode = 'range' | 'pinpoint';
 type ApiOrder = PathsApiWorkSearchGetParametersQueryOrderAnyOf0;
 type ApiOrigin = PathsApiWorkSearchGetParametersQueryOriginAnyOf0;
 
@@ -25,12 +26,14 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 	const rawSort = url.searchParams.get('sort') ?? '';
 	const sort: SortField = (VALID_SORTS as readonly string[]).includes(rawSort)
 		? (rawSort as SortField)
-		: '';
-	const rawDir = url.searchParams.get('dir') ?? 'desc';
+		: 'submitted';
+	const rawDir = url.searchParams.get('dir') ?? '';
 	const dir: SortDir = (VALID_DIRS as readonly string[]).includes(rawDir)
 		? (rawDir as SortDir)
 		: 'desc';
-	const candidateOrder = sort ? `${sort}_${dir}` : '';
+
+	// Preserve `order:` metatags in advanced `tags` queries unless `sort` is explicitly given.
+	const candidateOrder = tags && !rawSort ? '' : `${sort}_${dir}`;
 	const order: ApiOrder | undefined =
 		candidateOrder &&
 		Object.values(PathsApiWorkSearchGetParametersQueryOrderAnyOf0).includes(
@@ -41,6 +44,9 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 
 	const published_from = (url.searchParams.get('published_from') ?? '').trim();
 	const published_to = (url.searchParams.get('published_to') ?? '').trim();
+	const published_md = (url.searchParams.get('published_md') ?? '').trim();
+	const rawDateMode = url.searchParams.get('date_mode');
+	const date_mode: DateMode = published_md || rawDateMode === 'pinpoint' ? 'pinpoint' : 'range';
 
 	const rawOrigin = url.searchParams.get('origin') ?? '';
 	const origin: OriginFilter = (VALID_ORIGINS as readonly string[]).includes(rawOrigin)
@@ -70,6 +76,7 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 					order,
 					published_from: published_from || undefined,
 					published_to: published_to || undefined,
+					published_md: published_md || undefined,
 					origin: apiOrigin,
 					include_tags: include_tags.length ? include_tags.join(' ') : undefined,
 					exclude_tags: exclude_tags.length ? exclude_tags.join(' ') : undefined,
@@ -110,6 +117,8 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 		dir,
 		published_from,
 		published_to,
+		published_md,
+		date_mode,
 		origin,
 		include_tags,
 		exclude_tags,
@@ -124,9 +133,11 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 			canonicalParams: ['tags', 'page'],
 			noindex: !!(
 				query ||
-				sort ||
+				rawSort ||
+				rawDir ||
 				published_from ||
 				published_to ||
+				published_md ||
 				origin ||
 				include_tags.length ||
 				exclude_tags.length

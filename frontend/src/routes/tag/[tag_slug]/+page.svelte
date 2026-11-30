@@ -211,7 +211,7 @@
 		</div>
 		<LoadMoreButton bind:results maxCount={data.works!.count} {fetchNextBatch} />
 	{:else}
-		<p>This tag is an orphan.</p>
+		<p>{m.tag_orphan_notice()}</p>
 	{/if}
 </Section>
 

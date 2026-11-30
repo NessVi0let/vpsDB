@@ -47,6 +47,8 @@
 </script>
 
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages.js';
+
 	interface Props {
 		value: TimeRangeParts;
 		required?: boolean;
@@ -124,7 +126,7 @@
 		oninput={(e) => (value.startMin = e.currentTarget.value)}
 		onkeydown={(e) => onKeyJump(e, startSecEl, [':', '：'])}
 		onpaste={handlePaste}
-		aria-label="Start minutes"
+		aria-label={m.time_range_start_minutes()}
 	/><span>:</span><input
 		bind:this={startSecEl}
 		type="number"
@@ -140,7 +142,7 @@
 		onblur={() => clampSec('startSec')}
 		onkeydown={(e) => onKeyJump(e, endMinEl, ['-', '－', '~', '〜'])}
 		onpaste={handlePaste}
-		aria-label="Start seconds"
+		aria-label={m.time_range_start_seconds()}
 	/><span class="mx-1">-</span><input
 		bind:this={endMinEl}
 		type="number"
@@ -155,7 +157,7 @@
 		oninput={(e) => (value.endMin = e.currentTarget.value)}
 		onkeydown={(e) => onKeyJump(e, endSecEl, [':', '：'])}
 		onpaste={handlePaste}
-		aria-label="End minutes"
+		aria-label={m.time_range_end_minutes()}
 	/><span>:</span><input
 		bind:this={endSecEl}
 		type="number"
@@ -170,7 +172,7 @@
 		oninput={(e) => (value.endSec = e.currentTarget.value)}
 		onblur={() => clampSec('endSec')}
 		onpaste={handlePaste}
-		aria-label="End seconds"
+		aria-label={m.time_range_end_seconds()}
 	/>
 </span>
 

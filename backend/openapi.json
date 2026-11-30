@@ -410,6 +410,22 @@
           },
           {
             "in": "query",
+            "name": "published_md",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Published Md"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "origin",
             "schema": {
               "anyOf": [
