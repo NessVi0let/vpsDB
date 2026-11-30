@@ -3,11 +3,14 @@ import logging
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-import requests
 from django.conf import settings
 from django.db import models
 
-from otodb.common import clean_description, fetch_thumbnail_mime_type
+from otodb.common import (
+	clean_description,
+	fetch_thumbnail_bytes,
+	fetch_thumbnail_mime_type,
+)
 from otodb.storage_manager import storage_manager
 
 from .enums import MimeType, Platform, WorkOrigin, WorkStatus
@@ -143,15 +146,14 @@ class WorkSource(RevisionTrackedModel):
 		if not self.thumbnail_url or not self.thumbnail_mime:
 			return False
 		try:
-			response = requests.get(self.thumbnail_url, timeout=10)
-			response.raise_for_status()
+			content = fetch_thumbnail_bytes(self.thumbnail_url, timeout=10)
 
-			self.thumbnail_hash = hashlib.sha256(response.content).hexdigest()
+			self.thumbnail_hash = hashlib.sha256(content).hexdigest()
 			if storage_manager.exists(self.thumbnail_path):
 				self.save(update_fields=['thumbnail_hash'])
 				return True
 
-			path = storage_manager.save(response.content, self.thumbnail_path)
+			path = storage_manager.save(content, self.thumbnail_path)
 
 			if path:
 				self.save(update_fields=['thumbnail_hash'])

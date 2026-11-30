@@ -25,7 +25,7 @@ urlpatterns = [
 	re_path(r'^', include('otodb.urls')),
 ]
 
-if settings.DEBUG:
+if settings.OTODB_ENABLE_SILK:
 	urlpatterns += [path('silk/', include('silk.urls', namespace='silk'))]
 
 if not settings.OTODB_CDN_ENABLED:

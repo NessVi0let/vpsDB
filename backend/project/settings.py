@@ -112,7 +112,10 @@ MIDDLEWARE = [
 	'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-if DEBUG:
+OTODB_ENABLE_SILK = (
+	DEBUG and os.environ.get('OTODB_ENABLE_SILK', 'False').lower() == 'true'
+)
+if OTODB_ENABLE_SILK:
 	INSTALLED_APPS.append('silk')
 	MIDDLEWARE.append('silk.middleware.SilkyMiddleware')
 
@@ -219,8 +222,7 @@ LOGIN_URL = '/login'
 OTODB_CONFIG_DICT = {'site_name': os.environ.get('OTODB_CONF_SITE_NAME', 'vpsDB')}
 
 CORS_ALLOW_CREDENTIALS = True
-if DEBUG:
-	CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = [
 	'https://cdn.jsdelivr.net',
 	'https://unpkg.com',
@@ -228,6 +230,15 @@ CORS_ALLOWED_ORIGINS = [
 	'https://www.nicovideo.jp',
 	'https://www.bilibili.com',
 ]
+if DEBUG:
+	CORS_ALLOWED_ORIGINS.extend(
+		[
+			'http://localhost',
+			'http://127.0.0.1',
+			'http://localhost:5173',
+			'http://127.0.0.1:5173',
+		]
+	)
 
 OTODB_FRONTEND_DOMAIN = os.environ.get('OTODB_FRONTEND_DOMAIN')
 if OTODB_FRONTEND_DOMAIN:
@@ -239,7 +250,20 @@ if OTODB_FRONTEND_DOMAIN:
 	]
 	SESSION_COOKIE_DOMAIN = '.' + OTODB_FRONTEND_DOMAIN
 
-OTODB_PROTECT_API_DOCS = os.environ.get('OTODB_PROTECT_API_DOCS', '').lower() == 'true'
+OTODB_PROTECT_API_DOCS = (
+	os.environ.get('OTODB_PROTECT_API_DOCS', str(not DEBUG)).lower() == 'true'
+)
+
+OTODB_SECURE_COOKIES = (
+	os.environ.get('OTODB_SECURE_COOKIES', str(not DEBUG)).lower() == 'true'
+)
+SESSION_COOKIE_SECURE = OTODB_SECURE_COOKIES
+CSRF_COOKIE_SECURE = OTODB_SECURE_COOKIES
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
 
 OTODB_INVITE_REQUIRED = (
 	os.environ.get('OTODB_INVITE_REQUIRED', 'False').lower() == 'true'

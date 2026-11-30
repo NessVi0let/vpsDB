@@ -8,6 +8,7 @@ x-backend: &backend
     OTODB_DB_PORT: "5432"
     OTODB_VALKEY_URL: valkey://valkey:6379/0
     OTODB_COOKIES_FILE: /app/cookies.txt
+    OTODB_TRUSTED_PROXY_HOSTS: ${OTODB_TRUSTED_PROXY_HOSTS:-127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
   working_dir: /app
   depends_on:
     - db

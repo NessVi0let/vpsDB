@@ -1,13 +1,16 @@
 import asyncio
 import html
+import ipaddress
 import json
 import logging
 import re
+import socket
 import struct
 import unicodedata
 from datetime import datetime
 from http.cookiejar import MozillaCookieJar
 from time import mktime
+from urllib.parse import urljoin, urlparse
 
 import nh3
 import requests
@@ -454,6 +457,59 @@ def _clean_bilibili_source_id(source_id: str) -> str:
 	return source_id[:chapter_mark] if chapter_mark != -1 else source_id
 
 
+MAX_THUMBNAIL_BYTES = 10 * 1024 * 1024  # 10 MiB
+MAX_THUMBNAIL_REDIRECTS = 5
+
+
+def _is_public_ip(raw_ip: str) -> bool:
+	ip = ipaddress.ip_address(raw_ip)
+	if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+		ip = ip.ipv4_mapped
+	return ip.is_global and not ip.is_multicast
+
+
+def validate_public_http_url(url: str) -> str:
+	"""Ensure a URL uses http(s) and resolves exclusively to public IP addresses."""
+	parsed = urlparse(url)
+	if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+		raise ValueError('URL must use http or https with a valid hostname')
+
+	port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+	try:
+		addrinfo = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+	except socket.gaierror as exc:
+		raise ValueError('Unable to resolve thumbnail host') from exc
+
+	if not addrinfo:
+		raise ValueError('Unable to resolve thumbnail host')
+
+	for _family, _socktype, _proto, _canonname, sockaddr in addrinfo:
+		if not _is_public_ip(sockaddr[0]):
+			raise ValueError('URL resolves to a non-public IP address')
+
+	return url
+
+
+def _safe_thumbnail_get(
+	url: str, *, timeout: int, max_redirects: int = MAX_THUMBNAIL_REDIRECTS
+) -> requests.Response:
+	"""Perform a streaming HTTP GET while validating each hop against SSRF."""
+	current_url = url
+	for _ in range(max_redirects + 1):
+		validate_public_http_url(current_url)
+		response = requests.get(
+			current_url, allow_redirects=False, timeout=timeout, stream=True
+		)
+		if response.status_code in (301, 302, 303, 307, 308) and (
+			location := response.headers.get('Location')
+		):
+			response.close()
+			current_url = urljoin(current_url, location)
+			continue
+		return response
+	raise ValueError('Too many redirects while fetching thumbnail')
+
+
 def fetch_thumbnail_mime_type(thumbnail_url: str):
 	"""
 	Fetch the MIME type of a thumbnail from its URL.
@@ -465,11 +521,34 @@ def fetch_thumbnail_mime_type(thumbnail_url: str):
 	    MimeType enum value or None if fetch fails
 	"""
 	try:
-		with requests.get(
-			thumbnail_url, allow_redirects=True, timeout=5, stream=True
-		) as response:
+		with _safe_thumbnail_get(thumbnail_url, timeout=5) as response:
 			response.raise_for_status()
 			return MimeType.from_str(response.headers.get('Content-Type'))
 	except Exception:
 		logger.exception('Error fetching thumbnail mime type')
 		return None
+
+
+def fetch_thumbnail_bytes(
+	thumbnail_url: str, *, timeout: int = 10, max_bytes: int = MAX_THUMBNAIL_BYTES
+) -> bytes:
+	"""Download a thumbnail image safely with SSRF checks and a size ceiling."""
+	with _safe_thumbnail_get(thumbnail_url, timeout=timeout) as response:
+		response.raise_for_status()
+		content_length = response.headers.get('Content-Length')
+		if content_length is not None:
+			try:
+				if int(content_length) > max_bytes:
+					raise ValueError('Thumbnail exceeds maximum allowed size')
+			except ValueError as exc:
+				if 'exceeds' in str(exc):
+					raise
+
+		buf = bytearray()
+		for chunk in response.iter_content(chunk_size=65536):
+			if not chunk:
+				continue
+			buf.extend(chunk)
+			if len(buf) > max_bytes:
+				raise ValueError('Thumbnail exceeds maximum allowed size')
+		return bytes(buf)
