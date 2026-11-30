@@ -1,84 +1,58 @@
 # Frontend AGENTS.md
 
-## Project Structure
+`frontend/` 配下を変更する際のルールと手順。
+**UI・レイアウト・スタイルに関わる変更を行う場合は、必ず `.agents/skills/vpsdb-ui-design/SKILL.md` を先に読むこと。**
 
-- Written in **TypeScript**.
-- Meta-framework is **SvelteKit** (Svelte 5).
-- Styled with **TailwindCSS v4**.
-- JavaScript engine is **Bun**.
+## 技術スタック
 
-## Tooling
+- **TypeScript** + **SvelteKit**（Svelte 5 Runes）
+- **TailwindCSS v4**（テーマ定義は `src/app.css`、`src/themes.css`、`src/themes.json`）
+- **i18n**: Paraglide（更新対象は `messages/ja.json` と `messages/en.json` のみ。`ko.json` / `zh-cn.json` は更新不要）
+- **ランタイム / パッケージ管理**: Bun（Docker コンテナ内）
 
-- Install: `bun install`
-- Format: `bun run format`
-- Lint: `bun run lint`
-- Type check: `bun run check`
-- Update i18n files: `bunx @inlang/paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide`
+## Docker Desktop 環境でのコマンド実行
 
-## Workflow
+ホストに `bun` が入っていない環境では、Docker コンテナ経由で実行する（ホストに `bun` がある場合は直接 `bun run ...` でも可）。
 
-### New worktree setup
+> [!NOTE]
+> ホスト側の `frontend/node_modules` は未インストール（または Windows 用）の場合があるため、単発 `docker run` で `format` / `lint` / `check` / `test` を実行する際は、`bun install --frozen-lockfile` 済みのコンテナを使うか、以下のように匿名ボリューム `-v /app/node_modules` で Linux 用 `node_modules` を分離して実行する。
 
-A fresh worktree does not have `node_modules`, the generated schema, the compiled i18n messages, the MSW worker script, or a local `.env`. Before running `bun run check`, `bun run lint`, or Storybook in a new worktree, run these from the frontend directory:
+本番ビルド全体の検証（`sync-schema`・`prepare`・`vite build` を Dockerfile 内で一括検証・最も手軽）:
 
-```
-bun install
-bun run sync-schema
-bunx @inlang/paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
-bunx msw init static --save
-cp .env.example .env
+```powershell
+# リポジトリルートから実行
+docker compose build frontend
 ```
 
-`sync-schema` reads `backend/openapi.json`, which is committed to git, so this works without running the backend. Skipping any of these steps causes spurious type errors (missing `$lib/schema`, missing paraglide message exports, missing `$env/static/public` vars) or a missing `static/mockServiceWorker.js` (needed by Storybook) that are unrelated to your actual changes.
+フォーマット・リント・型チェック・テスト・Paraglide コンパイルの実行例（リポジトリルートから実行）:
 
-### Updating schema.ts
+```powershell
+# format / lint / check / test / sync-schema
+docker run --rm -v "${PWD}:/repo" -v /repo/frontend/node_modules -w /repo/frontend oven/bun sh -c "bun install --frozen-lockfile && bun run sync-schema && bun run format && bun run lint && bun run check"
 
-`src/lib/schema.ts` is auto-generated from `backend/openapi.json` and is **not** tracked in git.
-
-To regenerate it locally, run from the frontend directory:
-
-```
-bun run sync-schema
+# Paraglide i18n メッセージの再コンパイル（messages/*.json 変更時）
+docker run --rm -v "${PWD}:/repo" -v /repo/frontend/node_modules -w /repo/frontend oven/bun sh -c "bun install --frozen-lockfile && bunx @inlang/paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide"
 ```
 
-If the backend API has changed, first regenerate `backend/openapi.json` (run from `backend/`):
+## 変更時の必須チェック
 
-```
-uv run manage.py openapi_schema > openapi.json
-```
+フロントエンドのコードを変更したら、コミットや完了報告の前に以下がエラーなく通ることを確認する:
 
-### Before committing or pushing
+1. **Format**: `bun run format`（`oxfmt`）
+2. **Lint**: `bun run lint`（`eslint`）
+3. **Type check**: `bun run check`（`svelte-kit sync && svelte-check`）
+4. `messages/*.json` を編集した場合は Paraglide コンパイルを実行する
+5. 必要に応じて `docker compose build frontend` で本番ビルドが通ることを確認する
 
-When making any changes to frontend code, you MUST run the following commands in order and ensure each succeeds before creating a git commit or pushing:
+## コーディング・UI 規約
 
-1. format: `bun run format`
-2. lint: `bun run lint`
-3. check: `bun run check`
+- `src/lib` 配下のインポートは常に `$lib/...` エイリアスを使う。
+- Svelte 5 の Runes（`$props`, `$state`, `$derived`, `$effect`）を使い、レガシー記法を混ぜない。
+- UI に表示するテキストはハードコードを避け、`messages/ja.json` と `messages/en.json` にキーを追加して `$lib/paraglide/messages.js`（`m.*()`）経由で表示する（`ko.json` / `zh-cn.json` の更新は不要）。
+- UI のデザイン・余白・フォントサイズ・ボタンサイズ・既存コンポーネントの再利用ルールは `.agents/skills/vpsdb-ui-design/SKILL.md` に厳密に従う。
+- Storybook ストーリーを書く場合は TypeScript（`*.stories.ts`）で書く。
 
-All three commands must succeed without errors before committing. Do not skip or bypass these checks.
+## 編集禁止・境界
 
-## Storybook
-
-- When a coding agent starts Storybook, always use `bun run storybook:agent`, not `bun run storybook`. It runs with `--quiet --ci --disable-telemetry --no-version-updates` to minimize console output and token usage, and it does not pass `--no-open`, so it may open a browser automatically.
-- `bun run storybook` (without those flags) is reserved for a human developer running Storybook interactively.
-- The dev server also exposes the `storybook` MCP server at `http://localhost:6006/mcp` via the `@storybook/addon-mcp` addon, so start Storybook before using those MCP tools. See the MCP servers section of the repository root `AGENTS.md`.
-
-### Running story tests
-
-`bun run test-storybook` (`vitest --project=storybook`) drives a real headless Chromium through Playwright, so it needs the browser binaries and their system libraries:
-
-```
-bunx playwright install chromium
-```
-
-If that download stalls — it has, for tens of minutes at a time, while `curl` on the same URL saturates the link — get the URLs from `bunx playwright install --dry-run chromium`, fetch the zips with `curl -L`, extract them into the printed install locations under `~/.cache/ms-playwright/`, and `touch INSTALLATION_COMPLETE` in each. See the root `AGENTS.md` for the system libraries the browser needs.
-
-## Coding
-
-- When importing components or libraries in `lib`, use `$lib` for import path.
-- Write story by Typescript. e.g. `*.stories.ts`
-
-## Boundaries
-
-- Do not edit `.env`
-- Do not edit `static/mockServiceWorker.js` — This file is not tracked in git and is auto-generated by MSW (Mock Service Worker). Regenerate it via `bunx msw init static --save`, not by hand.
+- `.env` を編集しない。
+- `static/mockServiceWorker.js`、`src/lib/schema.ts`、`src/lib/paraglide/` の自動生成ファイルを手動で編集しない。

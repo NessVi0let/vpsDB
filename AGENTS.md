@@ -1,62 +1,53 @@
-# AGENTS.md
+# AGENTS.md — vpsDB
 
-## Commit conventions
+vpsDB（Vocal Percussion Database / otoDB フォーク、AGPL-3.0）向けのエージェント行動指針。
 
-- This project does **not** follow Conventional Commits.
-- Write commit messages in plain, descriptive English that clearly explains what changed and why.
-- When an agent creates a git commit, it **must** include itself as a co-author in the commit message using a `Co-Authored-By:` trailer. For example:
-  ```
-  Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
-  ```
+## 開発環境と前提
 
-## Pull request conventions
+- **OS / ランタイム**: Windows + **Docker Desktop**（`docker`, `docker compose`）
+- **開発エージェント**: **Google Antigravity**
+- ホスト側には `bun`・`uv`・`jq` がインストールされていない前提で動くこと。
+  - ビルド・起動・検証は原則 Docker 経由（`docker compose` / `docker run`）で行う。
+  - JSON の読み取り・加工は PowerShell（`ConvertFrom-Json`）やホストの `node -e` など利用可能なツールを使う。
 
-- When creating a PR that is clearly related to a specific issue — either from the branch name (e.g. `SnO2WMaN/issue693`) or other context — always include a closing keyword like `close #693` in the PR body so that the issue is automatically closed when the PR is merged.
+## リポジトリ構成とサブディレクトリのルール参照
 
-## Tooling preferences
+Antigravity はリポジトリルートから実行されるため、サブディレクトリ配下の `AGENTS.md` は自動読み込みされない。対象領域のコードを変更する際は、**必ず対応するファイルを先に読むこと**:
 
-- Use `jq` (not `python3 -c`) when querying or inspecting JSON files.
+- `frontend/` を変更するとき → `frontend/AGENTS.md` を読む。UI の追加・改修がある場合は **`.agents/skills/vpsdb-ui-design/SKILL.md`（`vpsdb-ui-design` スキル）を必ず参照**する。
+- `backend/` を変更するとき → `backend/AGENTS.md` を読む。
+- `browser-extension/` を変更するとき → `browser-extension/package.json` と周辺実装を確認する。
 
-## Agent configuration
+## UI 実装の基本原則（既存デザインとの統一）
 
-- `AGENTS.md` is the canonical shared instruction file. Keep `CLAUDE.md` as a relative symlink to the `AGENTS.md` in the same directory.
-- Put personal or machine-specific instructions in the git-ignored `AGENTS.override.md`. Keep `CLAUDE.local.md` as a relative symlink to `AGENTS.override.md` so Codex and Claude Code read the same local instructions.
-- Shared Claude Code settings live in `.claude/settings.json`; personal permissions and overrides belong in the git-ignored `.claude/settings.local.json`.
-- Keep `.mcp.json` and `.codex/config.toml` aligned when adding or changing shared MCP servers. The former configures Claude Code and the latter configures Codex.
+新規機能や既存画面の改修で既存 UI と見た目がズレないようにするため、フロントエンド作業では以下を徹底する（詳細は `.agents/skills/vpsdb-ui-design/SKILL.md` を参照）:
 
-## Agent workflow
+1. **実装前に既存画面を読む**: 変更先または役割の近い既存コンポーネント・ページを 1〜2 個確認し、マークアップ構造とクラス構成を合わせる。
+2. **文字とボタンを小さくしすぎない**: 本文・ラベル・入力・ボタンの標準サイズはデフォルト（`text-base` / 16px）。通常 UI やアクションボタンに安易な `text-xs` や極小パディング（`px-1.5 py-0.5` 等）を付けない。
+3. **オブジェクト間の縦の余白を揃える**: セクション間（`<Section>` の `mb-4`）、区切り線（`<hr class="my-5" />`）、カード／ソース一覧（`gap-y-4`）、フォーム行やテーブル下の送信ボタン（`mt-2`〜`mt-4`）など、既存と同じ縦リズムを保つ。
+4. **フラット＆シャープ＋テーマトークン**: タグチップ（`WorkTag`）以外に `rounded-*` や `shadow-*` を付けない。色は必ず `otodb-*` テーマトークン（または定義済みステータス色）を使い、色コードや `bg-gray-*` を直書きしない。
+5. **既存コンポーネントを再利用する**: `Section`, `Banner`, `WorkCard`, `WorkTag`, `Pager`, `RelationEditor` など既存の共通コンポーネントを優先して使う。
 
-- For any task large enough to span more than one area of the codebase, plan first and implement second, with different models on each side:
-  1. **Plan with Fable** — spawn an agent with `model: fable` to survey the codebase and produce the overall plan (work breakdown, file-level scope of each piece, and the order/dependencies between them).
-  2. **Implement with Opus** — hand each piece of that plan to its own Opus agent. Give every agent the plan's scope for its piece so the pieces stay disjoint, and run independent pieces concurrently.
+## Docker 開発・検証フロー
 
-## MCP servers
+- **全体のビルド・起動**: `docker compose up -d --build`
+- **個別サービスのリビルド**: `docker compose build frontend` / `docker compose build backend`
+- **API 変更時の連携**: `backend/` で API の入出力を変更したら `backend/openapi.json` を更新し、`frontend/` の型定義（`src/lib/schema.ts`）と整合させる。
+- **ブラウザでの UI 確認**: 見た目の確認や既存画面との比較が必要な場合は、Docker で起動したローカル画面（`http://localhost:5173` 等）を Antigravity の `browser` サブエージェントで確認する。
 
-`.mcp.json` and `.codex/config.toml` at the repository root define the MCP servers agents are expected to use. Claude Code enables the servers from `.mcp.json` via `enabledMcpjsonServers` in `.claude/settings.json`; Codex reads `.codex/config.toml`.
+## 作業の進め方
 
-### `storybook` — writing and testing stories
+- フロントエンド・バックエンドをまたぐ大きな変更や複数画面に及ぶ改修は、まず影響範囲と手順を整理してから実装に入る。
+- 変更後は、対象領域のフォーマット・リント・型チェック・ビルド（`frontend/AGENTS.md`・`backend/AGENTS.md` 参照）でエラーがないことを確認する。
 
-Provided by the `@storybook/addon-mcp` addon registered in `frontend/.storybook/main.ts`, served over HTTP at `http://localhost:6006/mcp`.
+## コミット・PR 規約
 
-- **The Storybook dev server must be running for this server to work.** Start it first with `bun run storybook:agent` from `frontend/` (see `frontend/AGENTS.md`). When Storybook is not running, the server is simply unreachable.
-- Use `get-storybook-story-instructions` before writing or editing components and stories, `stories-preview` after any change that affects how the UI looks, and `test-run` to validate. `stories-find-by-component` locates the existing stories for a component.
+- Conventional Commits は採用していない。
+- コミットメッセージは変更内容と理由が分かりやすい平易な英語（ユーザーから指定があれば日本語）で簡潔に書く。
+- エージェントが git コミットを作成する場合は、実際に作業したエージェント／モデル名を `Co-Authored-By:` トレーラーとして末尾に含める。
+- 特定の Issue に紐づく PR を作成する場合は、本文に `close #<番号>` を含める。
 
-### `playwright` — driving a browser and taking screenshots
+## 編集禁止・境界
 
-- Runs headless Chrome for Testing (`--browser chromium`) in an isolated profile at a 1280x720 viewport.
-- Screenshots and other artifacts are written to `.playwright-mcp/`, which is git-ignored. Note that `--output-dir` only applies when the tool call omits a filename; passing an explicit relative `filename` resolves it against the process working directory instead, which litters the repository. Prefer omitting `filename`.
-
-### `chrome-devtools` — performance and network analysis
-
-- Use this only when you need what Playwright cannot give you: Core Web Vitals, Lighthouse audits, performance traces, or detailed network/console inspection. For ordinary navigation and screenshots, use `playwright`.
-- **Requires a real Google Chrome installation** (`/opt/google/chrome/chrome` on Linux). It does not download a browser for you. On Arch, install the AUR `google-chrome` package.
-
-### Browser dependencies on Linux
-
-The Chromium builds Playwright downloads are dynamically linked against system libraries that a minimal Linux install does not have. `playwright install-deps` only emits `apt-get` commands and is useless on non-Debian distributions. On Arch, install these instead:
-
-```
-paru -S --needed libxcomposite libxdamage libxfixes libxrandr libxkbcommon alsa-lib at-spi2-core mesa
-```
-
-Verify with `ldd ~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome | grep "not found"` — it should print nothing. When these are missing, the browser fails to launch with the unhelpful message `Target page, context or browser has been closed`.
+- `.env`、`cookies.txt`、`media/` などのローカル環境設定・ユーザーデータは勝手に編集・削除しない。
+- 生成物（`frontend/src/lib/schema.ts`、`frontend/src/lib/paraglide/`、`frontend/static/mockServiceWorker.js` など）を手動で直接編集しない。
