@@ -42,6 +42,12 @@ export const actions = {
 		const rating = +(data.get('rating') as string) || 0;
 		const tagsJsonRaw = data.get('tags_json') as string;
 		const tags = tagsJsonRaw ? JSON.parse(tagsJsonRaw) : [];
+		const chaptersJsonRaw = data.get('chapters_json') as string;
+		const chapters = chaptersJsonRaw ? JSON.parse(chaptersJsonRaw) : [];
+		const segmentsJsonRaw = data.get('segments_json') as string;
+		const segments = segmentsJsonRaw ? JSON.parse(segmentsJsonRaw) : [];
+		const relationsJsonRaw = data.get('relations_json') as string;
+		const relations = relationsJsonRaw ? JSON.parse(relationsJsonRaw) : [];
 
 		const { data: workId, error: createError } = await rawClient.POST('/api/work/create', {
 			fetch,
@@ -50,7 +56,10 @@ export const actions = {
 				title: title || null,
 				description: description || null,
 				rating,
-				tags
+				tags,
+				chapters,
+				segments,
+				relations
 			}
 		});
 		if (createError) return apiFail(createError);

@@ -1,27 +1,311 @@
+<script lang="ts" module>
+	let ytApiPromise: Promise<void> | null = null;
+	function loadYouTubeApi(): Promise<void> {
+		if (typeof window === 'undefined') return Promise.resolve();
+		const w = window as unknown as {
+			YT?: { Player?: unknown };
+			onYouTubeIframeAPIReady?: () => void;
+		};
+		if (w.YT?.Player) return Promise.resolve();
+		if (ytApiPromise) return ytApiPromise;
+		ytApiPromise = new Promise((resolve) => {
+			const prev = w.onYouTubeIframeAPIReady;
+			w.onYouTubeIframeAPIReady = () => {
+				prev?.();
+				resolve();
+			};
+			if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+				const tag = document.createElement('script');
+				tag.src = 'https://www.youtube.com/iframe_api';
+				document.head.appendChild(tag);
+			}
+		});
+		return ytApiPromise;
+	}
+
+	let scApiPromise: Promise<void> | null = null;
+	function loadSoundCloudApi(): Promise<void> {
+		if (typeof window === 'undefined') return Promise.resolve();
+		const w = window as unknown as { SC?: { Widget?: unknown } };
+		if (w.SC?.Widget) return Promise.resolve();
+		if (scApiPromise) return scApiPromise;
+		scApiPromise = new Promise((resolve) => {
+			const existing = document.querySelector<HTMLScriptElement>(
+				'script[src="https://w.soundcloud.com/player/api.js"]'
+			);
+			if (existing) {
+				existing.addEventListener('load', () => resolve(), { once: true });
+				return;
+			}
+			const tag = document.createElement('script');
+			tag.src = 'https://w.soundcloud.com/player/api.js';
+			tag.onload = () => resolve();
+			document.head.appendChild(tag);
+		});
+		return scApiPromise;
+	}
+</script>
+
 <script lang="ts">
 	import { Platform, type components } from '$lib/schema';
+	import {
+		evaluatePlaybackPosition,
+		getEffectiveSegments,
+		getPlatformSegmentSupport,
+		type SegmentRange
+	} from './segmentController';
 
 	interface Props {
 		src: components['schemas']['WorkSourceSchema'];
 		width?: number;
 		height?: number;
 		autoplay?: boolean;
+		segmentsOverride?: SegmentRange[];
+		segmentsOnly?: boolean;
+		activeSegmentId?: string | null;
+		enableApi?: boolean;
+		onTimeChange?: (ms: number) => void;
 	}
 
-	let { src, width = 560, height = 315, autoplay = true }: Props = $props();
+	let {
+		src,
+		width = 560,
+		height = 315,
+		autoplay = true,
+		segmentsOverride,
+		segmentsOnly = true,
+		activeSegmentId = null,
+		enableApi = false,
+		onTimeChange
+	}: Props = $props();
+
+	let allSegments = $derived<SegmentRange[]>(segmentsOverride ?? src.segments ?? []);
+	let effectiveSegments = $derived(getEffectiveSegments(allSegments, activeSegmentId));
+	let platformSupport = $derived(getPlatformSegmentSupport(src.platform));
+	let useApi = $derived(platformSupport === 'full' && (enableApi || effectiveSegments.length > 0));
+
+	// Track latest playback time and seek cooldown to avoid thrashing while buffering
+	let currentTimeMs: number | null = null;
+	let lastProgrammaticActionAt = 0;
+	const COOLDOWN_MS = 750;
+
+	// YouTube player handle
+	interface YTPlayerLike {
+		seekTo(seconds: number, allowSeekAhead?: boolean): void;
+		playVideo(): void;
+		pauseVideo(): void;
+		getCurrentTime(): number;
+		getPlayerState(): number;
+		destroy(): void;
+	}
+	let ytMountEl: HTMLDivElement | undefined = $state();
+	let ytPlayer: YTPlayerLike | null = null;
+
+	// SoundCloud widget handle
+	interface SCWidgetLike {
+		bind(event: string, listener: (arg?: { currentPosition?: number }) => void): void;
+		unbind(event: string): void;
+		seekTo(ms: number): void;
+		play(): void;
+		pause(): void;
+	}
+	let scIframe: HTMLIFrameElement | undefined = $state();
+	let scWidget: SCWidgetLike | null = null;
+
+	// Bilibili dynamic start key
+	let biliStartMs = $state(0);
+	let biliKey = $state(0);
+
+	$effect(() => {
+		const firstStart = segmentsOnly && effectiveSegments.length ? effectiveSegments[0].start_ms : 0;
+		biliStartMs = firstStart;
+	});
+
+	function pauseInternal() {
+		lastProgrammaticActionAt = Date.now();
+		if (src.platform === Platform.YouTube) {
+			ytPlayer?.pauseVideo();
+		} else if (src.platform === Platform.SoundCloud) {
+			scWidget?.pause();
+		}
+	}
+
+	export function seekToMs(ms: number, autoPlay = true) {
+		const clamped = Math.max(0, ms);
+		lastProgrammaticActionAt = Date.now();
+		currentTimeMs = clamped;
+		onTimeChange?.(clamped);
+
+		if (src.platform === Platform.YouTube) {
+			ytPlayer?.seekTo(clamped / 1000, true);
+			if (autoPlay) ytPlayer?.playVideo();
+		} else if (src.platform === Platform.SoundCloud) {
+			scWidget?.seekTo(clamped);
+			if (autoPlay) scWidget?.play();
+		} else if (src.platform === Platform.Bilibili) {
+			biliStartMs = clamped;
+			biliKey += 1;
+		}
+	}
+
+	export function getCurrentTimeMs(): number | null {
+		if (src.platform === Platform.YouTube && ytPlayer) {
+			try {
+				const t = ytPlayer.getCurrentTime();
+				if (Number.isFinite(t)) return Math.round(t * 1000);
+			} catch {
+				// ignore if not ready yet
+			}
+		}
+		return currentTimeMs;
+	}
+
+	function handleTimeTick(ms: number, isPlaying: boolean) {
+		currentTimeMs = ms;
+		onTimeChange?.(ms);
+		if (!isPlaying || !segmentsOnly || effectiveSegments.length === 0) return;
+		if (Date.now() - lastProgrammaticActionAt < COOLDOWN_MS) return;
+
+		const decision = evaluatePlaybackPosition(ms, effectiveSegments);
+		if (decision.action === 'seek') {
+			seekToMs(decision.targetMs, true);
+		} else if (decision.action === 'pause') {
+			pauseInternal();
+		}
+	}
+
+	// YouTube IFrame Player API lifecycle
+	$effect(() => {
+		if (src.platform !== Platform.YouTube || !useApi || !ytMountEl || !src.source_id) return;
+		let cancelled = false;
+		let pollTimer: ReturnType<typeof setInterval> | null = null;
+		const videoId = src.source_id;
+		const startSec =
+			segmentsOnly && effectiveSegments.length
+				? Math.floor(effectiveSegments[0].start_ms / 1000)
+				: 0;
+
+		loadYouTubeApi().then(() => {
+			if (cancelled || !ytMountEl) return;
+			const w = window as unknown as {
+				YT?: {
+					Player: new (el: HTMLElement, opts: Record<string, unknown>) => YTPlayerLike;
+				};
+			};
+			if (!w.YT?.Player) return;
+
+			ytPlayer = new w.YT.Player(ytMountEl, {
+				host: 'https://www.youtube-nocookie.com',
+				width,
+				height,
+				videoId,
+				playerVars: {
+					autoplay: autoplay ? 1 : 0,
+					enablejsapi: 1,
+					...(startSec > 0 ? { start: startSec } : {})
+				},
+				events: {
+					onReady: () => {
+						if (cancelled) return;
+						if (segmentsOnly && effectiveSegments.length && effectiveSegments[0].start_ms > 0) {
+							const exactMs = effectiveSegments[0].start_ms;
+							if (exactMs % 1000 !== 0) {
+								seekToMs(exactMs, autoplay);
+							}
+						}
+					},
+					onStateChange: (ev: { data: number }) => {
+						if (pollTimer) {
+							clearInterval(pollTimer);
+							pollTimer = null;
+						}
+						// YT.PlayerState.PLAYING === 1
+						if (ev.data === 1) {
+							pollTimer = setInterval(() => {
+								if (!ytPlayer) return;
+								try {
+									const sec = ytPlayer.getCurrentTime();
+									if (Number.isFinite(sec)) {
+										handleTimeTick(Math.round(sec * 1000), true);
+									}
+								} catch {
+									// player may be tearing down
+								}
+							}, 200);
+						}
+					}
+				}
+			});
+		});
+
+		return () => {
+			cancelled = true;
+			if (pollTimer) clearInterval(pollTimer);
+			try {
+				ytPlayer?.destroy();
+			} catch {
+				// ignore
+			}
+			ytPlayer = null;
+		};
+	});
+
+	// SoundCloud Widget API lifecycle
+	$effect(() => {
+		if (src.platform !== Platform.SoundCloud || !useApi || !scIframe) return;
+		let cancelled = false;
+
+		loadSoundCloudApi().then(() => {
+			if (cancelled || !scIframe) return;
+			const w = window as unknown as {
+				SC?: {
+					Widget: ((el: HTMLIFrameElement) => SCWidgetLike) & {
+						Events: { READY: string; PLAY_PROGRESS: string };
+					};
+				};
+			};
+			if (!w.SC?.Widget) return;
+			const widget = w.SC.Widget(scIframe);
+			scWidget = widget;
+
+			widget.bind(w.SC.Widget.Events.READY, () => {
+				if (segmentsOnly && effectiveSegments.length && effectiveSegments[0].start_ms > 0) {
+					seekToMs(effectiveSegments[0].start_ms, autoplay);
+				}
+			});
+			widget.bind(w.SC.Widget.Events.PLAY_PROGRESS, (ev) => {
+				if (typeof ev?.currentPosition === 'number') {
+					handleTimeTick(Math.round(ev.currentPosition), true);
+				}
+			});
+		});
+
+		return () => {
+			cancelled = true;
+			scWidget = null;
+		};
+	});
 </script>
 
 {#if src.platform === Platform.YouTube}
-	<iframe
-		{width}
-		{height}
-		src="https://www.youtube-nocookie.com/embed/{src.source_id}{autoplay ? '?autoplay=1' : ''}"
-		title="YouTube video player"
-		frameborder="0"
-		allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-		referrerpolicy="strict-origin-when-cross-origin"
-		allowfullscreen
-	></iframe>
+	{#if useApi}
+		{#key src.source_id}
+			<div class="embed-host" style="width: {width}px; height: {height}px;">
+				<div bind:this={ytMountEl}></div>
+			</div>
+		{/key}
+	{:else}
+		<iframe
+			{width}
+			{height}
+			src="https://www.youtube-nocookie.com/embed/{src.source_id}{autoplay ? '?autoplay=1' : ''}"
+			title="YouTube video player"
+			frameborder="0"
+			allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+			referrerpolicy="strict-origin-when-cross-origin"
+			allowfullscreen
+		></iframe>
+	{/if}
 {:else if src.platform === Platform.Niconico}
 	<iframe
 		{width}
@@ -34,19 +318,25 @@
 	></iframe>
 {:else if src.platform === Platform.Bilibili}
 	{@const chapter = src.source_id?.match(/_p(\d+)$/)?.[1]}
-	<iframe
-		{width}
-		{height}
-		src="//player.bilibili.com/player.html?isOutside=true&bvid={src.source_id?.slice(0, 12)}{chapter
-			? '&p=' + chapter
-			: ''}&autoplay={autoplay ? 1 : 0}"
-		scrolling="no"
-		frameborder="no"
-		allowfullscreen
-		title="Bilibili Player"
-	></iframe>
+	{#key biliKey}
+		<iframe
+			{width}
+			{height}
+			src="//player.bilibili.com/player.html?isOutside=true&bvid={src.source_id?.slice(
+				0,
+				12
+			)}{chapter ? '&p=' + chapter : ''}&autoplay={autoplay ? 1 : 0}{biliStartMs > 0
+				? '&t=' + Math.floor(biliStartMs / 1000)
+				: ''}"
+			scrolling="no"
+			frameborder="no"
+			allowfullscreen
+			title="Bilibili Player"
+		></iframe>
+	{/key}
 {:else if src.platform === Platform.SoundCloud}
 	<iframe
+		bind:this={scIframe}
 		title="SoundCloud Player"
 		{width}
 		{height}
@@ -88,7 +378,11 @@
 {/if}
 
 <style>
-	iframe {
+	iframe,
+	.embed-host {
+		max-width: 100%;
+	}
+	.embed-host :global(iframe) {
 		max-width: 100%;
 	}
 </style>

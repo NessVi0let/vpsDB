@@ -35,8 +35,10 @@ from otodb.models import (
 	Pool,
 	PoolItem,
 	SongRelation,
+	WorkChapter,
 	WorkRelation,
 	WorkSource,
+	WorkSourceSegment,
 )
 from otodb.models.enums import (
 	ErrorCode,
@@ -139,6 +141,73 @@ class ConnectionLookupResponse(Schema):
 	entities: list[ConnectionTagResult]
 
 
+class WorkSourceSegmentSchema(ModelSchema):
+	id: OtodbID
+	label: str = ''
+	chapter_id: OtodbID | None = None
+
+	class Meta:
+		model = WorkSourceSegment
+		fields = ['start_ms', 'end_ms']
+
+
+class WorkSourceSegmentInSchema(Schema):
+	start_ms: Annotated[int, Field(ge=0)]
+	end_ms: Annotated[int, Field(gt=0)]
+	label: str = ''
+	chapter_id: OtodbID | None = None
+	chapter_index: int | None = None
+
+
+class WorkChapterSchema(ModelSchema):
+	id: OtodbID
+	name: str = ''
+	linked_work_id: OtodbID | None = None
+	linked_work_title: str | None = None
+
+	@staticmethod
+	def resolve_linked_work_title(obj):
+		return obj.linked_work.title if obj.linked_work else None
+
+	class Meta:
+		model = WorkChapter
+		fields = ['order']
+
+
+class WorkChapterInSchema(Schema):
+	id: OtodbID | None = None
+	name: str = ''
+	order: int = 0
+	linked_work_id: OtodbID | None = None
+
+
+class TagChapterAssignmentSchema(Schema):
+	chapter_id: OtodbID
+	sample: bool | None = None
+	creator_roles: list[int] | None = None
+
+
+class TagChapterAssignmentInSchema(Schema):
+	chapter_id: OtodbID | None = None
+	chapter_index: int | None = None
+	sample: bool | None = None
+	roles: list[Annotated[int, Field(ge=1, le=max(Role.values))]] | None = None
+
+
+class SuggestedChapterSchema(Schema):
+	start_ms: int
+	end_ms: int
+	title: str
+
+
+class CreateWorkRelationInSchema(Schema):
+	other_work_id: OtodbID
+	swapped: bool = False
+	relation: WorkRelationTypes
+	target_chapter_id: OtodbID | None = None
+	chapter_index: int | None = None
+
+
 class WorkSourceSchema(ModelSchema):
 	id: OtodbID
 	added_by: ProfileSchema
@@ -147,10 +216,15 @@ class WorkSourceSchema(ModelSchema):
 	platform: Platform
 	work_origin: WorkOrigin
 	work_status: WorkStatus
+	segments: list[WorkSourceSegmentSchema] | None = None
 
 	@staticmethod
 	def resolve_media_title(obj):
 		return obj.media.title if obj.media else None
+
+	@staticmethod
+	def resolve_segments(obj):
+		return list(obj.segments.all())
 
 	class Meta:
 		model = WorkSource
@@ -172,11 +246,29 @@ class WorkSourceSchema(ModelSchema):
 class TagWorkInstanceThinSchema(TagWorkSchema):
 	sample: bool
 	creator_roles: list[int] | None
+	chapter_assignments: list[TagChapterAssignmentSchema] | None = None
 
 	@field_validator('creator_roles', mode='before', check_fields=False)
 	@classmethod
 	def roles(cls, value: int | None) -> list[int] | None:
 		return [r for r in Role if r & value] if value else None
+
+	@staticmethod
+	def resolve_chapter_assignments(obj):
+		assignments = getattr(obj, 'chapter_assignments', None) or []
+		result = []
+		for a in assignments:
+			roles = (
+				[r for r in Role if r & a.creator_roles] if a.creator_roles else None
+			)
+			result.append(
+				{
+					'chapter_id': a.chapter_id,
+					'sample': a.used_as_source,
+					'creator_roles': roles,
+				}
+			)
+		return result
 
 
 class TagWorkInstanceSchema(TagWorkInstanceThinSchema):
@@ -233,9 +325,14 @@ class WorkSchema(ModelSchema):
 	pending_flag: PendingModerationEventSchema | None = None
 	pending_appeal: PendingModerationEventSchema | None = None
 	relations: tuple[list[WorkRelationSchema], list[SlimWorkSchema]]
+	chapters: list[WorkChapterSchema] | None = None
 	rating: Rating
 	status: Status
 	wiki_page: list[WikiPageContentSchema] = Field([], alias='wikipage_set')
+
+	@staticmethod
+	def resolve_chapters(obj):
+		return list(obj.chapters.all())
 
 	class Meta:
 		model = MediaWork
@@ -267,6 +364,7 @@ class TagWorkInstanceInSchema(Schema):
 	# in which case the accompanying slug should NEVER be used to create the new tag
 	sample: bool | None = None
 	roles: list[Annotated[int, Field(ge=1, le=max(Role.values))]] | None = None
+	chapters: list[TagChapterAssignmentInSchema] = []
 
 
 class CreateWorkPayload(Schema):
@@ -275,6 +373,9 @@ class CreateWorkPayload(Schema):
 	description: str | None = None
 	rating: Rating = Rating.GENERAL
 	tags: list[TagWorkInstanceInSchema] = []
+	chapters: list[WorkChapterInSchema] = []
+	segments: list[WorkSourceSegmentInSchema] = []
+	relations: list[CreateWorkRelationInSchema] = []
 
 
 class SourceSuggestionsResponse(Schema):
@@ -283,6 +384,7 @@ class SourceSuggestionsResponse(Schema):
 	source_tags: list[TagWorkSchema] = []
 	new_tags: list[TagWorkSchema] = []
 	creator_tags: list[TagWorkSchema] = []
+	chapters: list[SuggestedChapterSchema] | None = None
 
 
 class ListItemSchema(ModelSchema):

@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { dirtyEnhance, type Control } from '$lib/dirty';
 	import { isSOV } from '$lib/enums/language';
-	import type { ComponentProps } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import client from '$lib/api';
 	import { enumValues, SongRelationPredicate, WorkRelationEditorPredicate } from '$lib/enums';
 	import { m } from '$lib/paraglide/messages';
@@ -22,9 +22,22 @@
 			{ id: string }[]
 		];
 		form_control: Control;
+		after_table?: Snippet;
+		submit_position?: 'top-right' | 'bottom-left';
+		before_submit?: () => boolean;
+		after_submit?: () => Promise<boolean>;
 	}
 
-	let { this_id, init_relations, obj_type, form_control }: Props = $props();
+	let {
+		this_id,
+		init_relations,
+		obj_type,
+		form_control,
+		after_table,
+		submit_position = 'top-right',
+		before_submit,
+		after_submit
+	}: Props = $props();
 
 	type Work = components['schemas']['ThinWorkSchema'];
 	type Song = components['schemas']['SongSchema'];
@@ -134,6 +147,7 @@
 		...form_control,
 		custom_submit: async ({ cancel }) => {
 			cancel();
+			if (before_submit && !before_submit()) return;
 			const { error } = await client.POST(endpoint, {
 				fetch,
 				params: { query: { this_id } },
@@ -144,11 +158,17 @@
 				}))
 			});
 			if (error) throw error;
+			if (after_submit) {
+				const ok = await after_submit();
+				if (!ok) return;
+			}
 			await goto(`/${obj_type}/${this_id}`, { invalidateAll: true });
 		}
 	}}
 >
-	<input type="submit" class="float-right" />
+	{#if submit_position === 'top-right'}
+		<input type="submit" class="float-right" />
+	{/if}
 	<div class="w-fit">
 		{#if obj_type === 'work'}
 			<WorkField bind:value={new_item as Work} oninput={add} bind:this={field} />
@@ -306,6 +326,10 @@
 			{/each}
 		</tbody>
 	</table>
+	{@render after_table?.()}
+	{#if submit_position === 'bottom-left'}
+		<input type="submit" class="mt-2" />
+	{/if}
 </form>
 
 <style>

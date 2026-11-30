@@ -118,7 +118,8 @@ export const WithRelations: Story = {
 			allowed_types: enumValues(WorkRelationTypes),
 			degree: 1,
 			max_distance: 2,
-			show_thumbs: true
+			show_thumbs: true,
+			show_chapters: true
 		}
 	}
 };

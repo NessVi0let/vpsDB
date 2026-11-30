@@ -9,9 +9,19 @@
 		max_distance: number;
 		degree?: number;
 		show_thumbs?: boolean;
+		show_chapters?: boolean;
 		allowed_types?: (T extends 'work' ? WorkRelationTypes : SongRelationTypes)[];
 	}
-	let { svg, direction, type, max_distance, degree, show_thumbs, allowed_types }: Props = $props();
+	let {
+		svg,
+		direction,
+		type,
+		max_distance,
+		degree,
+		show_thumbs,
+		show_chapters = true,
+		allowed_types
+	}: Props = $props();
 
 	const RelationTypes = $derived(type === 'work' ? WorkRelationTypes : SongRelationTypes);
 	const RelationNames = $derived(type === 'work' ? WorkRelationNames : SongRelationNames);
@@ -78,6 +88,19 @@
 						<input type="hidden" name="rel_show_thumbs" value="false" />
 					</td>
 				</tr>
+				<tr>
+					<th><label for="rel_show_chapters">{m.chapter_show_virtual()}</label></th>
+					<td>
+						<input
+							type="checkbox"
+							id="rel_show_chapters"
+							name="rel_show_chapters"
+							value="true"
+							checked={show_chapters}
+						/>
+						<input type="hidden" name="rel_show_chapters" value="false" />
+					</td>
+				</tr>
 			{/if}
 			<tr>
 				<th>
@@ -138,6 +161,12 @@
 			fill: var(--otodb-color-del);
 		}
 		svg g.untitled text {
+			font-style: italic;
+		}
+		svg g.node.virtual_chapter polygon {
+			stroke-dasharray: 4 3;
+		}
+		svg g.node.virtual_chapter text {
 			font-style: italic;
 		}
 		svg g.node.thumb text {

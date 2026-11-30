@@ -316,6 +316,7 @@ class Route(OtodbIntegerEnum):
 	MEDIAWORK_MERGE = 46, 'Media Work Merge'
 	MEDIAWORK_CREATE = 47, 'Media Work Create'
 	MEDIAWORK_EDIT_WIKI = 48, 'Media Work Edit Wiki'
+	MEDIAWORK_SET_CHAPTERS = 49, 'Media Work Set Chapters'
 
 	WORKRELATION_CREATE = 50, 'Work Relation Control'
 	# WORKRELATION_DELETE = 51, 'DEPRECATED - Work Relation Delete'
@@ -327,6 +328,7 @@ class Route(OtodbIntegerEnum):
 	WORKSOURCE_ASSIGN = 64, 'Work Source Assign'
 	WORKSOURCE_REJECT = 65, 'Work Source Reject'
 	WORKSOURCE_UPDATE = 66, 'Work Source Update'
+	WORKSOURCE_SET_SEGMENTS = 67, 'Work Source Set Segments'
 
 	WIKI_EDIT = 70, 'Wiki Edit'
 

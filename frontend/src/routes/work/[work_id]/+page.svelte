@@ -13,6 +13,12 @@
 		WorkStatusNames
 	} from '$lib/enums';
 	import { WorkTagCategoryMap } from '$lib/enums/workTagCategory.js';
+	import {
+		formatTimeMs,
+		getPlatformSegmentSupport,
+		totalSegmentDurationMs,
+		type SegmentRange
+	} from '$lib/ExternalEmbed/segmentController';
 	import { merge_paths } from '$lib/merge_paths';
 	import { m } from '$lib/paraglide/messages.js';
 	import RefreshButton from '$lib/RefreshButton.svelte';
@@ -32,6 +38,7 @@
 	import WorkCard from '$lib/WorkCard.svelte';
 	import WorkTagTree from '$lib/WorkTagTree.svelte';
 	import WikiView from '$lib/WikiView.svelte';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import type { PageProps } from './$types.js';
 
 	let { data } = $props();
@@ -65,21 +72,144 @@
 		}
 	};
 
-	const groupedTags: [WorkTagCategory, PageProps['data']['tags']][] = $derived(
-		[
-			...Map.groupBy(data.tags, (t) => {
-				const c = t.category;
-				if (WorkTagCategoryMap[c].canSetAsSource && t.sample) return WorkTagCategory.Source;
-				else return c;
-			}).entries()
-		].toSorted(([a], [b]) => WorkTagCategoryMap[a].order - WorkTagCategoryMap[b].order)
+	let sourcesViewerRef: SourcesViewer | undefined = $state();
+	let activeSource = $state<components['schemas']['WorkSourceSchema'] | null>(null);
+	let selectedChapterId = $state<string | null>(null);
+
+	$effect(() => {
+		void data.id;
+		selectedChapterId = null;
+	});
+
+	let chapters = $derived(data.chapters ?? []);
+	let chapterLinkedWorkIds = $derived(
+		new Set(chapters.map((c) => c.linked_work_id).filter((id): id is string => !!id))
 	);
+
+	// Find the matching segment for a chapter on the active source (or fallback to first source having it)
+	function findChapterSegment(
+		chapterId: string
+	): { segment: SegmentRange; sourceId: string; playable: boolean } | null {
+		if (activeSource?.segments?.length) {
+			const match = activeSource.segments.find((s) => s.chapter_id === chapterId);
+			if (match) {
+				return {
+					segment: match,
+					sourceId: activeSource.id,
+					playable: getPlatformSegmentSupport(activeSource.platform) !== 'none'
+				};
+			}
+		}
+		for (const src of data.sources ?? []) {
+			if (src.work_status === 1) continue;
+			const match = src.segments?.find((s) => s.chapter_id === chapterId);
+			if (match) {
+				return {
+					segment: match,
+					sourceId: src.id,
+					playable: getPlatformSegmentSupport(src.platform) !== 'none'
+				};
+			}
+		}
+		return null;
+	}
+
+	type TagItem = PageProps['data']['tags'][number];
+
+	const tagDisplay = $derived.by(() => {
+		const grouped = new SvelteMap<WorkTagCategory, TagItem[]>();
+		const dimmedByCat = new SvelteMap<WorkTagCategory, SvelteSet<string>>();
+
+		const pushTag = (cat: WorkTagCategory, item: TagItem, dimmed: boolean) => {
+			const list = grouped.get(cat) ?? [];
+			list.push(item);
+			grouped.set(cat, list);
+			if (dimmed) {
+				const set = dimmedByCat.get(cat) ?? new SvelteSet<string>();
+				set.add(item.slug);
+				dimmedByCat.set(cat, set);
+			}
+		};
+
+		for (const t of data.tags) {
+			const assignments = t.chapter_assignments ?? [];
+			const canSample = WorkTagCategoryMap[t.category].canSetAsSource;
+			const hasChapterSampleTrue = canSample && assignments.some((a) => a.sample === true);
+			const hasChapterSampleFalse = canSample && assignments.some((a) => a.sample === false);
+
+			if (selectedChapterId === null) {
+				// "All" mode: union of work-level + all chapter roles; support host+source dual display
+				let mergedRoles = t.creator_roles ? [...t.creator_roles] : [];
+				for (const a of assignments) {
+					if (a.creator_roles) {
+						for (const r of a.creator_roles) {
+							if (!mergedRoles.includes(r)) mergedRoles.push(r);
+						}
+					}
+				}
+				const baseItem: TagItem = {
+					...t,
+					creator_roles: mergedRoles.length ? mergedRoles : null
+				};
+				const baseCat = canSample && t.sample ? WorkTagCategory.Source : t.category;
+				pushTag(baseCat, baseItem, false);
+
+				// Also show in Source if used as source in any chapter while native category at work level
+				if (!t.sample && hasChapterSampleTrue) {
+					pushTag(WorkTagCategory.Source, { ...t, sample: true, creator_roles: null }, false);
+				} else if (t.sample && hasChapterSampleFalse) {
+					pushTag(t.category, { ...baseItem, sample: false }, false);
+				}
+			} else {
+				const ca = assignments.find((a) => a.chapter_id === selectedChapterId);
+				if (ca) {
+					const effSample = canSample ? (ca.sample ?? t.sample) : false;
+					const effRoles =
+						t.category === WorkTagCategory.Creator
+							? (ca.creator_roles ?? t.creator_roles)
+							: t.creator_roles;
+					const cat = canSample && effSample ? WorkTagCategory.Source : t.category;
+					pushTag(cat, { ...t, sample: effSample, creator_roles: effRoles }, false);
+
+					// Keep dual-category entry dimmed if it belonged to the other category at work level
+					const workCat = canSample && t.sample ? WorkTagCategory.Source : t.category;
+					if (workCat !== cat) {
+						pushTag(workCat, t, true);
+					}
+				} else {
+					const baseCat = canSample && t.sample ? WorkTagCategory.Source : t.category;
+					pushTag(baseCat, t, true);
+					if (!t.sample && hasChapterSampleTrue) {
+						pushTag(WorkTagCategory.Source, { ...t, sample: true, creator_roles: null }, true);
+					}
+				}
+			}
+		}
+
+		const sorted: [WorkTagCategory, TagItem[]][] = [...grouped.entries()].toSorted(
+			([a], [b]) => WorkTagCategoryMap[a].order - WorkTagCategoryMap[b].order
+		);
+		return { groupedTags: sorted, dimmedByCat };
+	});
+
+	const groupedTags = $derived(tagDisplay.groupedTags);
 
 	const missingCategories = $derived.by(() => getMissingCategories(data.tags));
 
+	const filteredRelations = $derived(
+		data.relations[0].filter(
+			(r) =>
+				!(
+					r.relation === WorkRelationTypes.Collab_Part &&
+					r.B_id === data.id &&
+					chapterLinkedWorkIds.has(r.A_id)
+				)
+		)
+	);
+
 	const relTree = $derived(
-		data.relations[0].length > 0
-			? ([...Map.groupBy(data.relations[0], (r) => +(r.A_id === data.id)).entries()].map((d) => [
+		filteredRelations.length > 0
+			? ([...Map.groupBy(filteredRelations, (r) => +(r.A_id === data.id)).entries()].map((d) => [
 					+d[0],
 					[...Map.groupBy(d[1]!, (r) => r.relation).entries()]
 				]) as [0 | 1, [WorkRelationTypes, { A_id: string; B_id: string }[]][]][])
@@ -199,6 +329,8 @@
 		<div class="flex w-full flex-col @[720px]:flex-row">
 			<div class="shrink-0">
 				<SourcesViewer
+					bind:this={sourcesViewerRef}
+					bind:activeSource
 					user={data.user}
 					sources={data.sources ?? []}
 					thumbnail={data.thumbnail}
@@ -222,35 +354,107 @@
 									</div></td
 								>
 							</tr>
-							{#if relTree}
+							{#if relTree || chapters.length > 0}
 								<tr>
 									<th>{m.alive_these_jay_pick()}</th>
-									<td
-										><ul>
-											{#each relTree as [dir, rels], i (i)}
-												{#each rels as [tp, relations], j (j)}
-													<li>
-														{m.mild_loud_shad_enchant({
-															type: [WorkRelationDisplayBackward, WorkRelationDisplayForward][dir][
-																tp
-															](),
-															name: ''
-														})}
-														<ul class="ml-2">
-															{#each relations as r, j (j)}
-																{@const w = data.relations[1].find(
-																	(w) => w.id === (r.A_id === data.id ? r.B_id : r.A_id)
-																)!}
-																<li>
-																	<a href="/work/{w.id}">#{w.id} - {w.title}</a>
-																</li>
-															{/each}
-														</ul>
-													</li>
+									<td>
+										<ul>
+											{#if chapters.length > 0}
+												<li>
+													{m.chapter_chapters()}:
+													<ul class="ml-2 list-none">
+														<li>
+															<label class="inline-flex cursor-pointer items-center gap-1.5">
+																<input
+																	type="radio"
+																	name="work_chapter_filter"
+																	checked={selectedChapterId === null}
+																	onchange={() => (selectedChapterId = null)}
+																/>
+																<span>{m.chapter_all()}</span>
+															</label>
+														</li>
+														{#each chapters as ch, ci (ch.id)}
+															{@const segInfo = findChapterSegment(ch.id)}
+															<li class="flex flex-wrap items-center gap-1.5">
+																<input
+																	type="radio"
+																	name="work_chapter_filter"
+																	id="chapter-radio-{ch.id}"
+																	checked={selectedChapterId === ch.id}
+																	onchange={() => (selectedChapterId = ch.id)}
+																/>
+																{#if ch.linked_work_id}
+																	<a href="/work/{ch.linked_work_id}">
+																		#{ch.linked_work_id} - {ch.linked_work_title ||
+																			ch.name ||
+																			`#${ci + 1}`}
+																	</a>
+																{:else}
+																	<label
+																		for="chapter-radio-{ch.id}"
+																		class="cursor-pointer no-underline"
+																	>
+																		{ch.name || `#${ci + 1}`}
+																	</label>
+																{/if}
+																{#if segInfo}
+																	{#if segInfo.playable}
+																		<button
+																			type="button"
+																			class="chapter-play-btn"
+																			title="{formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
+																				segInfo.segment.end_ms
+																			)}"
+																			onclick={() =>
+																				sourcesViewerRef?.playSegment(
+																					segInfo.segment,
+																					segInfo.sourceId
+																				)}
+																		>
+																			▶ {formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
+																				segInfo.segment.end_ms
+																			)}
+																		</button>
+																	{:else}
+																		<span class="text-otodb-content-fainter text-xs">
+																			({formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
+																				segInfo.segment.end_ms
+																			)})
+																		</span>
+																	{/if}
+																{/if}
+															</li>
+														{/each}
+													</ul>
+												</li>
+											{/if}
+											{#if relTree}
+												{#each relTree as [dir, rels], i (i)}
+													{#each rels as [tp, relations], j (j)}
+														<li>
+															{m.mild_loud_shad_enchant({
+																type: [WorkRelationDisplayBackward, WorkRelationDisplayForward][
+																	dir
+																][tp](),
+																name: ''
+															})}
+															<ul class="ml-2">
+																{#each relations as r, j (j)}
+																	{@const w = data.relations[1].find(
+																		(w) => w.id === (r.A_id === data.id ? r.B_id : r.A_id)
+																	)!}
+																	<li>
+																		<a href="/work/{w.id}">#{w.id} - {w.title}</a>
+																	</li>
+																{/each}
+															</ul>
+														</li>
+													{/each}
 												{/each}
-											{/each}
-										</ul></td
-									>
+											{/if}
+										</ul>
+									</td>
 								</tr>
 							{/if}
 							<tr>
@@ -388,7 +592,7 @@
 					<ul class="flex list-none flex-wrap gap-2">
 						{#each merge_paths(tags) as tree, j (j)}
 							<li class="m-0">
-								<WorkTagTree {tree} />
+								<WorkTagTree {tree} dimmedSlugs={tagDisplay.dimmedByCat.get(cat)} />
 							</li>
 						{/each}
 					</ul>
@@ -484,6 +688,17 @@
 							{/if}
 						</strong>
 					</div>
+					{#if src.segments?.length}
+						<div>
+							{m.segment_segments()}:
+							<strong>
+								{src.segments
+									.map((s) => `${formatTimeMs(s.start_ms)}–${formatTimeMs(s.end_ms)}`)
+									.join(', ')}
+								({formatTimeMs(totalSegmentDurationMs(src.segments))})
+							</strong>
+						</div>
+					{/if}
 				</div>
 				<div class="my-2">
 					<details>
@@ -531,5 +746,15 @@
 	}
 	th {
 		white-space: nowrap;
+	}
+	.chapter-play-btn {
+		padding: 0 0.35rem;
+		font-size: 0.75rem;
+		border: 1px solid var(--otodb-color-content-faint);
+		background-color: var(--otodb-color-bg-primary);
+		cursor: pointer;
+		&:hover {
+			background-color: var(--otodb-color-bg-fainter);
+		}
 	}
 </style>

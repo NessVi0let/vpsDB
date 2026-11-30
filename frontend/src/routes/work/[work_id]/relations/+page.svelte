@@ -13,6 +13,7 @@
 			max_distance={data.max_distance}
 			degree={data.degree}
 			show_thumbs={data.show_thumbs}
+			show_chapters={data.show_chapters}
 			allowed_types={data.allowed_types}
 			type="work"
 		/>

@@ -2,9 +2,11 @@ import { SongRelationTypes, WorkRelationTypes, type components } from '$lib/sche
 import { getDisplayText } from '$lib/ui';
 import * as Viz from '@viz-js/viz';
 import { SongRelationNames, WorkRelationNames } from '$lib/enums';
+import { formatTimeMs } from '$lib/ExternalEmbed/segmentController';
 import { m } from './paraglide/messages.js';
 type Work = Omit<components['schemas']['SlimWorkSchema'], 'status'>;
 type Song = components['schemas']['SlimSongSchema'];
+type GraphChapter = components['schemas']['GraphChapterSchema'];
 type Node<T> = (T extends 'work' ? Work : Song) & { distance?: number };
 type RelationType<T> = T extends 'work' ? WorkRelationTypes : SongRelationTypes;
 type Edge<T> = { A_id: string; B_id: string; relation: RelationType<T> };
@@ -105,33 +107,100 @@ export const prepare_work_graph = (
 	id: string,
 	allowed_types: WorkRelationTypes[],
 	distance: number,
-	show_thumbs: boolean
+	show_thumbs: boolean,
+	chapters: GraphChapter[] = [],
+	show_chapters: boolean = true
 ): [Viz.Node[], Viz.Edge[], Viz.ImageSize[], number, 'TB' | 'LR'] => {
 	const [nodes, links, ext] = relation_BFS<'work'>(objects, relations, id, allowed_types, distance);
+	const visibleWorkIds = new Set(nodes.map((n) => n.id));
+
+	// Map (work_id, linked_work_id) -> chapter timestamp range for enriching COLLAB_PART edges
+	const linkedChapterTime = new Map<string, string>();
+	for (const ch of chapters) {
+		if (ch.linked_work_id && ch.start_ms != null && ch.end_ms != null) {
+			linkedChapterTime.set(
+				`${ch.work_id}:${ch.linked_work_id}`,
+				`${formatTimeMs(ch.start_ms)}–${formatTimeMs(ch.end_ms)}`
+			);
+		}
+	}
+
+	const virtualNodes: Viz.Node[] = [];
+	const virtualEdges: Viz.Edge[] = [];
+	const virtualLinkPairs: { A_id: string; B_id: string }[] = [];
+
+	if (show_chapters) {
+		for (const ch of chapters) {
+			if (ch.linked_work_id) continue;
+			if (!visibleWorkIds.has(ch.work_id)) continue;
+			const nodeName = `chapter:${ch.id}`;
+			const chLabel = ch.name || `#${ch.order + 1}`;
+			const timeStr =
+				ch.start_ms != null && ch.end_ms != null
+					? `${formatTimeMs(ch.start_ms)}–${formatTimeMs(ch.end_ms)}`
+					: '';
+			const edgeLabel = timeStr
+				? `${m.chapter_virtual_edge()}\n(${timeStr})`
+				: m.chapter_virtual_edge();
+
+			virtualNodes.push({
+				name: nodeName,
+				attributes: {
+					label: chLabel,
+					tooltip: timeStr ? `${chLabel} (${timeStr})` : chLabel,
+					style: 'dashed',
+					class: `${rel_class(ch.work_id, nodeName)} virtual_chapter`
+				}
+			});
+			virtualEdges.push({
+				tail: nodeName,
+				head: ch.work_id,
+				attributes: {
+					label: edgeLabel,
+					tooltip: edgeLabel,
+					style: 'dashed',
+					class: rel_class(ch.work_id, nodeName)
+				}
+			});
+			virtualLinkPairs.push({ A_id: nodeName, B_id: ch.work_id });
+		}
+	}
+
+	const fullDistances = relation_BFS(objects, relations, id, allowed_types)[0].map(
+		(n) => n.distance
+	);
+	const maxDist = Math.max(1, ...(fullDistances.length ? fullDistances : [1]));
+
 	return [
 		[
 			...nodes.map((ob) => gv_node<'work'>(id, ob, `/work/${ob.id}`, show_thumbs)),
+			...virtualNodes,
 			...ext.map(gv_more_node)
 		],
 		[
 			...links.map((r) => {
 				const [tail, head] =
 					r.relation === WorkRelationTypes.Sequel ? [r.B_id, r.A_id] : [r.A_id, r.B_id];
-				const label = WorkRelationNames[r.relation]();
+				let label: string = WorkRelationNames[r.relation]();
+				if (r.relation === WorkRelationTypes.Collab_Part) {
+					const t = linkedChapterTime.get(`${r.B_id}:${r.A_id}`);
+					if (t) label = `${label}\n(${t})`;
+				}
 				return {
 					tail,
 					head,
 					attributes: { label, tooltip: label, class: rel_class(tail, head) }
 				};
 			}),
+			...virtualEdges,
 			...ext.map(gv_more_edge)
 		],
 		nodes.flatMap((ob) => {
 			const name = image_url(ob.thumbnail);
 			return name ? [{ name, width: 160, height: 120 }] : [];
 		}),
-		Math.max(...relation_BFS(objects, relations, id, allowed_types)[0].map((n) => n.distance)),
-		auto_dir(links)
+		maxDist,
+		auto_dir([...links, ...virtualLinkPairs])
 	];
 };
 

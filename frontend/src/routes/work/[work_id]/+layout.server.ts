@@ -103,7 +103,7 @@ export const load: LayoutServerLoad = async ({ params, fetch, locals, url }) => 
 							title: m.empty_legal_chicken_taste()
 						}
 					]),
-			...(data.relations[0].length
+			...(data.relations[0].length || (data.chapters?.length ?? 0) > 0
 				? [
 						{
 							pathname: `work/${params.work_id}/relations`,

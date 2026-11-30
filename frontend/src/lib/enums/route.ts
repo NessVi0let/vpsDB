@@ -30,6 +30,7 @@ export const routeNames: Record<Route, () => string> = {
 	[Route.Media_Work_Merge]: c(m.grand_merry_fly_succeed, m.noisy_fluffy_shrike_wish),
 	[Route.Media_Work_Create]: c(m.grand_merry_fly_succeed, m.pretty_heroic_buzzard_splash),
 	[Route.Media_Work_Edit_Wiki]: c(m.grand_merry_fly_succeed, m.male_known_pony_rise),
+	[Route.Media_Work_Set_Chapters]: c(m.grand_merry_fly_succeed, m.chapter_set_chapters),
 
 	[Route.Work_Relation_Control]: c(m.grand_merry_fly_succeed, m.few_misty_jurgen_roam),
 
@@ -40,6 +41,7 @@ export const routeNames: Record<Route, () => string> = {
 	[Route.Work_Source_Assign]: c(m.extra_brave_tapir_skip, m.small_fair_lark_savor),
 	[Route.Work_Source_Reject]: c(m.extra_brave_tapir_skip, m.alive_blue_marlin_push),
 	[Route.Work_Source_Update]: c(m.extra_brave_tapir_skip, m.dry_raw_finch_devour),
+	[Route.Work_Source_Set_Segments]: c(m.extra_brave_tapir_skip, m.segment_set_segments),
 
 	[Route.Wiki_Edit]: c(m.curly_zesty_pelican_aim, m.dry_raw_finch_devour),
 

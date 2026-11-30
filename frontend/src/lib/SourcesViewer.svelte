@@ -1,6 +1,10 @@
 <script lang="ts">
 	import WorkThumbnail from '$lib/WorkThumbnail/WorkThumbnail.svelte';
 	import ExternalEmbed from '$lib/ExternalEmbed/ExternalEmbed.svelte';
+	import {
+		getPlatformSegmentSupport,
+		type SegmentRange
+	} from '$lib/ExternalEmbed/segmentController';
 	import { PlatformNames, WorkOriginNames } from '$lib/enums';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocalPrefs } from '$lib/ui';
@@ -15,6 +19,7 @@
 		width?: number;
 		height?: number;
 		user: App.Locals['user'];
+		activeSource?: Source | null;
 	}
 
 	let {
@@ -23,7 +28,8 @@
 		thumbnailAlt = '',
 		width = 480,
 		height = 270,
-		user
+		user,
+		activeSource = $bindable(null)
 	}: Props = $props();
 
 	// Earliest published_date first; sources without a date sort last
@@ -36,10 +42,6 @@
 		return da < db ? -1 : da > db ? 1 : 0;
 	}
 
-	// Index of the source to play. With a specific platform preferred: author upload on that
-	// platform -> (if "prefer author uploads" is on) oldest author upload anywhere -> reupload on
-	// that platform. Otherwise/falling through: author by oldest date -> reupload by oldest date ->
-	// first available (-1 if none).
 	function selectPreferredSource(
 		candidates: Source[],
 		platformPref: VideoPlatformPref,
@@ -70,10 +72,14 @@
 	}
 
 	let selected = $state(-1);
+	let segmentsOnly = $state(true);
+	let activeSegmentId = $state<string | null>(null);
+	let embedRef: ExternalEmbed | undefined = $state();
 
 	$effect(() => {
 		void sources;
 		selected = -1;
+		activeSegmentId = null;
 	});
 
 	let visibleSources = $derived(sources.filter((s) => s.work_status !== 1));
@@ -86,13 +92,64 @@
 			user?.prefs.PREFER_AUTHOR_UPLOAD ?? local_prefs.PREFER_AUTHOR_UPLOAD
 		)
 	);
+
+	let currentSource = $derived(
+		selected >= 0 && selected < visibleSources.length
+			? visibleSources[selected]
+			: preferredIndex >= 0
+				? visibleSources[preferredIndex]
+				: null
+	);
+
+	$effect(() => {
+		activeSource = currentSource;
+	});
+
+	let selectedSource = $derived(
+		selected >= 0 && selected < visibleSources.length ? visibleSources[selected] : null
+	);
+	let selectedSegments = $derived(selectedSource?.segments ?? []);
+	let platformSupport = $derived(
+		selectedSource ? getPlatformSegmentSupport(selectedSource.platform) : 'none'
+	);
+
+	export function playSegment(segment: SegmentRange, sourceId?: string) {
+		let targetIdx = selected;
+		if (sourceId) {
+			const found = visibleSources.findIndex((s) => s.id === sourceId);
+			if (found !== -1) targetIdx = found;
+		}
+		if (targetIdx === -1) {
+			const withSeg = visibleSources.findIndex((s) =>
+				s.segments?.some((seg) => seg.id === segment.id)
+			);
+			targetIdx = withSeg !== -1 ? withSeg : preferredIndex;
+		}
+		if (targetIdx === -1) return;
+
+		segmentsOnly = true;
+		activeSegmentId = segment.id ?? null;
+
+		if (selected !== targetIdx) {
+			selected = targetIdx;
+		} else {
+			embedRef?.seekToMs(segment.start_ms, true);
+		}
+	}
 </script>
 
 {#if selected === -1}
 	<div class="relative h-[270px] w-[480px] max-w-full">
 		<WorkThumbnail {thumbnail} alt={thumbnailAlt} class="h-[270px] w-[480px] object-cover" />
 		{#if preferredIndex !== -1}
-			<button type="button" class="play_overlay" onclick={() => (selected = preferredIndex)}>
+			<button
+				type="button"
+				class="play_overlay"
+				onclick={() => {
+					activeSegmentId = null;
+					selected = preferredIndex;
+				}}
+			>
 				<span class="play">
 					<span class="icon-[gravity-ui--play-fill] size-2.5" aria-hidden="true"></span>
 					{m.wise_calm_otter_play()}
@@ -100,8 +157,23 @@
 			</button>
 		{/if}
 	</div>
-{:else}
-	<ExternalEmbed {width} {height} src={visibleSources[selected]} />
+{:else if selectedSource}
+	<ExternalEmbed
+		bind:this={embedRef}
+		{width}
+		{height}
+		src={selectedSource}
+		{segmentsOnly}
+		{activeSegmentId}
+	/>
+	{#if selectedSegments.length > 0 && platformSupport === 'full'}
+		<div class="mt-1 max-w-[480px] text-xs">
+			<label class="inline-flex cursor-pointer items-center gap-1">
+				<input type="checkbox" bind:checked={segmentsOnly} />
+				<span>{m.segment_play_only()}</span>
+			</label>
+		</div>
+	{/if}
 {/if}
 <div class="my-2 max-w-[480px]">
 	<a
@@ -113,6 +185,7 @@
 		onclick={(e) => {
 			e.preventDefault();
 			selected = -1;
+			activeSegmentId = null;
 		}}
 	>
 		{m.heroic_ideal_orangutan_aid()}
@@ -124,12 +197,13 @@
 			class:selected={selected === i}
 			onclick={(e) => {
 				e.preventDefault();
+				activeSegmentId = null;
 				selected = i;
 			}}
 		>
 			{PlatformNames[s.platform]}{s.work_origin === WorkOrigin.Author
 				? ''
-				: ' ' + WorkOriginNames[s.work_origin]()}
+				: ' ' + WorkOriginNames[s.work_origin]()}{s.segments?.length ? ' ✂' : ''}
 		</a>{/each}
 </div>
 

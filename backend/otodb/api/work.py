@@ -42,7 +42,9 @@ from otodb.models import (
 	RevisionChange,
 	RevisionChangeEntity,
 	TagWork,
+	TagWorkChapterAssignment,
 	TagWorkInstance,
+	WorkChapter,
 	WorkRelation,
 	WorkSource,
 )
@@ -83,6 +85,8 @@ from .common import (
 	TagWorkInstanceInSchema,
 	TagWorkInstanceSchema,
 	ThinWorkSchema,
+	WorkChapterInSchema,
+	WorkChapterSchema,
 	WorkRelationSchema,
 	WorkSchema,
 	WorkSourceSchema,
@@ -96,7 +100,7 @@ from .common import (
 	user_is_trusted,
 	with_revision_route,
 )
-from .source import extract_source_tag_suggestions
+from .source import apply_source_segments, extract_source_tag_suggestions
 
 work_router = RouterWithRevision()
 
@@ -107,7 +111,11 @@ class ExternalQuery(Schema):
 	tags: list[TagWorkInstanceSchema] = []
 
 
-def _resolve_and_apply_tags(work, payload: list[TagWorkInstanceInSchema]):
+def _resolve_and_apply_tags(
+	work,
+	payload: list[TagWorkInstanceInSchema],
+	chapter_by_index: dict[int, WorkChapter] | None = None,
+):
 	tags = []
 	for t in payload:
 		try:
@@ -117,6 +125,10 @@ def _resolve_and_apply_tags(work, payload: list[TagWorkInstanceInSchema]):
 			name = process_tag_for_display(t.name or '') or t.slug.replace('_', ' ')
 			tags.append(TagWork.objects.create(name=name))
 
+	valid_chapter_ids = set(
+		WorkChapter.objects.filter(work=work).values_list('id', flat=True)
+	)
+
 	for tag, p in zip(tags, payload):
 		changes = {}
 		if p.sample is not None and tag.category in WorkTagCategory.sampleable():
@@ -124,9 +136,49 @@ def _resolve_and_apply_tags(work, payload: list[TagWorkInstanceInSchema]):
 		if p.roles is not None and tag.category == WorkTagCategory.CREATOR:
 			changes['creator_roles'] = reduce(int.__or__, p.roles, 0) or None
 
-		TagWorkInstance.objects.update_or_create(
+		twi, _ = TagWorkInstance.objects.update_or_create(
 			work=work, work_tag=tag, defaults=changes
 		)
+
+		keep_chapter_ids: set[int] = set()
+		for ca in p.chapters:
+			ch_id = None
+			if ca.chapter_index is not None and chapter_by_index is not None:
+				ch = chapter_by_index.get(ca.chapter_index)
+				if ch is not None:
+					ch_id = ch.pk
+			elif ca.chapter_id is not None and ca.chapter_id in valid_chapter_ids:
+				ch_id = ca.chapter_id
+			if ch_id is None:
+				continue
+			keep_chapter_ids.add(ch_id)
+
+			ca_sample = (
+				ca.sample
+				if (
+					ca.sample is not None
+					and tag.category in WorkTagCategory.sampleable()
+				)
+				else None
+			)
+			ca_roles = (
+				(reduce(int.__or__, ca.roles, 0) or None)
+				if (ca.roles is not None and tag.category == WorkTagCategory.CREATOR)
+				else None
+			)
+			TagWorkChapterAssignment.objects.update_or_create(
+				tag_instance=twi,
+				chapter_id=ch_id,
+				defaults={
+					'work': work,
+					'used_as_source': ca_sample,
+					'creator_roles': ca_roles,
+				},
+			)
+
+		TagWorkChapterAssignment.objects.filter(tag_instance=twi).exclude(
+			chapter_id__in=keep_chapter_ids
+		).delete()
 
 	return tags
 
@@ -671,9 +723,7 @@ def search(
 	request: AuthedHttpRequest,
 	query: str,
 	tags: str | None = None,
-	order: Literal[
-		'submitted_asc', 'submitted_desc', 'published_asc', 'published_desc'
-	]
+	order: Literal['submitted_asc', 'submitted_desc', 'published_asc', 'published_desc']
 	| None = None,
 	published_from: str | None = None,
 	published_to: str | None = None,
@@ -916,6 +966,12 @@ def relation(
 	request: AuthedHttpRequest, this_id: OtodbID, payload: list[WorkRelationSchema]
 ):
 	post_relations(MediaWork, this_id, payload)
+	for rel in payload:
+		if rel.relation == WorkRelationTypes.COLLAB_PART:
+			standalone = MediaWork.objects.filter(id=rel.A_id).first()
+			compilation = MediaWork.objects.filter(id=rel.B_id).first()
+			if standalone and compilation:
+				_ensure_chapter_for_collab_part(standalone, compilation)
 
 
 class WorkEditSchema(ModelSchema):
@@ -971,10 +1027,153 @@ def update_work(
 	work.save()
 
 
+def _ensure_collab_part_relation(
+	standalone_work: MediaWork, compilation_work: MediaWork
+):
+	"""Ensure a COLLAB_PART relation exists between standalone_work and compilation_work."""
+	if standalone_work.pk == compilation_work.pk:
+		return
+	exists = WorkRelation.objects.filter(
+		Q(A=standalone_work, B=compilation_work)
+		| Q(A=compilation_work, B=standalone_work)
+	).exists()
+	if not exists:
+		WorkRelation.objects.create(
+			A=standalone_work,
+			B=compilation_work,
+			relation=WorkRelationTypes.COLLAB_PART,
+		)
+
+
+def _ensure_chapter_for_collab_part(
+	standalone_work: MediaWork,
+	compilation_work: MediaWork,
+	target_chapter_id: int | None = None,
+):
+	"""Ensure `compilation_work` has a WorkChapter linked to `standalone_work`."""
+	if standalone_work.pk == compilation_work.pk:
+		return
+	if WorkChapter.objects.filter(
+		work=compilation_work, linked_work=standalone_work
+	).exists():
+		return
+
+	if target_chapter_id is not None:
+		target_ch = WorkChapter.objects.filter(
+			id=target_chapter_id, work=compilation_work, linked_work__isnull=True
+		).first()
+		if target_ch is not None:
+			target_ch.linked_work = standalone_work
+			if not target_ch.name and standalone_work.title:
+				target_ch.name = standalone_work.title[:500]
+			target_ch.save()
+			return
+
+	next_order = WorkChapter.objects.filter(work=compilation_work).count()
+	WorkChapter.objects.create(
+		work=compilation_work,
+		name=(standalone_work.title or '')[:500],
+		order=next_order,
+		linked_work=standalone_work,
+	)
+
+
+class GraphChapterSchema(Schema):
+	work_id: OtodbID
+	id: OtodbID
+	name: str
+	order: int
+	linked_work_id: OtodbID | None = None
+	start_ms: int | None = None
+	end_ms: int | None = None
+
+
+@work_router.get('relation_chapters', response=list[GraphChapterSchema])
+def relation_chapters(request: AuthedHttpRequest, work_id: OtodbID):
+	"""Return chapters (and representative segment times) across the work's relation component."""
+	work = get_object_or_404(MediaWork.active_objects, id=work_id)
+	rels = list(WorkRelation.get_component(work.id))
+	work_ids = {work.id} | {x_id for r in rels for x_id in (r.A_id, r.B_id)}
+	chapters = (
+		WorkChapter.objects.filter(work_id__in=work_ids)
+		.prefetch_related('segments')
+		.order_by('work_id', 'order', 'id')
+	)
+	out = []
+	for ch in chapters:
+		first_seg = next(iter(ch.segments.all()), None)
+		out.append(
+			{
+				'work_id': ch.work_id,
+				'id': ch.id,
+				'name': ch.name,
+				'order': ch.order,
+				'linked_work_id': ch.linked_work_id,
+				'start_ms': first_seg.start_ms if first_seg else None,
+				'end_ms': first_seg.end_ms if first_seg else None,
+			}
+		)
+	return out
+
+
+@work_router.put(
+	'chapters',
+	auth=django_auth,
+	response={200: list[WorkChapterSchema], 400: Error},
+)
+@user_is_trusted
+@transaction.atomic
+@with_revision_route(Route.MEDIAWORK_SET_CHAPTERS)
+def set_chapters(
+	request: AuthedHttpRequest,
+	work_id: OtodbID,
+	payload: list[WorkChapterInSchema],
+):
+	"""Replace/update WorkChapter rows for a MediaWork, preserving existing IDs."""
+	if len(payload) > 50:
+		raise ApiError(400, ErrorCode.VALIDATION_ERROR)
+
+	work = get_object_or_404(MediaWork.active_objects, id=work_id)
+	existing = {ch.pk: ch for ch in WorkChapter.objects.filter(work=work)}
+	keep_ids: set[int] = set()
+	result: list[WorkChapter] = []
+
+	for idx, item in enumerate(payload):
+		linked_work = None
+		if item.linked_work_id is not None:
+			linked_work = MediaWork.objects.filter(id=item.linked_work_id).first()
+			if linked_work and linked_work.moved_to:
+				linked_work = linked_work.moved_to
+			if linked_work is None or linked_work.pk == work.pk:
+				raise ApiError(400, ErrorCode.VALIDATION_ERROR)
+
+		name = (item.name or '').strip()[:500]
+		if item.id is not None and item.id in existing:
+			ch = existing[item.id]
+			ch.name = name
+			ch.order = idx
+			ch.linked_work = linked_work
+			ch.save()
+		else:
+			ch = WorkChapter.objects.create(
+				work=work,
+				name=name,
+				order=idx,
+				linked_work=linked_work,
+			)
+		keep_ids.add(ch.pk)
+		result.append(ch)
+		if linked_work is not None:
+			_ensure_collab_part_relation(linked_work, work)
+
+	WorkChapter.objects.filter(work=work).exclude(pk__in=keep_ids).delete()
+	return list(WorkChapter.objects.filter(work=work).select_related('linked_work'))
+
+
 @work_router.get('sources', response=list[WorkSourceSchema])
 def sources(request: AuthedHttpRequest, work_id: OtodbID):
 	work = get_object_or_404(MediaWork.active_objects, id=work_id)
-	return work.worksource_set
+	return work.worksource_set.prefetch_related('segments')
 
 
 @work_router.post('create', auth=django_auth, response={200: OtodbID, 409: Error})
@@ -982,7 +1181,7 @@ def sources(request: AuthedHttpRequest, work_id: OtodbID):
 @transaction.atomic
 @with_revision_route(Route.MEDIAWORK_CREATE)
 def create_work(request: AuthedHttpRequest, payload: CreateWorkPayload):
-	"""Creates a MediaWork from a source with user-chosen metadata and tags."""
+	"""Creates a MediaWork from a source with user-chosen metadata, chapters, segments, relations, and tags."""
 	src = get_object_or_404(
 		WorkSource.objects.select_for_update(of=('self',)), id=payload.source_id
 	)
@@ -1021,10 +1220,67 @@ def create_work(request: AuthedHttpRequest, payload: CreateWorkPayload):
 		rating=payload.rating,
 		status=Status.PENDING if not is_editor else Status.APPROVED,
 	)
-	_resolve_and_apply_tags(work, payload.tags)
 
 	src.media = work
 	src.save()
+
+	chapter_by_index: dict[int, WorkChapter] = {}
+	for idx, ch_in in enumerate(payload.chapters[:50]):
+		linked_work = None
+		if ch_in.linked_work_id is not None:
+			lw = MediaWork.objects.filter(id=ch_in.linked_work_id).first()
+			if lw and lw.moved_to:
+				lw = lw.moved_to
+			if lw and lw.pk != work.pk:
+				linked_work = lw
+		ch = WorkChapter.objects.create(
+			work=work,
+			name=(ch_in.name or '').strip()[:500],
+			order=idx,
+			linked_work=linked_work,
+		)
+		chapter_by_index[idx] = ch
+		if linked_work is not None:
+			_ensure_collab_part_relation(linked_work, work)
+
+	_resolve_and_apply_tags(work, payload.tags, chapter_by_index=chapter_by_index)
+
+	if payload.segments:
+		apply_source_segments(src, payload.segments, chapter_by_index=chapter_by_index)
+
+	for rel in payload.relations:
+		other = MediaWork.objects.filter(id=rel.other_work_id).first()
+		if other and other.moved_to:
+			other = other.moved_to
+		if other is None or other.pk == work.pk:
+			continue
+		a_work = work if rel.swapped else other
+		b_work = other if rel.swapped else work
+		if not WorkRelation.objects.filter(
+			Q(A=a_work, B=b_work) | Q(A=b_work, B=a_work)
+		).exists():
+			WorkRelation.objects.create(A=a_work, B=b_work, relation=rel.relation)
+
+		if rel.relation == WorkRelationTypes.COLLAB_PART:
+			if rel.swapped:
+				# New work is a standalone part of existing compilation `other`
+				_ensure_chapter_for_collab_part(
+					standalone_work=work,
+					compilation_work=other,
+					target_chapter_id=rel.target_chapter_id,
+				)
+			elif rel.chapter_index is not None:
+				# Existing work `other` is a standalone part of new compilation `work`
+				ch = chapter_by_index.get(rel.chapter_index)
+				if ch is not None and ch.linked_work_id is None:
+					ch.linked_work = other
+					if not ch.name and other.title:
+						ch.name = other.title[:500]
+					ch.save()
+			else:
+				_ensure_chapter_for_collab_part(
+					standalone_work=other, compilation_work=work
+				)
 
 	# Pool assignments
 	for pool in src.pool_set.all():

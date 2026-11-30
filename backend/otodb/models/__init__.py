@@ -26,6 +26,7 @@ from .prefs import UserPreference
 from .relations import SongRelation, WorkRelation
 from .request import BulkRequest, UserRequest
 from .revision import Revision, RevisionChange, RevisionChangeEntity
+from .segment import TagWorkChapterAssignment, WorkChapter, WorkSourceSegment
 from .tag import (
 	TagSong,
 	TagSongLangPreference,
@@ -59,6 +60,7 @@ __all__ = [
 	'TagSongInstance',
 	'TagSongLangPreference',
 	'TagWork',
+	'TagWorkChapterAssignment',
 	'TagWorkConnection',
 	'TagWorkCreatorConnection',
 	'TagWorkInstance',
@@ -70,6 +72,8 @@ __all__ = [
 	'UserPreference',
 	'UserRequest',
 	'WikiPage',
+	'WorkChapter',
 	'WorkRelation',
 	'WorkSource',
+	'WorkSourceSegment',
 ]

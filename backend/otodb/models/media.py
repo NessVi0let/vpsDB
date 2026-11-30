@@ -48,7 +48,8 @@ class MediaWorkQuerySet(models.QuerySet):
 				)[:1],
 				to_attr='_pending_appeal',
 			),
-			'worksource_set',
+			'worksource_set__segments',
+			'chapters__linked_work',
 		)
 
 	def visible(self):
@@ -99,6 +100,7 @@ class TagWorkInstance(RevisionTrackedModel):
 				'work_tag__tagworklangpreference_set',
 				'work_tag__aliases',
 				'work_tag__aliases__tagworklangpreference_set',
+				'chapter_assignments',
 			)
 			.order_by(
 				tagwork_ordering_case(prefix='work_tag__'),
@@ -234,6 +236,7 @@ class MediaWork(RevisionTrackedModel):
 		from django.contrib.contenttypes.models import ContentType
 
 		from otodb.models.posts import Comment, EntityLink
+		from otodb.models.segment import TagWorkChapterAssignment, WorkChapter
 
 		if from_work.pk == to_work.pk:
 			raise ValueError(f'Cannot merge work {from_work.pk} into itself')
@@ -263,7 +266,31 @@ class MediaWork(RevisionTrackedModel):
 			if tt.work_tag.category == WorkTagCategory.CREATOR and ft.creator_roles:
 				tt.creator_roles = (tt.creator_roles or 0) | ft.creator_roles
 			tt.save()
+			TagWorkChapterAssignment.objects.filter(tag_instance=ft).exclude(
+				chapter_id__in=TagWorkChapterAssignment.objects.filter(
+					tag_instance=tt
+				).values('chapter_id')
+			).update(work=to_work, tag_instance=tt)
 			ft.delete()
+
+		TagWorkChapterAssignment.objects.filter(work=from_work).update(work=to_work)
+
+		existing_chapter_count = WorkChapter.objects.filter(work=to_work).count()
+		for offset, ch in enumerate(
+			WorkChapter.objects.filter(work=from_work).order_by('order', 'id')
+		):
+			ch.work = to_work
+			ch.order = existing_chapter_count + offset
+			if ch.linked_work_id == to_work.pk:
+				ch.linked_work = None
+			ch.save()
+
+		WorkChapter.objects.filter(linked_work=from_work).exclude(work=to_work).update(
+			linked_work=to_work
+		)
+		WorkChapter.objects.filter(linked_work=from_work, work=to_work).update(
+			linked_work=None
+		)
 
 		to_work.save()
 
@@ -311,6 +338,7 @@ class MediaWork(RevisionTrackedModel):
 			tag = instance.work_tag
 			tag.sample = instance.used_as_source
 			tag.creator_roles = instance.creator_roles
+			tag.chapter_assignments = list(instance.chapter_assignments.all())
 			t.append(tag)
 		return t
 
@@ -324,6 +352,7 @@ class MediaWork(RevisionTrackedModel):
 			tag.sample = instance.used_as_source
 			tag.creator_roles = instance.creator_roles
 			tag.primary_path = primary_paths.get(tag.id, [])
+			tag.chapter_assignments = list(instance.chapter_assignments.all())
 			t.append(tag)
 		return t
 

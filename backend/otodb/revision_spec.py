@@ -135,6 +135,20 @@ TABLES = [
 		],
 	},
 	{
+		'table': 'otodb_tagworkchapterassignment',
+		'app': 'otodb',
+		'model': 'tagworkchapterassignment',
+		'pk': 'id',
+		'tracked': [
+			('work', 'work_id', 'fk'),
+			('tag_instance', 'tag_instance_id', 'fk'),
+			('chapter', 'chapter_id', 'fk'),
+			('used_as_source', 'used_as_source', 'bool'),
+			('creator_roles', 'creator_roles', 'int'),
+		],
+		'entities': [('fk', 'otodb', 'mediawork', 'work_id')],
+	},
+	{
 		'table': 'otodb_tagworkconnection',
 		'app': 'otodb',
 		'model': 'tagworkconnection',
@@ -227,6 +241,22 @@ TABLES = [
 		],
 	},
 	{
+		'table': 'otodb_workchapter',
+		'app': 'otodb',
+		'model': 'workchapter',
+		'pk': 'id',
+		'tracked': [
+			('work', 'work_id', 'fk'),
+			('name', 'name', 'str'),
+			('order', 'order', 'int'),
+			('linked_work', 'linked_work_id', 'fk'),
+		],
+		'entities': [
+			('fk', 'otodb', 'mediawork', 'work_id'),
+			('fk', 'otodb', 'mediawork', 'linked_work_id'),
+		],
+	},
+	{
 		'table': 'otodb_workrelation',
 		'app': 'otodb',
 		'model': 'workrelation',
@@ -269,5 +299,19 @@ TABLES = [
 			('self', 'otodb', 'worksource', 'id'),
 			('fk', 'otodb', 'mediawork', 'media_id'),
 		],
+	},
+	{
+		'table': 'otodb_worksourcesegment',
+		'app': 'otodb',
+		'model': 'worksourcesegment',
+		'pk': 'id',
+		'tracked': [
+			('source', 'source_id', 'fk'),
+			('start_ms', 'start_ms', 'int'),
+			('end_ms', 'end_ms', 'int'),
+			('label', 'label', 'str'),
+			('chapter', 'chapter_id', 'fk'),
+		],
+		'entities': [('fk', 'otodb', 'worksource', 'source_id')],
 	},
 ]

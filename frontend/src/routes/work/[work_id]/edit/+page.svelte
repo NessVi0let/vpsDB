@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
+	import ChapterSegmentEditor from '$lib/ChapterSegmentEditor.svelte';
 	import GuidelineWarning from '$lib/GuidelineWarning.svelte';
 	import RefreshButton from '$lib/RefreshButton.svelte';
 	import RelationEditor from '$lib/RelationEditor.svelte';
@@ -49,6 +50,7 @@
 	};
 
 	const form_barrier = {};
+	let chapterEditorRef: ChapterSegmentEditor | undefined = $state();
 </script>
 
 <Section title={data.title} type={m.grand_merry_fly_succeed()} menuLinks={data.links}>
@@ -223,5 +225,17 @@
 		obj_type="work"
 		this_id={data.id}
 		form_control={{ barrier: form_barrier, priority: 1 }}
-	></RelationEditor>
+		submit_position="bottom-left"
+		before_submit={() => chapterEditorRef?.validate() ?? true}
+		after_submit={() => chapterEditorRef?.save() ?? Promise.resolve(true)}
+	>
+		{#snippet after_table()}
+			<ChapterSegmentEditor
+				bind:this={chapterEditorRef}
+				workId={data.id}
+				initChapters={data.chapters ?? []}
+				sources={data.sources ?? []}
+			/>
+		{/snippet}
+	</RelationEditor>
 </Section>

@@ -873,6 +873,103 @@
         ]
       }
     },
+    "/api/work/relation_chapters": {
+      "get": {
+        "operationId": "otodb_api_work_relation_chapters",
+        "summary": "Relation Chapters",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "work_id",
+            "schema": {
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GraphChapterSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return chapters (and representative segment times) across the work's relation component."
+      }
+    },
+    "/api/work/chapters": {
+      "put": {
+        "operationId": "otodb_api_work_set_chapters",
+        "summary": "Set Chapters",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "work_id",
+            "schema": {
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkChapterSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Replace/update WorkChapter rows for a MediaWork, preserving existing IDs.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/WorkChapterInSchema"
+                },
+                "title": "Payload",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/work/sources": {
       "get": {
         "operationId": "otodb_api_work_sources",
@@ -934,7 +1031,7 @@
             }
           }
         },
-        "description": "Creates a MediaWork from a source with user-chosen metadata and tags.",
+        "description": "Creates a MediaWork from a source with user-chosen metadata, chapters, segments, relations, and tags.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1552,6 +1649,103 @@
         ]
       }
     },
+    "/api/upload/source_chapters": {
+      "get": {
+        "operationId": "otodb_api_source_source_chapters",
+        "summary": "Source Chapters",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source_id",
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestedChapterSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns yt-dlp extracted chapters (e.g. YouTube chapters) for a source."
+      }
+    },
+    "/api/upload/segments": {
+      "put": {
+        "operationId": "otodb_api_source_set_source_segments",
+        "summary": "Set Source Segments",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "source_id",
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkSourceSegmentSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Replace all playback segments for a WorkSource.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/WorkSourceSegmentInSchema"
+                },
+                "title": "Payload",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/upload/suggestions": {
       "get": {
         "operationId": "otodb_api_source_source_suggestions",
@@ -1579,7 +1773,7 @@
             }
           }
         },
-        "description": "Returns tag suggestions derived from a source's info_payload.",
+        "description": "Returns tag and chapter suggestions derived from a source's info_payload.",
         "security": [
           {
             "SessionAuth": []
@@ -6554,6 +6748,44 @@
         "title": "ExternalQuery",
         "type": "object"
       },
+      "TagChapterAssignmentSchema": {
+        "properties": {
+          "chapter_id": {
+            "title": "Chapter Id",
+            "type": "string"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample"
+          },
+          "creator_roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Roles"
+          }
+        },
+        "required": [
+          "chapter_id"
+        ],
+        "title": "TagChapterAssignmentSchema",
+        "type": "object"
+      },
       "TagLangPreferenceSchema": {
         "properties": {
           "tag": {
@@ -6632,6 +6864,20 @@
               }
             ],
             "title": "Creator Roles"
+          },
+          "chapter_assignments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TagChapterAssignmentSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Assignments"
           },
           "primary_path": {
             "items": {
@@ -6896,6 +7142,20 @@
               }
             ],
             "title": "Creator Roles"
+          },
+          "chapter_assignments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TagChapterAssignmentSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Assignments"
           }
         },
         "required": [
@@ -7062,6 +7322,51 @@
         "title": "WikiPageContentSchema",
         "type": "object"
       },
+      "WorkChapterSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "linked_work_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Work Id"
+          },
+          "linked_work_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Work Title"
+          },
+          "order": {
+            "default": 0,
+            "title": "Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "WorkChapterSchema",
+        "type": "object"
+      },
       "WorkRelationSchema": {
         "properties": {
           "A_id": {
@@ -7175,6 +7480,20 @@
             "title": "Relations",
             "type": "array"
           },
+          "chapters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorkChapterSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapters"
+          },
           "rating": {
             "$ref": "#/components/schemas/Rating"
           },
@@ -7272,6 +7591,61 @@
         "title": "WorkEditSchema",
         "type": "object"
       },
+      "TagChapterAssignmentInSchema": {
+        "properties": {
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Id"
+          },
+          "chapter_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Index"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample"
+          },
+          "roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 32,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roles"
+          }
+        },
+        "title": "TagChapterAssignmentInSchema",
+        "type": "object"
+      },
       "TagWorkInstanceInSchema": {
         "properties": {
           "slug": {
@@ -7315,6 +7689,14 @@
               }
             ],
             "title": "Roles"
+          },
+          "chapters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TagChapterAssignmentInSchema"
+            },
+            "title": "Chapters",
+            "type": "array"
           }
         },
         "required": [
@@ -7370,9 +7752,145 @@
             },
             "title": "Creator Tags",
             "type": "array"
+          },
+          "chapters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SuggestedChapterSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapters"
           }
         },
         "title": "SourceSuggestionsResponse",
+        "type": "object"
+      },
+      "SuggestedChapterSchema": {
+        "properties": {
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "title"
+        ],
+        "title": "SuggestedChapterSchema",
+        "type": "object"
+      },
+      "GraphChapterSchema": {
+        "properties": {
+          "work_id": {
+            "title": "Work Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "linked_work_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Work Id"
+          },
+          "start_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ms"
+          }
+        },
+        "required": [
+          "work_id",
+          "id",
+          "name",
+          "order"
+        ],
+        "title": "GraphChapterSchema",
+        "type": "object"
+      },
+      "WorkChapterInSchema": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "order": {
+            "default": 0,
+            "title": "Order",
+            "type": "integer"
+          },
+          "linked_work_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Work Id"
+          }
+        },
+        "title": "WorkChapterInSchema",
         "type": "object"
       },
       "Platform": {
@@ -7448,6 +7966,20 @@
           },
           "work_status": {
             "$ref": "#/components/schemas/WorkStatus"
+          },
+          "segments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorkSourceSegmentSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segments"
           },
           "url": {
             "title": "Url",
@@ -7573,6 +8105,45 @@
         "title": "WorkSourceSchema",
         "type": "object"
       },
+      "WorkSourceSegmentSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Id"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "WorkSourceSegmentSchema",
+        "type": "object"
+      },
       "WorkStatus": {
         "enum": [
           0,
@@ -7628,12 +8199,127 @@
             },
             "title": "Tags",
             "type": "array"
+          },
+          "chapters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WorkChapterInSchema"
+            },
+            "title": "Chapters",
+            "type": "array"
+          },
+          "segments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WorkSourceSegmentInSchema"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "relations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CreateWorkRelationInSchema"
+            },
+            "title": "Relations",
+            "type": "array"
           }
         },
         "required": [
           "source_id"
         ],
         "title": "CreateWorkPayload",
+        "type": "object"
+      },
+      "CreateWorkRelationInSchema": {
+        "properties": {
+          "other_work_id": {
+            "title": "Other Work Id",
+            "type": "string"
+          },
+          "swapped": {
+            "default": false,
+            "title": "Swapped",
+            "type": "boolean"
+          },
+          "relation": {
+            "$ref": "#/components/schemas/WorkRelationTypes"
+          },
+          "target_chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Chapter Id"
+          },
+          "chapter_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Index"
+          }
+        },
+        "required": [
+          "other_work_id",
+          "relation"
+        ],
+        "title": "CreateWorkRelationInSchema",
+        "type": "object"
+      },
+      "WorkSourceSegmentInSchema": {
+        "properties": {
+          "start_ms": {
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "end_ms": {
+            "exclusiveMinimum": 0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Id"
+          },
+          "chapter_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chapter Index"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "WorkSourceSegmentInSchema",
         "type": "object"
       },
       "ModQueueCategory": {
@@ -8110,6 +8796,20 @@
           "work_status": {
             "$ref": "#/components/schemas/WorkStatus"
           },
+          "segments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorkSourceSegmentSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segments"
+          },
           "url": {
             "title": "Url",
             "type": "string"
@@ -8416,6 +9116,7 @@
           46,
           47,
           48,
+          49,
           50,
           60,
           61,
@@ -8424,6 +9125,7 @@
           64,
           65,
           66,
+          67,
           70,
           100,
           10000
@@ -8450,6 +9152,7 @@
           "Media Work Merge",
           "Media Work Create",
           "Media Work Edit Wiki",
+          "Media Work Set Chapters",
           "Work Relation Control",
           "Work Source Create",
           "Work Source Unbind",
@@ -8458,6 +9161,7 @@
           "Work Source Assign",
           "Work Source Reject",
           "Work Source Update",
+          "Work Source Set Segments",
           "Wiki Edit",
           "Rollback",
           "System"

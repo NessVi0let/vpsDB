@@ -1,4 +1,5 @@
 from datetime import date
+from itertools import pairwise
 from typing import Annotated
 
 from asgiref.sync import sync_to_async
@@ -18,7 +19,9 @@ from otodb.models import (
 	ModerationEvent,
 	TagWork,
 	TagWorkCreatorConnection,
+	WorkChapter,
 	WorkSource,
+	WorkSourceSegment,
 )
 from otodb.models.enums import (
 	ErrorCode,
@@ -41,8 +44,11 @@ from .common import (
 	RouterWithRevision,
 	SourceCreationResponse,
 	SourceSuggestionsResponse,
+	SuggestedChapterSchema,
 	TagWorkSchema,
 	WorkSourceSchema,
+	WorkSourceSegmentInSchema,
+	WorkSourceSegmentSchema,
 	ensure_can_moderate,
 	user_is_editor,
 	user_is_trusted,
@@ -111,7 +117,9 @@ async def refresh_source(request: AuthedHttpRequest, source_id: OtodbID):
 
 @source_router.get('source', response=WorkSourceSchema)
 def get_source(request, source_id: OtodbID):
-	return get_object_or_404(WorkSource, id=source_id)
+	return get_object_or_404(
+		WorkSource.objects.prefetch_related('segments'), id=source_id
+	)
 
 
 @source_router.put('source', auth=django_auth, response={200: OtodbID, 400: Error})
@@ -305,13 +313,130 @@ def extract_source_tag_suggestions(src: WorkSource):
 	return existing, new_tags, creator_tags
 
 
+def extract_source_chapters(src: WorkSource) -> list[dict]:
+	"""Extract YouTube (or yt-dlp) chapter markers from a source's info_payload."""
+	if not hasattr(src, 'info_payload'):
+		return []
+	raw_chapters = src.info_payload.payload.get('chapters')
+	if not isinstance(raw_chapters, list):
+		return []
+	result = []
+	for ch in raw_chapters:
+		if not isinstance(ch, dict):
+			continue
+		start = ch.get('start_time')
+		end = ch.get('end_time')
+		if start is None or end is None:
+			continue
+		try:
+			start_ms = max(0, round(float(start) * 1000))
+			end_ms = round(float(end) * 1000)
+		except TypeError, ValueError:
+			continue
+		if end_ms <= start_ms:
+			continue
+		title = str(ch.get('title') or '').strip()
+		result.append({'start_ms': start_ms, 'end_ms': end_ms, 'title': title})
+	return result
+
+
+@source_router.get('source_chapters', response=list[SuggestedChapterSchema])
+def source_chapters(request, source_id: OtodbID):
+	"""Returns yt-dlp extracted chapters (e.g. YouTube chapters) for a source."""
+	src = get_object_or_404(WorkSource.objects, id=source_id)
+	return extract_source_chapters(src)
+
+
+def apply_source_segments(
+	src: WorkSource,
+	payload: list[WorkSourceSegmentInSchema],
+	chapter_by_index: dict[int, WorkChapter] | None = None,
+) -> list[WorkSourceSegment]:
+	"""Validate and replace all WorkSourceSegment rows for a WorkSource."""
+	normalized = []
+	max_ms = (src.work_duration + 2) * 1000 if src.work_duration else None
+	valid_chapter_ids = (
+		set(
+			WorkChapter.objects.filter(work_id=src.media_id).values_list(
+				'id', flat=True
+			)
+		)
+		if src.media_id
+		else set()
+	)
+
+	for item in payload:
+		if item.start_ms < 0 or item.end_ms <= item.start_ms:
+			raise ApiError(400, ErrorCode.VALIDATION_ERROR)
+		if max_ms is not None and item.end_ms > max_ms:
+			raise ApiError(400, ErrorCode.VALIDATION_ERROR)
+
+		chapter_id = None
+		if item.chapter_index is not None and chapter_by_index is not None:
+			ch = chapter_by_index.get(item.chapter_index)
+			if ch is not None:
+				chapter_id = ch.pk
+		elif item.chapter_id is not None:
+			if item.chapter_id not in valid_chapter_ids:
+				raise ApiError(400, ErrorCode.VALIDATION_ERROR)
+			chapter_id = item.chapter_id
+
+		normalized.append(
+			{
+				'start_ms': item.start_ms,
+				'end_ms': item.end_ms,
+				'label': (item.label or '').strip()[:200],
+				'chapter_id': chapter_id,
+			}
+		)
+
+	normalized.sort(key=lambda s: (s['start_ms'], s['end_ms']))
+	for prev, curr in pairwise(normalized):
+		if prev['end_ms'] > curr['start_ms']:
+			raise ApiError(400, ErrorCode.VALIDATION_ERROR)
+
+	WorkSourceSegment.objects.filter(source=src).delete()
+	created = []
+	for seg in normalized:
+		created.append(
+			WorkSourceSegment.objects.create(
+				source=src,
+				start_ms=seg['start_ms'],
+				end_ms=seg['end_ms'],
+				label=seg['label'],
+				chapter_id=seg['chapter_id'],
+			)
+		)
+	return created
+
+
+@source_router.put(
+	'segments',
+	auth=django_auth,
+	response={200: list[WorkSourceSegmentSchema], 400: Error},
+)
+@user_is_trusted
+@transaction.atomic
+@with_revision_route(Route.WORKSOURCE_SET_SEGMENTS)
+def set_source_segments(
+	request: AuthedHttpRequest,
+	source_id: OtodbID,
+	payload: list[WorkSourceSegmentInSchema],
+):
+	"""Replace all playback segments for a WorkSource."""
+	src = get_object_or_404(
+		WorkSource.objects.select_for_update(of=('self',)), id=source_id
+	)
+	return apply_source_segments(src, payload)
+
+
 @source_router.get('suggestions', auth=django_auth, response=SourceSuggestionsResponse)
 @user_is_trusted
 def source_suggestions(request: AuthedHttpRequest, source_id: OtodbID):
-	"""Returns tag suggestions derived from a source's info_payload."""
+	"""Returns tag and chapter suggestions derived from a source's info_payload."""
 	src = get_object_or_404(WorkSource.objects, id=source_id)
 	if not hasattr(src, 'info_payload'):
-		return {'title': src.title, 'description': src.description}
+		return {'title': src.title, 'description': src.description, 'chapters': []}
 
 	source_tags, new_tags, creator_tags = extract_source_tag_suggestions(src)
 	return {
@@ -320,6 +445,7 @@ def source_suggestions(request: AuthedHttpRequest, source_id: OtodbID):
 		'source_tags': source_tags,
 		'new_tags': new_tags,
 		'creator_tags': creator_tags,
+		'chapters': extract_source_chapters(src),
 	}
 
 
@@ -388,7 +514,11 @@ def list_sources(
 	platform: int | None = None,
 ):
 	"""List sources with pagination, filterable by user, binding, and pending status."""
-	qs = WorkSource.objects.select_related('media', 'added_by').order_by('-created_at')
+	qs = (
+		WorkSource.objects.select_related('media', 'added_by')
+		.prefetch_related('segments')
+		.order_by('-created_at')
+	)
 	if user_id:
 		qs = qs.filter(added_by_id=user_id)
 	if unbound is not None:

@@ -17,10 +17,18 @@
 		selected?: boolean;
 		onclick?: (tag: Props['tag']) => void;
 		fade?: boolean;
+		dimmed?: boolean;
 
 		forTree?: boolean;
 	}
-	const { tag, onclick, selected = false, fade = false, forTree = false }: Props = $props();
+	const {
+		tag,
+		onclick,
+		selected = false,
+		fade = false,
+		dimmed = false,
+		forTree = false
+	}: Props = $props();
 
 	const category = $derived(tag.category);
 	const sampleOverride = $derived(WorkTagCategoryMap[category].canSetAsSource && tag.sample);
@@ -34,7 +42,7 @@
 		'rounded-xl px-2',
 		forTree ? 'border' : 'border-2',
 		isTemporary ? 'border-dashed' : 'border-solid',
-		{ 'opacity-50': fade || (onclick && !selected) }
+		{ 'opacity-25': dimmed, 'opacity-50': !dimmed && (fade || (onclick && !selected)) }
 	]}
 	style="border-color: {WorkTagCategoryMap[sampleOverride ? WorkTagCategory.Source : category]
 		.color};"

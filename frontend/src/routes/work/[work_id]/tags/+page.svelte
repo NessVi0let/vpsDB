@@ -6,6 +6,7 @@
 	import Section from '$lib/Section.svelte';
 	import GuidelineWarning from '$lib/GuidelineWarning.svelte';
 	import TagsEditor from '$lib/TagsEditor.svelte';
+	import type { EditableChapterOption } from '$lib/TagEditTable.svelte';
 	import type { components } from '$lib/schema.js';
 	import { getTagDisplaySlug, getMissingCategories } from '$lib/ui.js';
 	import Banner from '$lib/Banner.svelte';
@@ -15,7 +16,16 @@
 
 	let tags: string[] = $state(data.tags.map((t) => getTagDisplaySlug(t)));
 	let cache: Record<string, components['schemas']['TagWorkInstanceThinSchema']> = $state(
-		Object.fromEntries(data.tags.map((t) => [getTagDisplaySlug(t), t]))
+		Object.fromEntries(data.tags.map((t) => [getTagDisplaySlug(t), structuredClone(t)]))
+	);
+
+	let chapterOptions = $derived<EditableChapterOption[]>(
+		(data.chapters ?? []).map((ch, idx) => ({
+			key: ch.id,
+			id: ch.id,
+			index: idx,
+			name: ch.name || ch.linked_work_title || `#${idx + 1}`
+		}))
 	);
 
 	let missingCategories = $derived.by(() => getMissingCategories(Object.values(cache)));
@@ -46,14 +56,19 @@
 							slug: cache[t].slug,
 							name: cache[t].name,
 							roles: cache[t].creator_roles,
-							sample: cache[t].sample
+							sample: cache[t].sample,
+							chapters: (cache[t].chapter_assignments ?? []).map((a) => ({
+								chapter_id: a.chapter_id,
+								sample: a.sample ?? null,
+								roles: a.creator_roles ?? null
+							}))
 						}))
 				});
 				await goto(`/work/${data.id}`, { invalidateAll: true });
 			}
 		}}
 	>
-		<TagsEditor bind:tags bind:cache suggestions={data.suggestions} />
+		<TagsEditor bind:tags bind:cache suggestions={data.suggestions} chapters={chapterOptions} />
 		<input type="submit" />
 	</form>
 </Section>
