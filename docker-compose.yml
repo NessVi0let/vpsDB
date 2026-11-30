@@ -12,12 +12,12 @@ x-backend: &backend
   depends_on:
     - db
     - valkey
-  restart: always
+  restart: unless-stopped
 
 services:
   db:
     image: postgres:17.6
-    restart: always
+    restart: unless-stopped
     env_file:
       - .env
     environment:
@@ -31,7 +31,7 @@ services:
 
   valkey:
     image: valkey/valkey:9-alpine
-    restart: always
+    restart: unless-stopped
 
   backend:
     <<: *backend
@@ -53,7 +53,7 @@ services:
       - .env
     environment:
       INTERNAL_API_ENDPOINT: http://backend:8000/
-    restart: always
+    restart: unless-stopped
 
   caddy:
     image: caddy:2.9-alpine
