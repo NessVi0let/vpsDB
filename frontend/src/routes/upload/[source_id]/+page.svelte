@@ -140,12 +140,13 @@
 		}
 	};
 
-	// Derive extra tag suggestions from all related works (filtered by chapter when selected) and chapter linked works
+	// Derive extra tag suggestions from related works (excluding Respect; filtered by chapter when selected) and chapter linked works
 	let extraSuggestions = $derived.by<ExtraSuggestedTag[]>(() => {
 		const out: ExtraSuggestedTag[] = [];
 		const addedWorkIds = new SvelteSet<string>();
 
 		for (const rel of draftRelations) {
+			if (rel.relation === WorkRelationTypes.Respect) continue;
 			const full = relatedWorkDetails[rel.item.id];
 			if (!full) continue;
 			addedWorkIds.add(full.id);

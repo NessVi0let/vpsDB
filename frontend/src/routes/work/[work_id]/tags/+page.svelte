@@ -7,7 +7,7 @@
 	import GuidelineWarning from '$lib/GuidelineWarning.svelte';
 	import TagsEditor, { type ExtraSuggestedTag } from '$lib/TagsEditor.svelte';
 	import type { EditableChapterOption } from '$lib/TagEditTable.svelte';
-	import type { components } from '$lib/schema.js';
+	import { WorkRelationTypes, type components } from '$lib/schema.js';
 	import { getTagDisplaySlug, getMissingCategories } from '$lib/ui.js';
 	import Banner from '$lib/Banner.svelte';
 	import { WorkTagCategoryMap } from '$lib/enums/workTagCategory.js';
@@ -35,6 +35,7 @@
 		const details = data.relatedWorkDetails ?? {};
 
 		for (const rel of data.relations?.[0] ?? []) {
+			if (rel.relation === WorkRelationTypes.Respect) continue;
 			const isA = rel.A_id === data.id;
 			const otherId = isA ? rel.B_id : rel.A_id;
 			const full = details[otherId];

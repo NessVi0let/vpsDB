@@ -1,7 +1,7 @@
 import client from '$lib/api.server';
 import type { PageServerLoad } from './$types';
 import { userLevelGuard } from '$lib/route_guard';
-import { Levels, type components } from '$lib/schema';
+import { Levels, WorkRelationTypes, type components } from '$lib/schema';
 
 export const load: PageServerLoad = async ({ fetch, params, locals, url, parent }) => {
 	userLevelGuard(locals.user, Levels.Member, url.pathname);
@@ -24,6 +24,7 @@ export const load: PageServerLoad = async ({ fetch, params, locals, url, parent 
 
 	const relatedIds = new Set<string>();
 	for (const r of parentData.relations?.[0] ?? []) {
+		if (r.relation === WorkRelationTypes.Respect) continue;
 		const otherId = r.A_id === parentData.id ? r.B_id : r.A_id;
 		if (otherId && otherId !== parentData.id) relatedIds.add(otherId);
 	}
