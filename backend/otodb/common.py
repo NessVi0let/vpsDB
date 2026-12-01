@@ -26,7 +26,12 @@ from yt_dlp.extractor.soundcloud import SoundcloudIE, SoundcloudPlaylistIE
 from yt_dlp.extractor.youtube import YoutubeIE, YoutubeTabIE
 from yt_dlp.utils import DownloadError
 
-from otodb.ytdlp_custom import NiconicoIECustom, OtomadSiteIE, TwitterIECustom
+from otodb.ytdlp_custom import (
+	NiconicoIECustom,
+	OtomadSiteIE,
+	TencentVideoIECustom,
+	TwitterIECustom,
+)
 
 from .models.enums import MimeType, Platform
 
@@ -116,6 +121,7 @@ def reset_cookies(cookie_file=settings.COOKIES_FILE):
 		TwitterIECustom,
 		AcFunVideoIE,
 		OtomadSiteIE,
+		TencentVideoIECustom,
 	):
 		# Register the instance, not the class
 		ydl.add_info_extractor(e())
@@ -131,6 +137,7 @@ platform_extractors: list[tuple[Platform, type[InfoExtractor]]] = [
 	(Platform.TWITTER, TwitterIECustom),
 	(Platform.ACFUN, AcFunVideoIE),
 	(Platform.OTOMAD_SITE, OtomadSiteIE),
+	(Platform.TENCENT_VIDEO, TencentVideoIECustom),
 ]  # type: ignore
 
 make_video_url = {
@@ -150,6 +157,7 @@ make_video_url = {
 		f'https://www.acfun.cn/v/{s if s.startswith("ac") else "ac" + s}'
 	),
 	Platform.OTOMAD_SITE: lambda s, uid=None: f'https://otomad.site/notes/{s}',
+	Platform.TENCENT_VIDEO: lambda s, uid=None: f'https://v.qq.com/x/page/{s}.html',
 }
 
 niconico_meta_re = re.compile(
@@ -357,6 +365,8 @@ def process_video_info(full_info, link=None):
 				info['id'] = 'ac' + info['id']
 			case Platform.OTOMAD_SITE:
 				info['title'] = None
+			case Platform.TENCENT_VIDEO:
+				pass
 			case _:
 				return None
 

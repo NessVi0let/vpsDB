@@ -11,9 +11,11 @@
 	import { Platform, VideoPlatformPref, WorkOrigin, type components } from '$lib/schema';
 
 	type Source = components['schemas']['WorkSourceSchema'];
+	type Chapter = components['schemas']['WorkChapterSchema'];
 
 	interface Props {
 		sources: Source[];
+		chapters?: Chapter[];
 		thumbnail?: string | null;
 		thumbnailAlt?: string;
 		width?: number;
@@ -24,6 +26,7 @@
 
 	let {
 		sources,
+		chapters = [],
 		thumbnail = null,
 		thumbnailAlt = '',
 		width = 480,
@@ -74,12 +77,14 @@
 	let selected = $state(-1);
 	let segmentsOnly = $state(true);
 	let activeSegmentId = $state<string | null>(null);
+	let currentPlayMs = $state<number | null>(null);
 	let embedRef: ExternalEmbed | undefined = $state();
 
 	$effect(() => {
 		void sources;
 		selected = -1;
 		activeSegmentId = null;
+		currentPlayMs = null;
 	});
 
 	let visibleSources = $derived(sources.filter((s) => s.work_status !== 1));
@@ -113,6 +118,42 @@
 		selectedSource ? getPlatformSegmentSupport(selectedSource.platform) : 'none'
 	);
 
+	function findSegmentAtMs<T extends SegmentRange>(segs: T[], ms: number): T | null {
+		const exact = segs.find((s) => ms >= s.start_ms && ms < s.end_ms);
+		if (exact) return exact;
+		const near = segs.find((s) => ms >= s.start_ms - 500 && ms <= s.end_ms + 500);
+		return near ?? null;
+	}
+
+	let playingSegment = $derived.by(() => {
+		if (!selectedSegments.length) return null;
+		if (currentPlayMs !== null) {
+			return findSegmentAtMs(selectedSegments, currentPlayMs);
+		}
+		if (activeSegmentId) {
+			return selectedSegments.find((s) => s.id === activeSegmentId) ?? null;
+		}
+		return null;
+	});
+
+	let playingChapterLabel = $derived.by<string | null>(() => {
+		if (!playingSegment) return null;
+		if (playingSegment.chapter_id && chapters.length > 0) {
+			const idx = chapters.findIndex((c) => c.id === playingSegment.chapter_id);
+			if (idx !== -1) {
+				const ch = chapters[idx];
+				const title = ch.name || ch.linked_work_title || playingSegment.label || '';
+				return title ? `#${idx + 1} ${title}` : `#${idx + 1}`;
+			}
+		}
+		const segIdx = selectedSegments.indexOf(playingSegment);
+		const label = playingSegment.label?.trim() || '';
+		if (segIdx !== -1) {
+			return label ? `#${segIdx + 1} ${label}` : `#${segIdx + 1}`;
+		}
+		return label || null;
+	});
+
 	export function playSegment(segment: SegmentRange, sourceId?: string) {
 		let targetIdx = selected;
 		if (sourceId) {
@@ -127,8 +168,8 @@
 		}
 		if (targetIdx === -1) return;
 
-		segmentsOnly = true;
 		activeSegmentId = segment.id ?? null;
+		currentPlayMs = segment.start_ms;
 
 		if (selected !== targetIdx) {
 			selected = targetIdx;
@@ -147,6 +188,7 @@
 				class="play_overlay"
 				onclick={() => {
 					activeSegmentId = null;
+					currentPlayMs = null;
 					selected = preferredIndex;
 				}}
 			>
@@ -165,13 +207,30 @@
 		src={selectedSource}
 		{segmentsOnly}
 		{activeSegmentId}
+		onTimeChange={(ms) => (currentPlayMs = ms)}
 	/>
-	{#if selectedSegments.length > 0 && platformSupport === 'full'}
-		<div class="mt-1 max-w-[480px] text-xs">
-			<label class="inline-flex cursor-pointer items-center gap-1">
-				<input type="checkbox" bind:checked={segmentsOnly} />
-				<span>{m.segment_play_only()}</span>
-			</label>
+	{#if selectedSegments.length > 0 && (platformSupport === 'full' || playingChapterLabel)}
+		<div class="mt-1 flex max-w-[480px] items-center justify-between gap-3 text-xs">
+			{#if platformSupport === 'full'}
+				<label class="inline-flex shrink-0 cursor-pointer items-center gap-1">
+					<input
+						type="checkbox"
+						bind:checked={segmentsOnly}
+						onchange={() => {
+							if (segmentsOnly && currentPlayMs !== null) {
+								const cur = findSegmentAtMs(selectedSegments, currentPlayMs);
+								if (cur?.id) activeSegmentId = cur.id;
+							}
+						}}
+					/>
+					<span>{m.segment_play_only()}</span>
+				</label>
+			{/if}
+			{#if playingChapterLabel}
+				<span class="text-otodb-content-faint min-w-0 truncate" title={playingChapterLabel}>
+					{playingChapterLabel}
+				</span>
+			{/if}
 		</div>
 	{/if}
 {/if}
@@ -186,6 +245,7 @@
 			e.preventDefault();
 			selected = -1;
 			activeSegmentId = null;
+			currentPlayMs = null;
 		}}
 	>
 		{m.heroic_ideal_orangutan_aid()}
@@ -198,6 +258,7 @@
 			onclick={(e) => {
 				e.preventDefault();
 				activeSegmentId = null;
+				currentPlayMs = null;
 				selected = i;
 			}}
 		>

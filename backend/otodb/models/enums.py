@@ -68,10 +68,15 @@ class Platform(OtodbIntegerEnum):
 	TWITTER = 5, 'Twitter'
 	ACFUN = 6, 'AcFun'
 	OTOMAD_SITE = 7, 'otomad.site'
+	TENCENT_VIDEO = 8, 'Tencent Video'
 
 	@staticmethod
 	def from_str(s):
-		aliases = {'acfunvideo': 'acfun'}
+		aliases = {
+			'acfunvideo': 'acfun',
+			'vqq:video': 'tencent video',
+			'tencentvideo': 'tencent video',
+		}
 		s = aliases.get(s.lower(), s)
 		for choice, string in Platform.choices:
 			if string.lower() == s.lower():

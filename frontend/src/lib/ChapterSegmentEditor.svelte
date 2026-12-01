@@ -49,8 +49,8 @@
 			getPlatformSegmentSupport(selectedSource.platform) !== 'none'
 	);
 
-	// Allow copying segments from other sources whose duration matches (within 1s for platform rounding)
-	const DURATION_MATCH_TOLERANCE_SEC = 1;
+	// Allow copying segments from other sources whose duration matches (within 2s for platform encoding/rounding differences)
+	const DURATION_MATCH_TOLERANCE_SEC = 2;
 	let copyableSources = $derived.by(() => {
 		if (!selectedSource || selectedSource.work_duration == null) return [];
 		const targetDuration = selectedSource.work_duration;

@@ -335,6 +335,7 @@
 					bind:activeSource
 					user={data.user}
 					sources={data.sources ?? []}
+					{chapters}
 					thumbnail={data.thumbnail}
 					thumbnailAlt={getDisplayText(data.title)}
 				/>

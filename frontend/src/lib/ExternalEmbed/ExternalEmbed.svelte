@@ -47,6 +47,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { Platform, type components } from '$lib/schema';
 	import {
 		evaluatePlaybackPosition,
@@ -117,7 +118,10 @@
 	let biliKey = $state(0);
 
 	$effect(() => {
-		const firstStart = segmentsOnly && effectiveSegments.length ? effectiveSegments[0].start_ms : 0;
+		const firstStart =
+			(segmentsOnly || !!activeSegmentId) && effectiveSegments.length
+				? effectiveSegments[0].start_ms
+				: 0;
 		biliStartMs = firstStart;
 	});
 
@@ -180,10 +184,10 @@
 		let cancelled = false;
 		let pollTimer: ReturnType<typeof setInterval> | null = null;
 		const videoId = src.source_id;
-		const startSec =
-			segmentsOnly && effectiveSegments.length
-				? Math.floor(effectiveSegments[0].start_ms / 1000)
-				: 0;
+		const initialSegs = untrack(() => effectiveSegments);
+		const shouldStartAtSeg = untrack(() => segmentsOnly || !!activeSegmentId);
+		const startMs = shouldStartAtSeg && initialSegs.length ? initialSegs[0].start_ms : 0;
+		const startSec = Math.floor(startMs / 1000);
 
 		loadYouTubeApi().then(() => {
 			if (cancelled || !ytMountEl) return;
@@ -207,11 +211,8 @@
 				events: {
 					onReady: () => {
 						if (cancelled) return;
-						if (segmentsOnly && effectiveSegments.length && effectiveSegments[0].start_ms > 0) {
-							const exactMs = effectiveSegments[0].start_ms;
-							if (exactMs % 1000 !== 0) {
-								seekToMs(exactMs, autoplay);
-							}
+						if (startMs > 0 && startMs % 1000 !== 0) {
+							seekToMs(startMs, autoplay);
 						}
 					},
 					onStateChange: (ev: { data: number }) => {
@@ -254,6 +255,9 @@
 	$effect(() => {
 		if (src.platform !== Platform.SoundCloud || !useApi || !scIframe) return;
 		let cancelled = false;
+		const initialSegs = untrack(() => effectiveSegments);
+		const shouldStartAtSeg = untrack(() => segmentsOnly || !!activeSegmentId);
+		const startMs = shouldStartAtSeg && initialSegs.length ? initialSegs[0].start_ms : 0;
 
 		loadSoundCloudApi().then(() => {
 			if (cancelled || !scIframe) return;
@@ -269,8 +273,8 @@
 			scWidget = widget;
 
 			widget.bind(w.SC.Widget.Events.READY, () => {
-				if (segmentsOnly && effectiveSegments.length && effectiveSegments[0].start_ms > 0) {
-					seekToMs(effectiveSegments[0].start_ms, autoplay);
+				if (startMs > 0) {
+					seekToMs(startMs, autoplay);
 				}
 			});
 			widget.bind(w.SC.Widget.Events.PLAY_PROGRESS, (ev) => {
@@ -373,6 +377,15 @@
 		{width}
 		{height}
 		src="https://otomad.site/embed/notes/{src.source_id}?rounded=false&border=false"
+		allowfullscreen
+	></iframe>
+{:else if src.platform === Platform.Tencent_Video}
+	<iframe
+		title="Tencent Video Player"
+		{width}
+		{height}
+		src="https://v.qq.com/txp/iframe/player.html?vid={src.source_id}&tiny=0&auto={autoplay ? 1 : 0}"
+		frameborder="0"
 		allowfullscreen
 	></iframe>
 {/if}

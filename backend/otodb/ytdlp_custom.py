@@ -4,6 +4,7 @@ import re
 
 from yt_dlp.extractor.common import InfoExtractor
 from yt_dlp.extractor.niconico import NiconicoIE
+from yt_dlp.extractor.tencent import VQQVideoIE
 from yt_dlp.extractor.twitter import TwitterIE
 from yt_dlp.postprocessor.common import PostProcessingError
 from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
@@ -187,3 +188,89 @@ class MisskeyBaseIE(InfoExtractor):
 class OtomadSiteIE(MisskeyBaseIE):
 	IE_NAME = 'otomad.site'
 	_VALID_URL = r'https?://(?P<host>otomad\.site)/notes/(?P<id>\w+)'
+
+
+class TencentVideoIECustom(VQQVideoIE):
+	"""Tencent Video (v.qq.com) extractor using getvinfo metadata directly.
+
+	Stock VQQVideoIE relies on SSR Pinia/OG tags that v.qq.com no longer serves
+	to non-JS clients. Tencent's getvinfo endpoint still returns title, duration,
+	dimensions, and upload timestamp reliably, and cover thumbnails are served
+	from puui.qpic.cn.
+	"""
+
+	IE_NAME = 'tencent video'
+	_VALID_URL = (
+		r'https?://(?:(?:www|m)\.)?v\.qq\.com/'
+		r'(?:'
+		r'x/(?:page|cover/(?P<series_id>\w+))/(?P<id>[A-Za-z0-9]+)'
+		r'|(?:x/m/play|play\.html|txp/iframe/player\.html)\?(?:[^#]*&)?vid=(?P<q_id>[A-Za-z0-9]+)'
+		r')'
+	)
+
+	@classmethod
+	def _extract_vid_and_series(cls, url: str) -> tuple[str, str | None]:
+		m = cls._match_valid_url(url)
+		return (m.group('id') or m.group('q_id')), m.group('series_id')
+
+	@classmethod
+	def _match_id(cls, url):
+		vid, _ = cls._extract_vid_and_series(url)
+		return vid
+
+	@classmethod
+	def get_temp_id(cls, url):
+		m = cls._match_valid_url(url)
+		return (m.group('id') or m.group('q_id')) if m else None
+
+	def _real_extract(self, url):
+		video_id, series_id = self._extract_vid_and_series(url)
+		canonical_url = f'https://v.qq.com/x/page/{video_id}.html'
+
+		api_resp = self._get_video_api_response(
+			canonical_url, video_id, series_id, 'vtt', 'mp4', 'shd'
+		)
+		vi = traverse_obj(api_resp, ('vl', 'vi', 0, {dict}))
+		if not vi:
+			api_resp = self._get_video_api_response(
+				canonical_url, video_id, series_id, 'vtt', 'mp4', 'sd'
+			)
+			vi = traverse_obj(api_resp, ('vl', 'vi', 0, {dict}))
+		if not vi:
+			raise ExtractorError(
+				'Unable to extract Tencent Video metadata', expected=True
+			)
+
+		width = int_or_none(vi.get('vw'))
+		height = int_or_none(vi.get('vh'))
+		duration_sec = float_or_none(vi.get('td'))
+		if duration_sec is None:
+			total_ms = int_or_none(vi.get('totalduration'))
+			if total_ms is not None:
+				duration_sec = total_ms / 1000
+		timestamp = int_or_none(vi.get('uptime'))
+		title = vi.get('ti') or None
+		thumbnail = f'https://puui.qpic.cn/vpic_cover/{video_id}/{video_id}_hz.jpg/0'
+
+		return {
+			'id': video_id,
+			'title': title,
+			'description': '',
+			'tags': [],
+			'timestamp': timestamp,
+			'uploader_id': None,
+			'thumbnail': thumbnail,
+			'duration': round(duration_sec) if duration_sec is not None else None,
+			'width': width,
+			'height': height,
+			'webpage_url': canonical_url,
+			'formats': [
+				{
+					'url': canonical_url,
+					'format_id': 'vinfo',
+					'ext': 'mp4',
+					'width': width,
+					'height': height,
+				}
+			],
+		}
