@@ -207,12 +207,14 @@
 		)
 	);
 
+	type WorkRelationItem = components['schemas']['WorkRelationSchema'];
+
 	const relTree = $derived(
 		filteredRelations.length > 0
 			? ([...Map.groupBy(filteredRelations, (r) => +(r.A_id === data.id)).entries()].map((d) => [
 					+d[0],
 					[...Map.groupBy(d[1]!, (r) => r.relation).entries()]
-				]) as [0 | 1, [WorkRelationTypes, { A_id: string; B_id: string }[]][]][])
+				]) as [0 | 1, [WorkRelationTypes, WorkRelationItem[]][]][])
 			: null
 	);
 </script>
@@ -441,11 +443,30 @@
 															})}
 															<ul class="ml-2">
 																{#each relations as r, j (j)}
+																	{@const isA = r.A_id === data.id}
 																	{@const w = data.relations[1].find(
-																		(w) => w.id === (r.A_id === data.id ? r.B_id : r.A_id)
+																		(w) => w.id === (isA ? r.B_id : r.A_id)
 																	)!}
+																	{@const thisChId = isA ? r.A_chapter_id : r.B_chapter_id}
+																	{@const thisChName = isA ? r.A_chapter_name : r.B_chapter_name}
+																	{@const thisChOrder = isA ? r.A_chapter_order : r.B_chapter_order}
+																	{@const otherChId = isA ? r.B_chapter_id : r.A_chapter_id}
+																	{@const otherChName = isA ? r.B_chapter_name : r.A_chapter_name}
+																	{@const otherChOrder = isA
+																		? r.B_chapter_order
+																		: r.A_chapter_order}
 																	<li>
+																		{#if thisChId && thisChOrder != null}
+																			<span class="text-otodb-content-fainter">
+																				[#{thisChOrder + 1}{thisChName ? ` ${thisChName}` : ''}]
+																			</span>
+																		{/if}
 																		<a href="/work/{w.id}">#{w.id} - {w.title}</a>
+																		{#if otherChId && otherChOrder != null}
+																			<span class="text-otodb-content-fainter">
+																				(#{otherChOrder + 1}{otherChName ? ` ${otherChName}` : ''})
+																			</span>
+																		{/if}
 																	</li>
 																{/each}
 															</ul>

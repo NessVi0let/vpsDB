@@ -514,6 +514,8 @@
 	"chapter_virtual_edge": "Chapter",
 	"chapter_import_relation_tags": "Add all suggested tags from related work",
 	"chapter_target_chapter": "Matching chapter",
+	"chapter_other_chapter": "Related work chapter",
+	"chapter_this_chapter": "This work's chapter",
 	"chapter_youtube_detected": "Detected {count} YouTube chapters (edit or remove unneeded ones below)",
 	"chapter_save": "Save chapters",
 	"chapter_help": "Register parts inside a compilation/collab (empty works without standalone pages, or links to standalone works). Once saved, they appear in the work's Relations section and tag editor.",

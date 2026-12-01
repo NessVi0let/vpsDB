@@ -224,6 +224,7 @@
 		init_relations={data.relations}
 		obj_type="work"
 		this_id={data.id}
+		this_chapters={data.chapters ?? []}
 		form_control={{ barrier: form_barrier, priority: 1 }}
 		submit_position="bottom-left"
 		before_submit={() => chapterEditorRef?.validate() ?? true}

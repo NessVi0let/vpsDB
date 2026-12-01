@@ -1002,7 +1002,14 @@ def recent(request: AuthedHttpRequest, n: int = 1):
 )
 def relations(request: AuthedHttpRequest, work_id: OtodbID):
 	work = get_object_or_404(MediaWork.active_objects, id=work_id)
-	relations = list(WorkRelation.get_component(work.id))
+	relations = list(
+		WorkRelation.get_component(work.id).select_related(
+			'A_chapter',
+			'A_chapter__linked_work',
+			'B_chapter',
+			'B_chapter__linked_work',
+		)
+	)
 	work_ids = {x_id for r in relations for x_id in (r.A_id, r.B_id)}
 	works = (
 		MediaWork.objects.filter(id__in=work_ids, moved_to__isnull=True)
@@ -1024,7 +1031,13 @@ def relation(
 			standalone = MediaWork.objects.filter(id=rel.A_id).first()
 			compilation = MediaWork.objects.filter(id=rel.B_id).first()
 			if standalone and compilation:
-				_ensure_chapter_for_collab_part(standalone, compilation)
+				ensured_ch = _ensure_chapter_for_collab_part(
+					standalone, compilation, target_chapter_id=rel.B_chapter_id
+				)
+				if ensured_ch is not None:
+					WorkRelation.objects.filter(
+						A_id=rel.A_id, B_id=rel.B_id, B_chapter__isnull=True
+					).update(B_chapter=ensured_ch)
 
 
 class WorkEditSchema(ModelSchema):
@@ -1081,35 +1094,47 @@ def update_work(
 
 
 def _ensure_collab_part_relation(
-	standalone_work: MediaWork, compilation_work: MediaWork
+	standalone_work: MediaWork,
+	compilation_work: MediaWork,
+	b_chapter: WorkChapter | None = None,
 ):
 	"""Ensure a COLLAB_PART relation exists between standalone_work and compilation_work."""
 	if standalone_work.pk == compilation_work.pk:
 		return
-	exists = WorkRelation.objects.filter(
+	existing = WorkRelation.objects.filter(
 		Q(A=standalone_work, B=compilation_work)
 		| Q(A=compilation_work, B=standalone_work)
-	).exists()
-	if not exists:
+	).first()
+	if existing is None:
 		WorkRelation.objects.create(
 			A=standalone_work,
 			B=compilation_work,
 			relation=WorkRelationTypes.COLLAB_PART,
+			B_chapter=b_chapter,
 		)
+	elif (
+		b_chapter is not None
+		and existing.A_id == standalone_work.pk
+		and existing.B_id == compilation_work.pk
+		and existing.B_chapter_id is None
+	):
+		existing.B_chapter = b_chapter
+		existing.save(update_fields=['B_chapter'])
 
 
 def _ensure_chapter_for_collab_part(
 	standalone_work: MediaWork,
 	compilation_work: MediaWork,
 	target_chapter_id: int | None = None,
-):
+) -> WorkChapter | None:
 	"""Ensure `compilation_work` has a WorkChapter linked to `standalone_work`."""
 	if standalone_work.pk == compilation_work.pk:
-		return
-	if WorkChapter.objects.filter(
+		return None
+	existing = WorkChapter.objects.filter(
 		work=compilation_work, linked_work=standalone_work
-	).exists():
-		return
+	).first()
+	if existing is not None:
+		return existing
 
 	if target_chapter_id is not None:
 		target_ch = WorkChapter.objects.filter(
@@ -1120,10 +1145,10 @@ def _ensure_chapter_for_collab_part(
 			if not target_ch.name and standalone_work.title:
 				target_ch.name = standalone_work.title[:500]
 			target_ch.save()
-			return
+			return target_ch
 
 	next_order = WorkChapter.objects.filter(work=compilation_work).count()
-	WorkChapter.objects.create(
+	return WorkChapter.objects.create(
 		work=compilation_work,
 		name=(standalone_work.title or '')[:500],
 		order=next_order,
@@ -1217,7 +1242,7 @@ def set_chapters(
 		keep_ids.add(ch.pk)
 		result.append(ch)
 		if linked_work is not None:
-			_ensure_collab_part_relation(linked_work, work)
+			_ensure_collab_part_relation(linked_work, work, b_chapter=ch)
 
 	WorkChapter.objects.filter(work=work).exclude(pk__in=keep_ids).delete()
 	return list(WorkChapter.objects.filter(work=work).select_related('linked_work'))
@@ -1294,7 +1319,7 @@ def create_work(request: AuthedHttpRequest, payload: CreateWorkPayload):
 		)
 		chapter_by_index[idx] = ch
 		if linked_work is not None:
-			_ensure_collab_part_relation(linked_work, work)
+			_ensure_collab_part_relation(linked_work, work, b_chapter=ch)
 
 	_resolve_and_apply_tags(work, payload.tags, chapter_by_index=chapter_by_index)
 
@@ -1309,19 +1334,57 @@ def create_work(request: AuthedHttpRequest, payload: CreateWorkPayload):
 			continue
 		a_work = work if rel.swapped else other
 		b_work = other if rel.swapped else work
-		if not WorkRelation.objects.filter(
+		other_ch = (
+			WorkChapter.objects.filter(id=rel.target_chapter_id, work=other).first()
+			if rel.target_chapter_id is not None
+			else None
+		)
+		self_ch = (
+			chapter_by_index.get(rel.chapter_index)
+			if rel.chapter_index is not None
+			else None
+		)
+		a_chapter = self_ch if rel.swapped else other_ch
+		b_chapter = other_ch if rel.swapped else self_ch
+
+		wr = WorkRelation.objects.filter(
 			Q(A=a_work, B=b_work) | Q(A=b_work, B=a_work)
-		).exists():
-			WorkRelation.objects.create(A=a_work, B=b_work, relation=rel.relation)
+		).first()
+		if wr is None:
+			wr = WorkRelation.objects.create(
+				A=a_work,
+				B=b_work,
+				relation=rel.relation,
+				A_chapter=a_chapter,
+				B_chapter=b_chapter,
+			)
+		elif wr.A_id == a_work.pk and wr.B_id == b_work.pk:
+			updated_fields = []
+			if a_chapter is not None and wr.A_chapter_id is None:
+				wr.A_chapter = a_chapter
+				updated_fields.append('A_chapter')
+			if b_chapter is not None and wr.B_chapter_id is None:
+				wr.B_chapter = b_chapter
+				updated_fields.append('B_chapter')
+			if updated_fields:
+				wr.save(update_fields=updated_fields)
 
 		if rel.relation == WorkRelationTypes.COLLAB_PART:
 			if rel.swapped:
 				# New work is a standalone part of existing compilation `other`
-				_ensure_chapter_for_collab_part(
+				ensured_ch = _ensure_chapter_for_collab_part(
 					standalone_work=work,
 					compilation_work=other,
 					target_chapter_id=rel.target_chapter_id,
 				)
+				if (
+					ensured_ch is not None
+					and wr.A_id == work.pk
+					and wr.B_id == other.pk
+					and wr.B_chapter_id is None
+				):
+					wr.B_chapter = ensured_ch
+					wr.save(update_fields=['B_chapter'])
 			elif rel.chapter_index is not None:
 				# Existing work `other` is a standalone part of new compilation `work`
 				ch = chapter_by_index.get(rel.chapter_index)
@@ -1330,10 +1393,26 @@ def create_work(request: AuthedHttpRequest, payload: CreateWorkPayload):
 					if not ch.name and other.title:
 						ch.name = other.title[:500]
 					ch.save()
+				if (
+					ch is not None
+					and wr.A_id == other.pk
+					and wr.B_id == work.pk
+					and wr.B_chapter_id is None
+				):
+					wr.B_chapter = ch
+					wr.save(update_fields=['B_chapter'])
 			else:
-				_ensure_chapter_for_collab_part(
+				ensured_ch = _ensure_chapter_for_collab_part(
 					standalone_work=other, compilation_work=work
 				)
+				if (
+					ensured_ch is not None
+					and wr.A_id == other.pk
+					and wr.B_id == work.pk
+					and wr.B_chapter_id is None
+				):
+					wr.B_chapter = ensured_ch
+					wr.save(update_fields=['B_chapter'])
 
 	# Pool assignments
 	for pool in src.pool_set.all():

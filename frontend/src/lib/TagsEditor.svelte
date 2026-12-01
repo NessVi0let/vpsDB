@@ -97,9 +97,8 @@
 		}
 	});
 
-	const applyExtraMetadata = (token: string) => {
-		const extra = extraByToken.get(token);
-		if (!extra || !cache[token]) return;
+	const applyExtraItemMetadata = (token: string, extra: ExtraSuggestedTag) => {
+		if (!cache[token]) return;
 		if (extra.sample) cache[token].sample = true;
 		if (extra.creator_roles?.length && !cache[token].creator_roles?.length) {
 			cache[token].creator_roles = [...extra.creator_roles];
@@ -114,6 +113,18 @@
 			}
 		}
 	};
+
+	const applyExtraMetadata = (token: string) => {
+		for (const item of extraSuggestions) {
+			if (tokenOf(item.tag) === token) {
+				applyExtraItemMetadata(token, item);
+			}
+		}
+	};
+
+	const uniqueExtraCount = $derived(
+		new SvelteSet(extraSuggestions.map((i) => tokenOf(i.tag))).size
+	);
 
 	const toggleTag: ComponentProps<typeof WorkTag>['onclick'] = (tag) => {
 		const token = tokenOf(tag);
@@ -137,7 +148,7 @@
 					chapter_assignments: []
 				};
 			}
-			applyExtraMetadata(token);
+			applyExtraItemMetadata(token, item);
 			if (!next.includes(token)) {
 				next.push(token);
 			}
@@ -149,9 +160,9 @@
 {#if sortedSuggestions.length}
 	<div class="text-otodb-content-fainter my-1 flex flex-wrap items-center gap-2 text-sm">
 		<span>{m.keen_mild_lark_point()}</span>
-		{#if extraSuggestions.length > 0}
+		{#if uniqueExtraCount > 0}
 			<button type="button" class="border px-1.5 py-0.5 text-xs" onclick={addAllExtraSuggestions}>
-				{m.chapter_import_relation_tags()} ({extraSuggestions.length})
+				{m.chapter_import_relation_tags()} ({uniqueExtraCount})
 			</button>
 		{/if}
 	</div>

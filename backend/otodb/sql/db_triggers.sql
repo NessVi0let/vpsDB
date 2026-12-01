@@ -226,7 +226,7 @@ RETURNS integer LANGUAGE sql STABLE AS $$
 		('otodb', 'tagworkparenthood', 3),
 		('otodb', 'wikipage', 6),
 		('otodb', 'workchapter', 4),
-		('otodb', 'workrelation', 3),
+		('otodb', 'workrelation', 5),
 		('otodb', 'worksource', 17),
 		('otodb', 'worksourcesegment', 5)
 	) AS v(app, model, n) ON v.app = c.app_label AND v.model = c.model
@@ -1464,7 +1464,7 @@ CREATE OR REPLACE TRIGGER zz_otodb_workchapter_capture_d
 AFTER DELETE ON otodb_workchapter
 FOR EACH ROW EXECUTE FUNCTION otodb_workchapter_capture();
 
--- workrelation: tracked=['A', 'B', 'relation']
+-- workrelation: tracked=['A', 'B', 'relation', 'A_chapter', 'B_chapter']
 CREATE OR REPLACE FUNCTION otodb_workrelation_capture() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
 	rev bigint;
@@ -1514,6 +1514,24 @@ BEGIN
 		PERFORM otodb_emit_entity(cid, ct_mediawork, NEW."A_id", route);
 		PERFORM otodb_emit_entity(cid, ct_mediawork, NEW."B_id", route);
 	END IF;
+	IF TG_OP = 'INSERT' OR NEW."A_chapter_id" IS DISTINCT FROM OLD."A_chapter_id" THEN
+		rev := coalesce(rev, otodb_current_revision());
+		INSERT INTO otodb_revisionchange (rev_id, target_type_id, target_id, target_column, target_value, deleted, restored)
+		VALUES (rev, own_ct, tid, 'A_chapter', NEW."A_chapter_id"::text, false, false)
+		ON CONFLICT (rev_id, target_type_id, target_id, target_column) DO UPDATE SET target_value = EXCLUDED.target_value
+		RETURNING id INTO cid;
+		PERFORM otodb_emit_entity(cid, ct_mediawork, NEW."A_id", route);
+		PERFORM otodb_emit_entity(cid, ct_mediawork, NEW."B_id", route);
+	END IF;
+	IF TG_OP = 'INSERT' OR NEW."B_chapter_id" IS DISTINCT FROM OLD."B_chapter_id" THEN
+		rev := coalesce(rev, otodb_current_revision());
+		INSERT INTO otodb_revisionchange (rev_id, target_type_id, target_id, target_column, target_value, deleted, restored)
+		VALUES (rev, own_ct, tid, 'B_chapter', NEW."B_chapter_id"::text, false, false)
+		ON CONFLICT (rev_id, target_type_id, target_id, target_column) DO UPDATE SET target_value = EXCLUDED.target_value
+		RETURNING id INTO cid;
+		PERFORM otodb_emit_entity(cid, ct_mediawork, NEW."A_id", route);
+		PERFORM otodb_emit_entity(cid, ct_mediawork, NEW."B_id", route);
+	END IF;
 	RETURN NEW;
 END;
 $$;
@@ -1525,7 +1543,9 @@ CREATE OR REPLACE TRIGGER zz_otodb_workrelation_capture_u
 AFTER UPDATE ON otodb_workrelation
 FOR EACH ROW WHEN (OLD."A_id" IS DISTINCT FROM NEW."A_id"
 	 OR OLD."B_id" IS DISTINCT FROM NEW."B_id"
-	 OR OLD."relation" IS DISTINCT FROM NEW."relation")
+	 OR OLD."relation" IS DISTINCT FROM NEW."relation"
+	 OR OLD."A_chapter_id" IS DISTINCT FROM NEW."A_chapter_id"
+	 OR OLD."B_chapter_id" IS DISTINCT FROM NEW."B_chapter_id")
 EXECUTE FUNCTION otodb_workrelation_capture();
 CREATE OR REPLACE TRIGGER zz_otodb_workrelation_capture_d
 AFTER DELETE ON otodb_workrelation

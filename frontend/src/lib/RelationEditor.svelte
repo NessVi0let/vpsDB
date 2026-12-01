@@ -21,6 +21,7 @@
 				: components['schemas']['SongRelationSchema'][],
 			{ id: string }[]
 		];
+		this_chapters?: components['schemas']['WorkChapterSchema'][];
 		form_control: Control;
 		after_table?: Snippet;
 		submit_position?: 'top-right' | 'bottom-left';
@@ -32,6 +33,7 @@
 		this_id,
 		init_relations,
 		obj_type,
+		this_chapters = [],
 		form_control,
 		after_table,
 		submit_position = 'top-right',
@@ -41,26 +43,83 @@
 
 	type Work = components['schemas']['ThinWorkSchema'];
 	type Song = components['schemas']['SongSchema'];
-
-	let relations: {
+	type WorkChapter = components['schemas']['WorkChapterSchema'];
+	type WorkRelRow = {
 		selected: boolean;
 		tr: HTMLTableRowElement | null;
 		swapped: boolean;
 		item: Work | Song;
 		relation: number;
-	}[] = $state(
+		other_chapter_id: string | null;
+		this_chapter_id: string | null;
+	};
+
+	let relations: WorkRelRow[] = $state(
 		init_relations[0]
 			.filter(({ A_id, B_id }) => A_id === this_id || B_id === this_id)
-			.map(({ A_id, B_id, relation }) => ({
-				selected: false,
-				tr: null,
-				swapped: A_id === this_id,
-				item: init_relations[1].find((e) => e.id === (A_id === this_id ? B_id : A_id)) as
-					| Work
-					| Song,
-				relation
-			}))
+			.map((rel) => {
+				const swapped = rel.A_id === this_id;
+				const workRel = rel as components['schemas']['WorkRelationSchema'];
+				return {
+					selected: false,
+					tr: null,
+					swapped,
+					item: init_relations[1].find((e) => e.id === (swapped ? rel.B_id : rel.A_id)) as
+						| Work
+						| Song,
+					relation: rel.relation,
+					this_chapter_id: swapped
+						? (workRel.A_chapter_id ?? null)
+						: (workRel.B_chapter_id ?? null),
+					other_chapter_id: swapped
+						? (workRel.B_chapter_id ?? null)
+						: (workRel.A_chapter_id ?? null)
+				};
+			})
 	);
+
+	let otherChaptersMap = $state<Record<string, WorkChapter[]>>({});
+	const fetchingChapterIds: Record<string, boolean> = {};
+
+	const ensureOtherChapters = async (workId: string) => {
+		if (obj_type !== 'work' || workId in otherChaptersMap || fetchingChapterIds[workId]) return;
+		fetchingChapterIds[workId] = true;
+		try {
+			const { data } = await client.GET('/api/work/work', {
+				fetch,
+				params: { query: { work_id: workId } }
+			});
+			otherChaptersMap[workId] = data?.chapters ?? [];
+		} finally {
+			delete fetchingChapterIds[workId];
+		}
+	};
+
+	$effect(() => {
+		if (obj_type !== 'work') return;
+		for (const r of relations) {
+			if (r.item?.id) ensureOtherChapters(r.item.id);
+		}
+	});
+
+	const normalizeRowChapters = (r: WorkRelRow) => {
+		if (obj_type !== 'work' || r.relation !== WorkRelationTypes.Collab_Part) return;
+		if (r.swapped) {
+			r.this_chapter_id = null;
+			const chs = otherChaptersMap[r.item.id] ?? [];
+			if (
+				r.other_chapter_id &&
+				chs.some(
+					(ch) =>
+						ch.id === r.other_chapter_id && !!ch.linked_work_id && ch.linked_work_id !== this_id
+				)
+			) {
+				r.other_chapter_id = null;
+			}
+		} else {
+			r.other_chapter_id = null;
+		}
+	};
 
 	let new_item: null | Work | Song = $state(null);
 	let field: WorkField | SongField | null = null;
@@ -73,8 +132,11 @@
 				tr: null,
 				swapped: false,
 				item: v,
-				relation: 0
+				relation: 0,
+				other_chapter_id: null,
+				this_chapter_id: null
 			});
+			if (obj_type === 'work') ensureOtherChapters(v.id);
 		}
 		new_item = null;
 		field?.focus();
@@ -151,11 +213,22 @@
 			const { error } = await client.POST(endpoint, {
 				fetch,
 				params: { query: { this_id } },
-				body: relations.map((r) => ({
-					A_id: !r.swapped ? r.item.id : this_id!,
-					B_id: r.swapped ? r.item.id : this_id!,
-					relation: r.relation
-				}))
+				body: relations.map((r) => {
+					const isCollab = obj_type === 'work' && r.relation === WorkRelationTypes.Collab_Part;
+					const otherCh = !isCollab || r.swapped ? r.other_chapter_id : null;
+					const thisCh = !isCollab || !r.swapped ? r.this_chapter_id : null;
+					return {
+						A_id: !r.swapped ? r.item.id : this_id!,
+						B_id: r.swapped ? r.item.id : this_id!,
+						relation: r.relation,
+						...(obj_type === 'work'
+							? {
+									A_chapter_id: !r.swapped ? otherCh : thisCh,
+									B_chapter_id: r.swapped ? otherCh : thisCh
+								}
+							: {})
+					};
+				})
 			});
 			if (error) throw error;
 			if (after_submit) {
@@ -185,7 +258,10 @@
 				if (v === '') return;
 				const num = Number(v);
 				relations.forEach((r) => {
-					if (r.selected) r.relation = num;
+					if (r.selected) {
+						r.relation = num;
+						normalizeRowChapters(r);
+					}
 				});
 			}}
 		>
@@ -224,6 +300,9 @@
 						<th>{@render batch_select()}</th>
 						<th></th>
 					{/if}
+					{#if obj_type === 'work'}
+						<th></th>
+					{/if}
 					<th
 						><button
 							type="button"
@@ -231,7 +310,13 @@
 							onclick={(e) => {
 								e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
 								relations.forEach((r) => {
-									if (r.selected) r.swapped = !r.swapped;
+									if (r.selected) {
+										r.swapped = !r.swapped;
+										if (obj_type === 'work' && r.relation === WorkRelationTypes.Collab_Part) {
+											r.other_chapter_id = null;
+											r.this_chapter_id = null;
+										}
+									}
 								});
 							}}>{m.less_green_angelfish_hunt()}</button
 						></th
@@ -288,7 +373,11 @@
 						<td>{m.grand_vexed_snail_ripple()}</td>
 						<td class="w-64">{@render work(relation, relation.swapped)}</td>
 						<td
-							><select name="relation" bind:value={relation.relation}>
+							><select
+								name="relation"
+								bind:value={relation.relation}
+								onchange={() => normalizeRowChapters(relation)}
+							>
 								{#each enumValues(RelationType) as rel, j (j)}
 									<option value={rel}>{Predicates[rel]()}</option>
 								{/each}
@@ -296,7 +385,11 @@
 						>
 					{:else}
 						<td
-							><select name="relation" bind:value={relation.relation}>
+							><select
+								name="relation"
+								bind:value={relation.relation}
+								onchange={() => normalizeRowChapters(relation)}
+							>
 								{#each enumValues(RelationType) as rel, j (j)}
 									<option value={rel}>{Predicates[rel]()}</option>
 								{/each}
@@ -304,12 +397,77 @@
 						>
 						<td class="w-64">{@render work(relation, relation.swapped)}</td>
 					{/if}
+					{#if obj_type === 'work'}
+						{@const otherChapters = otherChaptersMap[relation.item.id] ?? []}
+						{@const isCollab = relation.relation === WorkRelationTypes.Collab_Part}
+						{@const showOtherChapter = otherChapters.length > 0 && (!isCollab || relation.swapped)}
+						{@const showSelfChapter = this_chapters.length > 0 && (!isCollab || !relation.swapped)}
+						{@const showBothChapters = showOtherChapter && showSelfChapter}
+						<td>
+							{#if showOtherChapter || showSelfChapter}
+								<div class="flex flex-col gap-1">
+									{#if showOtherChapter}
+										<label class="text-xs">
+											{showBothChapters ? m.chapter_other_chapter() : m.chapter_target_chapter()}:
+											<select
+												value={relation.other_chapter_id ?? ''}
+												onchange={(e) => {
+													relation.other_chapter_id = e.currentTarget.value || null;
+													e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+												}}
+											>
+												<option value="">{m.chapter_none()}</option>
+												{#each otherChapters as ch, ci (ch.id)}
+													<option
+														value={ch.id}
+														disabled={isCollab &&
+															!!ch.linked_work_id &&
+															ch.linked_work_id !== this_id}
+													>
+														#{ci + 1}
+														{ch.name || ch.linked_work_title || ''}
+													</option>
+												{/each}
+											</select>
+										</label>
+									{/if}
+									{#if showSelfChapter}
+										<label class="text-xs">
+											{showBothChapters ? m.chapter_this_chapter() : m.chapter_target_chapter()}:
+											<select
+												value={relation.this_chapter_id ?? ''}
+												onchange={(e) => {
+													relation.this_chapter_id = e.currentTarget.value || null;
+													e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+												}}
+											>
+												<option value="">{m.chapter_none()}</option>
+												{#each this_chapters as ch, ci (ch.id)}
+													<option value={ch.id}>
+														#{ci + 1}
+														{ch.name || ch.linked_work_title || ''}
+													</option>
+												{/each}
+											</select>
+										</label>
+									{/if}
+								</div>
+							{/if}
+						</td>
+					{/if}
 					<td
 						><button
 							type="button"
 							onclick={(e) => {
 								e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
 								relations[i].swapped = !relations[i].swapped;
+								if (
+									obj_type === 'work' &&
+									relations[i].relation === WorkRelationTypes.Collab_Part
+								) {
+									relations[i].other_chapter_id = null;
+									relations[i].this_chapter_id = null;
+								}
 							}}>{m.less_green_angelfish_hunt()}</button
 						></td
 					>

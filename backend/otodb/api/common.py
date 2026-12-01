@@ -283,6 +283,36 @@ class RelationSchema(Schema):
 
 class WorkRelationSchema(RelationSchema):
 	relation: WorkRelationTypes
+	A_chapter_id: OtodbID | None = None
+	B_chapter_id: OtodbID | None = None
+	A_chapter_name: str | None = None
+	B_chapter_name: str | None = None
+	A_chapter_order: int | None = None
+	B_chapter_order: int | None = None
+
+	@staticmethod
+	def resolve_A_chapter_name(obj):
+		ch = getattr(obj, 'A_chapter', None)
+		if ch is None:
+			return None
+		return ch.name or (ch.linked_work.title if ch.linked_work_id else '')
+
+	@staticmethod
+	def resolve_B_chapter_name(obj):
+		ch = getattr(obj, 'B_chapter', None)
+		if ch is None:
+			return None
+		return ch.name or (ch.linked_work.title if ch.linked_work_id else '')
+
+	@staticmethod
+	def resolve_A_chapter_order(obj):
+		ch = getattr(obj, 'A_chapter', None)
+		return ch.order if ch is not None else None
+
+	@staticmethod
+	def resolve_B_chapter_order(obj):
+		ch = getattr(obj, 'B_chapter', None)
+		return ch.order if ch is not None else None
 
 
 class SongRelationSchema(RelationSchema):
@@ -500,10 +530,28 @@ def post_relations(cls, obj_id: int, payload: list[RelationSchema]):
 		).exists()
 
 	for rel in payload:
+		defaults: dict = {'relation': rel.relation}
+		if cls is MediaWork:
+			raw_a_ch = getattr(rel, 'A_chapter_id', None)
+			raw_b_ch = getattr(rel, 'B_chapter_id', None)
+			a_ch_id = (
+				raw_a_ch
+				if raw_a_ch is not None
+				and WorkChapter.objects.filter(id=raw_a_ch, work_id=rel.A_id).exists()
+				else None
+			)
+			b_ch_id = (
+				raw_b_ch
+				if raw_b_ch is not None
+				and WorkChapter.objects.filter(id=raw_b_ch, work_id=rel.B_id).exists()
+				else None
+			)
+			defaults['A_chapter_id'] = a_ch_id
+			defaults['B_chapter_id'] = b_ch_id
 		rel_cls.objects.update_or_create(
 			A_id=rel.A_id,
 			B_id=rel.B_id,
-			defaults={'relation': rel.relation},
+			defaults=defaults,
 		)
 
 

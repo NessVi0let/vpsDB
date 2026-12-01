@@ -9,7 +9,17 @@ type Song = components['schemas']['SlimSongSchema'];
 type GraphChapter = components['schemas']['GraphChapterSchema'];
 type Node<T> = (T extends 'work' ? Work : Song) & { distance?: number };
 type RelationType<T> = T extends 'work' ? WorkRelationTypes : SongRelationTypes;
-type Edge<T> = { A_id: string; B_id: string; relation: RelationType<T> };
+type Edge<T> = {
+	A_id: string;
+	B_id: string;
+	relation: RelationType<T>;
+	A_chapter_id?: string | null;
+	B_chapter_id?: string | null;
+	A_chapter_name?: string | null;
+	B_chapter_name?: string | null;
+	A_chapter_order?: number | null;
+	B_chapter_order?: number | null;
+};
 
 const relation_BFS = <T>(
 	ns: Node<T>[],
@@ -166,6 +176,10 @@ export const prepare_work_graph = (
 		}
 	}
 
+	const virtualNodeNames = new Set(virtualNodes.map((n) => n.name));
+	const chapterTag = (order: number | null | undefined, name: string | null | undefined) =>
+		order != null ? `#${order + 1}${name ? ` ${name}` : ''}` : name || '';
+
 	const fullDistances = relation_BFS(objects, relations, id, allowed_types)[0].map(
 		(n) => n.distance
 	);
@@ -179,12 +193,39 @@ export const prepare_work_graph = (
 		],
 		[
 			...links.map((r) => {
+				let aEndpoint = r.A_id;
+				let bEndpoint = r.B_id;
+				const labelNotes: string[] = [];
+
+				if (r.relation !== WorkRelationTypes.Collab_Part) {
+					if (r.A_chapter_id) {
+						const vName = `chapter:${r.A_chapter_id}`;
+						if (show_chapters && virtualNodeNames.has(vName)) {
+							aEndpoint = vName;
+						} else {
+							const tag = chapterTag(r.A_chapter_order, r.A_chapter_name);
+							if (tag) labelNotes.push(tag);
+						}
+					}
+					if (r.B_chapter_id) {
+						const vName = `chapter:${r.B_chapter_id}`;
+						if (show_chapters && virtualNodeNames.has(vName)) {
+							bEndpoint = vName;
+						} else {
+							const tag = chapterTag(r.B_chapter_order, r.B_chapter_name);
+							if (tag) labelNotes.push(tag);
+						}
+					}
+				}
+
 				const [tail, head] =
-					r.relation === WorkRelationTypes.Sequel ? [r.B_id, r.A_id] : [r.A_id, r.B_id];
+					r.relation === WorkRelationTypes.Sequel ? [bEndpoint, aEndpoint] : [aEndpoint, bEndpoint];
 				let label: string = WorkRelationNames[r.relation]();
 				if (r.relation === WorkRelationTypes.Collab_Part) {
 					const t = linkedChapterTime.get(`${r.B_id}:${r.A_id}`);
 					if (t) label = `${label}\n(${t})`;
+				} else if (labelNotes.length > 0) {
+					label = `${label}\n(${labelNotes.join(' / ')})`;
 				}
 				return {
 					tail,

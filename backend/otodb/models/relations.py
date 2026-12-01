@@ -48,9 +48,23 @@ class WorkRelation(RevisionTrackedModel):
 		related_name='relation_B',
 	)
 	relation = models.IntegerField(choices=WorkRelationTypes.choices)
+	A_chapter = models.ForeignKey(
+		'otodb.WorkChapter',
+		null=True,
+		blank=True,
+		on_delete=models.SET_NULL,
+		related_name='relation_A_chapters',
+	)
+	B_chapter = models.ForeignKey(
+		'otodb.WorkChapter',
+		null=True,
+		blank=True,
+		on_delete=models.SET_NULL,
+		related_name='relation_B_chapters',
+	)
 
 	class RevisionMeta:
-		tracked_fields = ['A', 'B', 'relation']
+		tracked_fields = ['A', 'B', 'relation', 'A_chapter', 'B_chapter']
 		entity_attrs = ['A', 'B']
 		chain = (
 			RevisionChain.WEAK

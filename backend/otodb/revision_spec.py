@@ -265,6 +265,8 @@ TABLES = [
 			('A', 'A_id', 'fk'),
 			('B', 'B_id', 'fk'),
 			('relation', 'relation', 'int'),
+			('A_chapter', 'A_chapter_id', 'fk'),
+			('B_chapter', 'B_chapter_id', 'fk'),
 		],
 		'entities': [
 			('fk', 'otodb', 'mediawork', 'A_id'),

@@ -156,7 +156,8 @@ const baseData = {
 		source_tags: [],
 		creator_tags: [],
 		new_tags: []
-	}
+	},
+	relatedWorkDetails: {}
 };
 
 const meta = {

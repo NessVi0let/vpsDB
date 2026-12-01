@@ -372,7 +372,14 @@ class MediaWork(RevisionTrackedModel):
 		from .relations import WorkRelation
 
 		rs = list(
-			WorkRelation.objects.filter(models.Q(A_id=self.pk) | models.Q(B_id=self.pk))
+			WorkRelation.objects.filter(
+				models.Q(A_id=self.pk) | models.Q(B_id=self.pk)
+			).select_related(
+				'A_chapter',
+				'A_chapter__linked_work',
+				'B_chapter',
+				'B_chapter__linked_work',
+			)
 		)
 		work_ids = {x_id for r in rs for x_id in (r.A_id, r.B_id)} - {self.pk}
 		works = (

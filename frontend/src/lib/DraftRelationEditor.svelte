@@ -48,6 +48,22 @@
 	let new_item: ThinWork | null = $state(null);
 	let field: WorkField | null = $state(null);
 
+	const normalizeRelationChapters = (r: DraftRelationRow) => {
+		if (r.relation !== WRT.Collab_Part) return;
+		if (r.swapped) {
+			r.chapterUid = null;
+			const otherChapters = relatedWorkDetails[r.item.id]?.chapters ?? [];
+			if (
+				r.targetChapterId &&
+				otherChapters.some((ch) => ch.id === r.targetChapterId && !!ch.linked_work_id)
+			) {
+				r.targetChapterId = null;
+			}
+		} else {
+			r.targetChapterId = null;
+		}
+	};
+
 	const add = (self: HTMLElement, v: ThinWork | null) => {
 		if (v && !relations.some((r) => r.item.id === v.id)) {
 			self.dispatchEvent(new Event('change', { bubbles: true }));
@@ -124,7 +140,10 @@
 			if (v === '') return;
 			const num = Number(v) as WorkRelationTypes;
 			relations.forEach((r) => {
-				if (r.selected) r.relation = num;
+				if (r.selected) {
+					r.relation = num;
+					normalizeRelationChapters(r);
+				}
 			});
 		}}
 	>
@@ -174,8 +193,10 @@
 							relations.forEach((r) => {
 								if (r.selected) {
 									r.swapped = !r.swapped;
-									r.targetChapterId = null;
-									r.chapterUid = null;
+									if (r.relation === WRT.Collab_Part) {
+										r.targetChapterId = null;
+										r.chapterUid = null;
+									}
 								}
 							});
 						}}
@@ -200,6 +221,12 @@
 		<tbody>
 			{#each relations as relation, i (relation.item.id)}
 				{@const fullOther = relatedWorkDetails[relation.item.id]}
+				{@const otherChapters = fullOther?.chapters ?? []}
+				{@const showOtherChapter =
+					otherChapters.length > 0 && (relation.relation !== WRT.Collab_Part || relation.swapped)}
+				{@const showSelfChapter =
+					draftChapters.length > 0 && (relation.relation !== WRT.Collab_Part || !relation.swapped)}
+				{@const showBothChapters = showOtherChapter && showSelfChapter}
 				<tr bind:this={relation.tr}>
 					<td
 						onmousedown={(e) => {
@@ -238,7 +265,10 @@
 						<td>{m.grand_vexed_snail_ripple()}</td>
 						<td class="w-64">{@render workCell(relation, relation.swapped)}</td>
 						<td>
-							<select bind:value={relation.relation}>
+							<select
+								bind:value={relation.relation}
+								onchange={() => normalizeRelationChapters(relation)}
+							>
 								{#each enumValues(WRT) as rel, j (j)}
 									<option value={rel}>{WorkRelationEditorPredicate[rel]()}</option>
 								{/each}
@@ -246,7 +276,10 @@
 						</td>
 					{:else}
 						<td>
-							<select bind:value={relation.relation}>
+							<select
+								bind:value={relation.relation}
+								onchange={() => normalizeRelationChapters(relation)}
+							>
 								{#each enumValues(WRT) as rel, j (j)}
 									<option value={rel}>{WorkRelationEditorPredicate[rel]()}</option>
 								{/each}
@@ -255,44 +288,52 @@
 						<td class="w-64">{@render workCell(relation, relation.swapped)}</td>
 					{/if}
 					<td>
-						{#if relation.relation === WRT.Collab_Part}
-							{#if relation.swapped && fullOther?.chapters?.length}
-								<label class="text-xs">
-									{m.chapter_target_chapter()}:
-									<select
-										value={relation.targetChapterId ?? ''}
-										onchange={(e) => (relation.targetChapterId = e.currentTarget.value || null)}
-									>
-										<option value="">{m.chapter_none()}</option>
-										{#each fullOther.chapters as ch, ci (ch.id)}
-											<option value={ch.id} disabled={!!ch.linked_work_id}>
-												#{ci + 1}
-												{ch.name || ch.linked_work_title || ''}
-											</option>
-										{/each}
-									</select>
-								</label>
-							{:else if !relation.swapped && draftChapters.length > 0}
-								<label class="text-xs">
-									{m.chapter_target_chapter()}:
-									<select
-										value={relation.chapterUid ?? ''}
-										onchange={(e) => {
-											const uid = e.currentTarget.value || null;
-											relation.chapterUid = uid;
-											if (uid) onSelectChapterForWork?.(uid, relation.item);
-										}}
-									>
-										<option value="">{m.chapter_none()}</option>
-										{#each draftChapters as ch, ci (ch.uid)}
-											<option value={ch.uid}>
-												#{ci + 1}
-												{ch.name}
-											</option>
-										{/each}
-									</select>
-								</label>
-							{/if}
+						{#if showOtherChapter || showSelfChapter}
+							<div class="flex flex-col gap-1">
+								{#if showOtherChapter}
+									<label class="text-xs">
+										{showBothChapters ? m.chapter_other_chapter() : m.chapter_target_chapter()}:
+										<select
+											value={relation.targetChapterId ?? ''}
+											onchange={(e) => (relation.targetChapterId = e.currentTarget.value || null)}
+										>
+											<option value="">{m.chapter_none()}</option>
+											{#each otherChapters as ch, ci (ch.id)}
+												<option
+													value={ch.id}
+													disabled={relation.relation === WRT.Collab_Part && !!ch.linked_work_id}
+												>
+													#{ci + 1}
+													{ch.name || ch.linked_work_title || ''}
+												</option>
+											{/each}
+										</select>
+									</label>
+								{/if}
+								{#if showSelfChapter}
+									<label class="text-xs">
+										{showBothChapters ? m.chapter_this_chapter() : m.chapter_target_chapter()}:
+										<select
+											value={relation.chapterUid ?? ''}
+											onchange={(e) => {
+												const uid = e.currentTarget.value || null;
+												relation.chapterUid = uid;
+												if (uid && relation.relation === WRT.Collab_Part) {
+													onSelectChapterForWork?.(uid, relation.item);
+												}
+											}}
+										>
+											<option value="">{m.chapter_none()}</option>
+											{#each draftChapters as ch, ci (ch.uid)}
+												<option value={ch.uid}>
+													#{ci + 1}
+													{ch.name}
+												</option>
+											{/each}
+										</select>
+									</label>
+								{/if}
+							</div>
 						{/if}
 					</td>
 					<td>
@@ -301,8 +342,10 @@
 							onclick={(e) => {
 								e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
 								relations[i].swapped = !relations[i].swapped;
-								relations[i].targetChapterId = null;
-								relations[i].chapterUid = null;
+								if (relations[i].relation === WRT.Collab_Part) {
+									relations[i].targetChapterId = null;
+									relations[i].chapterUid = null;
+								}
 							}}
 						>
 							{m.less_green_angelfish_hunt()}

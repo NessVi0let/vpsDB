@@ -5,12 +5,13 @@
 	import { m } from '$lib/paraglide/messages';
 	import Section from '$lib/Section.svelte';
 	import GuidelineWarning from '$lib/GuidelineWarning.svelte';
-	import TagsEditor from '$lib/TagsEditor.svelte';
+	import TagsEditor, { type ExtraSuggestedTag } from '$lib/TagsEditor.svelte';
 	import type { EditableChapterOption } from '$lib/TagEditTable.svelte';
 	import type { components } from '$lib/schema.js';
 	import { getTagDisplaySlug, getMissingCategories } from '$lib/ui.js';
 	import Banner from '$lib/Banner.svelte';
 	import { WorkTagCategoryMap } from '$lib/enums/workTagCategory.js';
+	import { SvelteSet } from 'svelte/reactivity';
 
 	let { data } = $props();
 
@@ -27,6 +28,61 @@
 			name: ch.name || ch.linked_work_title || `#${idx + 1}`
 		}))
 	);
+
+	let extraSuggestions = $derived.by<ExtraSuggestedTag[]>(() => {
+		const out: ExtraSuggestedTag[] = [];
+		const addedWorkIds = new SvelteSet<string>();
+		const details = data.relatedWorkDetails ?? {};
+
+		for (const rel of data.relations?.[0] ?? []) {
+			const isA = rel.A_id === data.id;
+			const otherId = isA ? rel.B_id : rel.A_id;
+			const full = details[otherId];
+			if (!full) continue;
+			addedWorkIds.add(full.id);
+
+			const targetChapterId = isA ? rel.B_chapter_id : rel.A_chapter_id;
+			const selfChapterId = isA ? rel.A_chapter_id : rel.B_chapter_id;
+
+			if (targetChapterId) {
+				for (const t of full.tags) {
+					const ca = (t.chapter_assignments ?? []).find((a) => a.chapter_id === targetChapterId);
+					if (!ca) continue;
+					out.push({
+						tag: t,
+						sample: ca.sample ?? t.sample,
+						creator_roles: ca.creator_roles ?? t.creator_roles,
+						autoChapterKey: selfChapterId ?? null
+					});
+				}
+			} else {
+				for (const t of full.tags) {
+					out.push({
+						tag: t,
+						sample: t.sample,
+						creator_roles: t.creator_roles,
+						autoChapterKey: selfChapterId ?? null
+					});
+				}
+			}
+		}
+
+		for (const ch of data.chapters ?? []) {
+			if (!ch.linked_work_id || addedWorkIds.has(ch.linked_work_id)) continue;
+			const full = details[ch.linked_work_id];
+			if (!full) continue;
+			for (const t of full.tags) {
+				out.push({
+					tag: t,
+					sample: t.sample,
+					creator_roles: t.creator_roles,
+					autoChapterKey: ch.id
+				});
+			}
+		}
+
+		return out;
+	});
 
 	let missingCategories = $derived.by(() => getMissingCategories(Object.values(cache)));
 </script>
@@ -68,7 +124,13 @@
 			}
 		}}
 	>
-		<TagsEditor bind:tags bind:cache suggestions={data.suggestions} chapters={chapterOptions} />
+		<TagsEditor
+			bind:tags
+			bind:cache
+			suggestions={data.suggestions}
+			{extraSuggestions}
+			chapters={chapterOptions}
+		/>
 		<input type="submit" />
 	</form>
 </Section>

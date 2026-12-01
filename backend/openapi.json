@@ -7395,6 +7395,72 @@
           },
           "relation": {
             "$ref": "#/components/schemas/WorkRelationTypes"
+          },
+          "A_chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Chapter Id"
+          },
+          "B_chapter_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Chapter Id"
+          },
+          "A_chapter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Chapter Name"
+          },
+          "B_chapter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Chapter Name"
+          },
+          "A_chapter_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Chapter Order"
+          },
+          "B_chapter_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Chapter Order"
           }
         },
         "required": [

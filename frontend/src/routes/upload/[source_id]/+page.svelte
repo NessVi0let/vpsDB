@@ -140,38 +140,30 @@
 		}
 	};
 
-	// Derive extra tag suggestions from COLLAB_PART relations and chapter linked works
+	// Derive extra tag suggestions from all related works (filtered by chapter when selected) and chapter linked works
 	let extraSuggestions = $derived.by<ExtraSuggestedTag[]>(() => {
 		const out: ExtraSuggestedTag[] = [];
 		const addedWorkIds = new SvelteSet<string>();
 
 		for (const rel of draftRelations) {
-			if (rel.relation !== WorkRelationTypes.Collab_Part) continue;
 			const full = relatedWorkDetails[rel.item.id];
 			if (!full) continue;
 			addedWorkIds.add(full.id);
 
-			if (rel.swapped) {
-				if (rel.targetChapterId) {
-					for (const t of full.tags) {
-						const ca = (t.chapter_assignments ?? []).find(
-							(a) => a.chapter_id === rel.targetChapterId
-						);
-						if (!ca) continue;
-						out.push({
-							tag: t,
-							sample: ca.sample ?? t.sample,
-							creator_roles: ca.creator_roles ?? t.creator_roles
-						});
-					}
-				} else {
-					for (const t of full.tags) {
-						out.push({
-							tag: t,
-							sample: t.sample,
-							creator_roles: t.creator_roles
-						});
-					}
+			const isCollab = rel.relation === WorkRelationTypes.Collab_Part;
+			const targetChapterId = !isCollab || rel.swapped ? rel.targetChapterId : null;
+			const selfChapterUid = !isCollab || !rel.swapped ? rel.chapterUid : null;
+
+			if (targetChapterId) {
+				for (const t of full.tags) {
+					const ca = (t.chapter_assignments ?? []).find((a) => a.chapter_id === targetChapterId);
+					if (!ca) continue;
+					out.push({
+						tag: t,
+						sample: ca.sample ?? t.sample,
+						creator_roles: ca.creator_roles ?? t.creator_roles,
+						autoChapterKey: selfChapterUid
+					});
 				}
 			} else {
 				for (const t of full.tags) {
@@ -179,7 +171,7 @@
 						tag: t,
 						sample: t.sample,
 						creator_roles: t.creator_roles,
-						autoChapterKey: rel.chapterUid
+						autoChapterKey: selfChapterUid
 					});
 				}
 			}
@@ -268,9 +260,9 @@
 				swapped: r.swapped,
 				relation: r.relation,
 				target_chapter_id:
-					r.swapped && r.relation === WorkRelationTypes.Collab_Part ? r.targetChapterId : null,
+					r.relation !== WorkRelationTypes.Collab_Part || r.swapped ? r.targetChapterId : null,
 				chapter_index:
-					!r.swapped && r.relation === WorkRelationTypes.Collab_Part && r.chapterUid
+					(r.relation !== WorkRelationTypes.Collab_Part || !r.swapped) && r.chapterUid
 						? (uidToIndex.get(r.chapterUid) ?? null)
 						: null
 			}))
