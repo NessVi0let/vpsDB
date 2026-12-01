@@ -377,6 +377,8 @@
 	"segment_set_end_now": "現在位置を終了に",
 	"segment_test_play": "テスト再生",
 	"segment_load_youtube": "YouTubeチャプター読込",
+	"segment_copy_from_source": "{source}からセグメント読込",
+	"segment_copy_from_selected": "セグメント読込",
 	"segment_segments": "セグメント",
 	"segment_set_segments": "セグメント設定",
 	"chapter_chapters": "チャプター",

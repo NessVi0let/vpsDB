@@ -10,7 +10,7 @@
 	} from '$lib/TimeRangeInput.svelte';
 	import { PlatformNames, WorkOriginNames } from '$lib/enums';
 	import { m } from '$lib/paraglide/messages';
-	import { Platform, WorkOrigin, type components } from '$lib/schema';
+	import { Platform, WorkOrigin, WorkStatus, type components } from '$lib/schema';
 	import WorkField from '$lib/WorkField.svelte';
 
 	type Chapter = components['schemas']['WorkChapterSchema'];
@@ -40,9 +40,46 @@
 	let uidSeq = 0;
 	let selectedSourceIdx = $state(0);
 	let selectedSource = $derived(sources[selectedSourceIdx] ?? null);
-	let canPreviewSource = $derived(
-		selectedSource ? getPlatformSegmentSupport(selectedSource.platform) !== 'none' : false
+	let canEmbedSource = $derived(
+		!!selectedSource && selectedSource.work_status !== WorkStatus.Down && !!selectedSource.source_id
 	);
+	let canSeekSource = $derived(
+		canEmbedSource &&
+			selectedSource !== null &&
+			getPlatformSegmentSupport(selectedSource.platform) !== 'none'
+	);
+
+	// Allow copying segments from other sources whose duration matches (within 1s for platform rounding)
+	const DURATION_MATCH_TOLERANCE_SEC = 1;
+	let copyableSources = $derived.by(() => {
+		if (!selectedSource || selectedSource.work_duration == null) return [];
+		const targetDuration = selectedSource.work_duration;
+		return sources.filter(
+			(s) =>
+				s.id !== selectedSource.id &&
+				(s.segments?.length ?? 0) > 0 &&
+				s.work_duration != null &&
+				Math.abs(s.work_duration - targetDuration) <= DURATION_MATCH_TOLERANCE_SEC
+		);
+	});
+	let copySourceId = $state('');
+
+	$effect(() => {
+		if (!copyableSources.some((s) => s.id === copySourceId)) {
+			copySourceId = copyableSources[0]?.id ?? '';
+		}
+	});
+
+	function formatSourceLabel(s: Source, allList: Source[] = sources): string {
+		const base = `${PlatformNames[s.platform]}${
+			s.work_origin === WorkOrigin.Author ? '' : ' ' + WorkOriginNames[s.work_origin]()
+		}`;
+		const dupCount = allList.filter(
+			(other) => other.platform === s.platform && other.work_origin === s.work_origin
+		).length;
+		return dupCount > 1 ? `${base} (#${s.id})` : base;
+	}
+
 	let showPreview = $state(false);
 	let embedRef: ExternalEmbed | undefined = $state();
 	let skipSegmentsForSource = $state(false);
@@ -109,7 +146,7 @@
 				anotherHasSegments;
 			formError = null;
 			dirty = false;
-			if (!canPreviewSource) showPreview = false;
+			if (!canEmbedSource) showPreview = false;
 		}
 	});
 
@@ -176,7 +213,7 @@
 	};
 
 	const previewRow = (row: UnifiedChapterRow) => {
-		if (!canPreviewSource) return;
+		if (!canSeekSource) return;
 		const range = rangePartsToMs(row.range);
 		if (!range) return;
 		if (!showPreview) {
@@ -185,6 +222,41 @@
 		} else {
 			embedRef?.seekToMs(range.start_ms, true);
 		}
+	};
+
+	const copySegmentsFromSource = (fromSource: Source, el?: HTMLElement) => {
+		const fromSegs = fromSource.segments ?? [];
+		if (fromSegs.length === 0) return;
+
+		formError = null;
+		skipSegmentsForSource = false;
+
+		if (rows.length > 0) {
+			const segByChapterId = Object.fromEntries(
+				fromSegs.filter((s) => s.chapter_id).map((s) => [s.chapter_id!, s])
+			);
+			for (let idx = 0; idx < rows.length; idx++) {
+				const row = rows[idx];
+				const matched = (row.id ? segByChapterId[row.id] : undefined) ?? fromSegs[idx];
+				if (matched) {
+					row.range = msToRangeParts(matched.start_ms, matched.end_ms);
+				}
+			}
+		} else {
+			rows = fromSegs.slice(0, 20).map((seg) => ({
+				uid: `uch-${++uidSeq}`,
+				selected: false,
+				tr: null,
+				id: null,
+				name: seg.label ?? '',
+				linked_work_id: null,
+				linked_work_title: null,
+				linkPick: null,
+				range: msToRangeParts(seg.start_ms, seg.end_ms)
+			}));
+		}
+
+		markDirty(el);
 	};
 
 	const loadYouTubeChapters = async (el?: HTMLElement) => {
@@ -362,14 +434,35 @@
 				{m.segment_load_youtube()}
 			</button>
 		{/if}
-		{#if selectedSource}
+		{#if copyableSources.length === 1}
 			<button
 				type="button"
-				disabled={!canPreviewSource}
-				onclick={() => (showPreview = !showPreview)}
+				onclick={(e) => copySegmentsFromSource(copyableSources[0], e.currentTarget)}
 			>
+				{m.segment_copy_from_source({ source: formatSourceLabel(copyableSources[0]) })}
+			</button>
+		{:else if copyableSources.length > 1}
+			<span class="inline-flex items-center gap-1">
+				<select bind:value={copySourceId}>
+					{#each copyableSources as cs (cs.id)}
+						<option value={cs.id}>{formatSourceLabel(cs, copyableSources)}</option>
+					{/each}
+				</select>
+				<button
+					type="button"
+					onclick={(e) => {
+						const src = copyableSources.find((s) => s.id === copySourceId) ?? copyableSources[0];
+						if (src) copySegmentsFromSource(src, e.currentTarget);
+					}}
+				>
+					{m.segment_copy_from_selected()}
+				</button>
+			</span>
+		{/if}
+		{#if selectedSource}
+			<button type="button" disabled={!canEmbedSource} onclick={() => (showPreview = !showPreview)}>
 				{m.segment_test_play()}
-				{showPreview && canPreviewSource ? '▲' : '▼'}
+				{showPreview && canEmbedSource ? '▲' : '▼'}
 			</button>
 		{/if}
 		{#if sources.length > 1 && selectedSource}
@@ -384,17 +477,19 @@
 		{/if}
 	</div>
 
-	{#if showPreview && selectedSource && canPreviewSource}
+	{#if showPreview && selectedSource && canEmbedSource}
 		<div class="mb-3">
-			<ExternalEmbed
-				bind:this={embedRef}
-				src={selectedSource}
-				width={480}
-				height={270}
-				autoplay={false}
-				enableApi={true}
-				segmentsOnly={false}
-			/>
+			{#key selectedSource.id}
+				<ExternalEmbed
+					bind:this={embedRef}
+					src={selectedSource}
+					width={480}
+					height={270}
+					autoplay={false}
+					enableApi={canSeekSource}
+					segmentsOnly={false}
+				/>
+			{/key}
 		</div>
 	{/if}
 
@@ -493,7 +588,7 @@
 								<button
 									type="button"
 									class="ml-1"
-									disabled={!canPreviewSource || skipSegmentsForSource}
+									disabled={!canSeekSource || skipSegmentsForSource}
 									title={m.segment_test_play()}
 									onclick={() => previewRow(row)}
 								>

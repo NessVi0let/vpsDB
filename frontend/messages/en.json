@@ -496,6 +496,8 @@
 	"segment_set_end_now": "Set end to current",
 	"segment_test_play": "Preview",
 	"segment_load_youtube": "Load YouTube chapters",
+	"segment_copy_from_source": "Copy segments from {source}",
+	"segment_copy_from_selected": "Copy segments",
 	"segment_segments": "Segments",
 	"segment_set_segments": "Set segments",
 	"chapter_chapters": "Chapters",
