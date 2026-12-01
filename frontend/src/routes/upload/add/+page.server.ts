@@ -1,11 +1,12 @@
 import client, { rawClient } from '$lib/api.server';
 import { hasUserLevel } from '$lib/enums/userLevel';
 import { apiFail } from '$lib/errors';
+import { parseTimeMs } from '$lib/ExternalEmbed/segmentController';
 import { m } from '$lib/paraglide/messages';
 import { userLevelGuard } from '$lib/route_guard';
 import { Levels, WorkStatus, type components } from '$lib/schema';
-import { getDisplayText } from '$lib/ui';
-import { error, redirect, type Actions } from '@sveltejs/kit';
+import { getDisplayText, linkifyDescriptionForSave } from '$lib/ui';
+import { error, fail, redirect, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, url, locals }) => {
@@ -66,29 +67,74 @@ export const actions = {
 
 		// Build metadata object only if user is editor AND manual fields provided
 		let metadata: components['schemas']['WorkSourceMetadataSchema'] | undefined = undefined;
+		const manualTitle = (data.get('manual_title') as string) || '';
+		const manualDescriptionRaw = (data.get('manual_description') as string) || '';
+		const manualUploaderId = (data.get('manual_uploader_id') as string) || '';
+		const manualThumbnailUrl = (data.get('manual_thumbnail_url') as string) || '';
+		const manualWidth = (data.get('manual_width') as string) || '';
+		const manualHeight = (data.get('manual_height') as string) || '';
+		const manualDurationRaw = ((data.get('manual_duration') as string) || '').trim();
+		const manualDate = (data.get('manual_date') as string) || '';
+
+		const formState: {
+			url: string;
+			origin: boolean;
+			manual_title?: string;
+			manual_description?: string;
+			manual_uploader_id?: string;
+			manual_thumbnail_url?: string;
+			manual_width?: string;
+			manual_height?: string;
+			manual_duration?: string;
+			manual_date?: string;
+		} = {
+			url: link,
+			origin: is_official,
+			manual_title: manualTitle,
+			manual_description: manualDescriptionRaw,
+			manual_uploader_id: manualUploaderId,
+			manual_thumbnail_url: manualThumbnailUrl,
+			manual_width: manualWidth,
+			manual_height: manualHeight,
+			manual_duration: manualDurationRaw,
+			manual_date: manualDate
+		};
+
 		if (hasUserLevel(locals.user?.level, Levels.Editor)) {
 			const hasManualData =
-				data.get('manual_title') ||
-				data.get('manual_description') ||
-				data.get('manual_uploader_id') ||
-				data.get('manual_thumbnail_url') ||
-				data.get('manual_width') ||
-				data.get('manual_height') ||
-				data.get('manual_duration') ||
-				data.get('manual_date');
+				manualTitle ||
+				manualDescriptionRaw ||
+				manualUploaderId ||
+				manualThumbnailUrl ||
+				manualWidth ||
+				manualHeight ||
+				manualDurationRaw ||
+				manualDate;
 
 			if (hasManualData) {
+				let workDuration: number | null = null;
+				if (manualDurationRaw) {
+					const parsedMs = parseTimeMs(manualDurationRaw);
+					if (parsedMs === null) {
+						return fail(400, {
+							...formState,
+							durationError: m.upload_duration_invalid()
+						});
+					}
+					workDuration = Math.round(parsedMs / 1000);
+				}
+
 				metadata = {
-					title: (data.get('manual_title') as string) || null,
-					description: (data.get('manual_description') as string) || null,
-					uploader_id: (data.get('manual_uploader_id') as string) || null,
-					thumbnail_url: (data.get('manual_thumbnail_url') as string) || null,
-					work_width: data.get('manual_width') ? +(data.get('manual_width') as string) : null,
-					work_height: data.get('manual_height') ? +(data.get('manual_height') as string) : null,
-					work_duration: data.get('manual_duration')
-						? +(data.get('manual_duration') as string)
+					title: manualTitle || null,
+					description: manualDescriptionRaw
+						? linkifyDescriptionForSave(manualDescriptionRaw)
 						: null,
-					published_date: (data.get('manual_date') as string) || null
+					uploader_id: manualUploaderId || null,
+					thumbnail_url: manualThumbnailUrl || null,
+					work_width: manualWidth ? +manualWidth : null,
+					work_height: manualHeight ? +manualHeight : null,
+					work_duration: workDuration,
+					published_date: manualDate || null
 				};
 			}
 		}
@@ -99,7 +145,7 @@ export const actions = {
 				params: { query: { source_id: source! } },
 				body: metadata
 			});
-			if (putError) return apiFail(putError, { url: link, origin: is_official });
+			if (putError) return apiFail(putError, formState);
 
 			redirect(303, `/work/${work_id}`);
 		}
@@ -115,7 +161,7 @@ export const actions = {
 			},
 			body: metadata
 		});
-		if (postError) return apiFail(postError, { url: link, origin: is_official });
+		if (postError) return apiFail(postError, formState);
 
 		// Source already has a work -> redirect to work page
 		if (result.work_id) redirect(303, `/work/${result.work_id}`);

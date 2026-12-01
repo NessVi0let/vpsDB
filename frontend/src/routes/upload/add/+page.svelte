@@ -4,10 +4,14 @@
 	import { dirtyEnhance } from '$lib/dirty';
 	import { enumValues, PlatformNames } from '$lib/enums';
 	import { hasUserLevel } from '$lib/enums/userLevel.js';
+	import { formatTimeMs } from '$lib/ExternalEmbed/segmentController';
 	import { Levels, Platform } from '$lib/schema.js';
 
 	let { data, form } = $props();
-	let isUnavailable = $derived(!!data.unavailable_source);
+	let isUnavailable = $derived(!!data.unavailable_source || !!form?.durationError);
+
+	const formatDuration = (sec: number | null | undefined) =>
+		sec != null ? formatTimeMs(sec * 1000) : '';
 </script>
 
 <Section title={data.head.title}>
@@ -43,11 +47,23 @@
 						</th>
 						<td class="flex w-full gap-4">
 							<label>
-								<input type="radio" name="origin" value="true" required />
+								<input
+									type="radio"
+									name="origin"
+									value="true"
+									required
+									checked={form?.origin === true}
+								/>
 								{m.broad_large_squid_zoom()}
 							</label>
 							<label>
-								<input type="radio" name="origin" value="false" required />
+								<input
+									type="radio"
+									name="origin"
+									value="false"
+									required
+									checked={form?.origin === false}
+								/>
 								{m.great_lucky_goldfish_sail()}
 							</label>
 						</td>
@@ -86,9 +102,10 @@
 						<td>
 							<input
 								type="text"
+								id="manual_title"
 								name="manual_title"
 								class="w-full"
-								value={data.unavailable_source?.title}
+								value={form?.manual_title ?? data.unavailable_source?.title ?? ''}
 							/>
 						</td>
 					</tr>
@@ -96,10 +113,11 @@
 						<th><label for="manual_description">{m.clear_lucky_peacock_pick()}</label></th>
 						<td
 							><textarea
+								id="manual_description"
 								name="manual_description"
 								class="w-full"
 								rows="3"
-								value={data.unavailable_source?.description}
+								value={form?.manual_description ?? data.unavailable_source?.description ?? ''}
 							></textarea></td
 						>
 					</tr>
@@ -108,9 +126,10 @@
 						<td
 							><input
 								type="text"
+								id="manual_uploader_id"
 								name="manual_uploader_id"
 								class="w-full"
-								value={data.unavailable_source?.uploader_id}
+								value={form?.manual_uploader_id ?? data.unavailable_source?.uploader_id ?? ''}
 							/></td
 						>
 					</tr>
@@ -119,9 +138,10 @@
 						<td
 							><input
 								type="url"
+								id="manual_thumbnail_url"
 								name="manual_thumbnail_url"
 								class="w-full"
-								value={data.unavailable_source?.thumbnail}
+								value={form?.manual_thumbnail_url ?? data.unavailable_source?.thumbnail ?? ''}
 							/></td
 						>
 					</tr>
@@ -134,7 +154,7 @@
 								name="manual_width"
 								min="0"
 								placeholder={m.home_yummy_eel_scold()}
-								value={data.unavailable_source?.work_width}
+								value={form?.manual_width ?? data.unavailable_source?.work_width ?? ''}
 							/>
 							x
 							<input
@@ -143,28 +163,35 @@
 								name="manual_height"
 								min="0"
 								placeholder={m.legal_strong_ladybug_fade()}
-								value={data.unavailable_source?.work_height}
+								value={form?.manual_height ?? data.unavailable_source?.work_height ?? ''}
 							/>
 						</td>
 					</tr>
 					<tr>
 						<th><label for="manual_duration">{m.nice_tense_mule_grasp()}</label></th>
-						<td
-							><input
-								type="number"
+						<td>
+							<input
+								type="text"
+								id="manual_duration"
 								name="manual_duration"
-								min="0"
-								value={data.unavailable_source?.work_duration}
-							/></td
-						>
+								inputmode="numeric"
+								placeholder="0:00"
+								value={form?.manual_duration ??
+									formatDuration(data.unavailable_source?.work_duration)}
+							/>
+							{#if form?.durationError}
+								<p class="mt-1 text-xs text-red-600">{form.durationError}</p>
+							{/if}
+						</td>
 					</tr>
 					<tr>
 						<th><label for="manual_date">{m.super_agent_pigeon_aim()}</label></th>
 						<td
 							><input
 								type="date"
+								id="manual_date"
 								name="manual_date"
-								value={data.unavailable_source?.published_date}
+								value={form?.manual_date ?? data.unavailable_source?.published_date ?? ''}
 							/></td
 						>
 					</tr>

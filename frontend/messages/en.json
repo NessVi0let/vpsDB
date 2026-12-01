@@ -519,6 +519,7 @@
 	"relation_alternative_name": "Alternate Version",
 	"relation_alternative_predicate": "is an alternate version of",
 	"relation_alternative_original": "Original Version",
+	"upload_duration_invalid": "Enter duration as m:ss (e.g. 2:35) or h:mm:ss.",
 	"chapter_youtube_detected": "Detected {count} YouTube chapters (edit or remove unneeded ones below)",
 	"chapter_save": "Save chapters",
 	"chapter_help": "Register parts inside a compilation/collab (empty works without standalone pages, or links to standalone works). Once saved, they appear in the work's Relations section and tag editor.",

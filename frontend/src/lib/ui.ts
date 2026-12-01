@@ -112,7 +112,8 @@ const splitTrailingPunctuation = (url: string): [string, string] => {
 	return [url.slice(0, end), url.slice(end)];
 };
 
-function rehypeAutolink() {
+function rehypeAutolink(options: { openInNewTab?: boolean } = {}) {
+	const { openInNewTab = true } = options;
 	return (tree: Root) => {
 		visit(tree, (node, index, parent) => {
 			if (node.type === 'element' && node.tagName === 'a') return SKIP;
@@ -120,43 +121,55 @@ function rehypeAutolink() {
 
 			const text = node.value;
 
-			const URL_RE =
-				/(?<![\w@/.])(https?:\/\/|www\.)[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#][^\s]*)?/gi;
-			if (!URL_RE.test(text)) return;
-			URL_RE.lastIndex = 0;
+			const LINK_TOKEN_RE =
+				/(?<![\w@/.])(?:(https?:\/\/|www\.)[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#][^\s<>'"\u3000-\u303F\uFF01-\uFF60]*)?|mylist\/(\d+)(?![A-Za-z0-9_])|((?:sm|nm|so)\d+)(?![A-Za-z0-9_]))/gi;
+			if (!LINK_TOKEN_RE.test(text)) return;
+			LINK_TOKEN_RE.lastIndex = 0;
 
 			const children: (Text | Element)[] = [];
 			let lastIndex = 0;
 			let match;
 
-			while ((match = URL_RE.exec(text))) {
+			while ((match = LINK_TOKEN_RE.exec(text))) {
 				if (match.index > lastIndex)
 					children.push({
 						type: 'text',
 						value: text.slice(lastIndex, match.index)
 					});
 
-				const [url, trailing] = splitTrailingPunctuation(match[0]);
+				const [raw, urlPrefix, mylistId, nicoVideoId] = match;
+				let displayText = raw;
+				let href: string;
+				let trailing = '';
+
+				if (urlPrefix) {
+					[displayText, trailing] = splitTrailingPunctuation(raw);
+					href = /^https?:\/\//i.test(displayText) ? displayText : 'https://' + displayText;
+				} else if (mylistId) {
+					href = `https://www.nicovideo.jp/mylist/${mylistId}`;
+				} else {
+					href = `https://www.nicovideo.jp/watch/${nicoVideoId.toLowerCase()}`;
+				}
 
 				children.push({
 					type: 'element',
 					tagName: 'a',
 					properties: {
-						href: /^https?:\/\//i.test(url) ? url : 'https://' + url,
-						target: '_blank',
+						href,
+						...(openInNewTab ? { target: '_blank' } : {}),
 						rel: ['noopener', 'noreferrer']
 					},
 					children: [
 						{
 							type: 'text',
-							value: url
+							value: displayText
 						}
 					]
 				});
 
 				if (trailing) children.push({ type: 'text', value: trailing });
 
-				lastIndex = match.index + match[0].length;
+				lastIndex = match.index + raw.length;
 			}
 
 			if (lastIndex < text.length)
@@ -173,8 +186,16 @@ function rehypeAutolink() {
 
 const autolinkDescriptionProcessor = unified()
 	.use(rehypeParse, { fragment: true })
-	.use(rehypeAutolink)
+	.use(rehypeAutolink, { openInNewTab: true })
+	.use(rehypeStringify);
+
+const saveDescriptionLinkProcessor = unified()
+	.use(rehypeParse, { fragment: true })
+	.use(rehypeAutolink, { openInNewTab: false })
 	.use(rehypeStringify);
 
 export const autolinkDescription = (description: string) =>
 	autolinkDescriptionProcessor.processSync(description).toString();
+
+export const linkifyDescriptionForSave = (description: string) =>
+	saveDescriptionLinkProcessor.processSync(description).toString();
