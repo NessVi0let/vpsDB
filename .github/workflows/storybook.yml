@@ -45,7 +45,7 @@ jobs:
       contents: read
       statuses: write
     if: >-
-      vars.DEPLOY_STORYBOOK != 'false' &&
+      vars.DEPLOY_STORYBOOK == 'true' &&
       (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/checkout@v4
@@ -68,8 +68,8 @@ jobs:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          bunx wrangler@4 pages project create otodb-storybook --production-branch=master || true
-          bunx wrangler@4 pages deploy storybook-static --project-name=otodb-storybook --commit-dirty=true --branch="$BRANCH"
+          bunx wrangler@4 pages project create vpsdb-storybook --production-branch=master || true
+          bunx wrangler@4 pages deploy storybook-static --project-name=vpsdb-storybook --commit-dirty=true --branch="$BRANCH"
           jq -r 'select(.type == "pages-deploy-detailed") | "url=\(.url)"' "$WRANGLER_OUTPUT_FILE_PATH" >> "$GITHUB_OUTPUT"
       - name: Link preview from commit status
         env:

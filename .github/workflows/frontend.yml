@@ -64,6 +64,7 @@ jobs:
         with:
           driver: ${{ github.server_url == 'https://github.com' && 'docker-container' || 'docker' }}
       - uses: docker/login-action@v4
+        if: vars.PUBLISH_DOCKER == 'true' && github.ref == 'refs/heads/master'
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ vars.REGISTRY_USERNAME || github.repository_owner }}
@@ -71,17 +72,17 @@ jobs:
       - uses: docker/metadata-action@v6
         id: frontend-metadata
         with:
-          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/otodb-frontend
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/vpsdb-frontend
           tags: |
             type=sha,format=long,prefix=
             type=ref,event=branch
             type=ref,event=tag
           flavor: |
             latest=true
-      - name: ${{ github.ref == 'refs/heads/master' && 'Build and publish image' || 'Only build image' }}
+      - name: ${{ vars.PUBLISH_DOCKER == 'true' && github.ref == 'refs/heads/master' && 'Build and publish image' || 'Only build image' }}
         uses: docker/build-push-action@v7
         with:
-          push: ${{ github.ref == 'refs/heads/master' }}
+          push: ${{ vars.PUBLISH_DOCKER == 'true' && github.ref == 'refs/heads/master' }}
           context: frontend
           file: frontend/Dockerfile
           build-contexts: |

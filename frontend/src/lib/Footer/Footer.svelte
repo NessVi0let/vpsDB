@@ -22,9 +22,23 @@
 			})}
 		</span>
 		<div class="social-links">
-			<span>vpsDB は <a href="https://github.com/otoDB/otoDB" target="_blank" rel="noopener noreferrer">otoDB</a> のフォークです</span>
-			<span> / <a href="https://github.com/NessVi0let/vpsDB" target="_blank" rel="noopener noreferrer">ソースコード (GitHub)</a></span>
-			<span> / <a href="https://github.com/NessVi0let/vpsDB/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span>
+			<span
+				>vpsDB は <a href="https://github.com/otoDB/otoDB" target="_blank" rel="noopener noreferrer"
+					>otoDB</a
+				> のフォークです</span
+			>
+			<span>
+				/ <a href="https://github.com/NessVi0let/vpsDB" target="_blank" rel="noopener noreferrer"
+					>ソースコード (GitHub)</a
+				></span
+			>
+			<span>
+				/ <a
+					href="https://github.com/NessVi0let/vpsDB/blob/master/LICENSE"
+					target="_blank"
+					rel="noopener noreferrer">AGPL-3.0</a
+				></span
+			>
 		</div>
 	</div>
 

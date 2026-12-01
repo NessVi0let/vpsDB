@@ -3,7 +3,7 @@ import json
 import random
 import string
 import time
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
@@ -408,19 +408,19 @@ class TestWorkSearch:
 			editor,
 			'First',
 			[(WorkOrigin.AUTHOR, date(2020, 1, 1))],
-			created_at=datetime(2024, 1, 1, tzinfo=timezone.utc),
+			created_at=datetime(2024, 1, 1, tzinfo=UTC),
 		)
 		w2 = self._create_work(
 			editor,
 			'Second',
 			[(WorkOrigin.AUTHOR, date(2019, 1, 1))],
-			created_at=datetime(2024, 2, 1, tzinfo=timezone.utc),
+			created_at=datetime(2024, 2, 1, tzinfo=UTC),
 		)
 		w3 = self._create_work(
 			editor,
 			'Third',
 			[(WorkOrigin.AUTHOR, date(2021, 1, 1))],
-			created_at=datetime(2024, 3, 1, tzinfo=timezone.utc),
+			created_at=datetime(2024, 3, 1, tzinfo=UTC),
 		)
 
 		assert self._search_ids(work_client, order='submitted_asc') == [

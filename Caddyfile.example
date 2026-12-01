@@ -1,10 +1,31 @@
+{
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
 example.com {
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	handle /media/* {
+		root * /app
+		file_server
+	}
+
 	handle_path /static/* {
 		root * /srv/static
 		file_server
 	}
 
-	handle /admin* {
+	redir /admin /admin/ 308
+	handle /admin/* {
+		header X-Frame-Options "DENY"
 		reverse_proxy backend:8000
 	}
 

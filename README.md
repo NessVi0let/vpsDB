@@ -2,13 +2,28 @@
 
 [otoDB](https://github.com/otoDB/otoDB) をフォークし、ボイパ対決コミュニティ向けに改変したデータベースプロジェクトです。
 
-
 - **ソースコード (vpsDB):** https://github.com/NessVi0let/vpsDB
 - **元のプロジェクト (otoDB):** https://github.com/otoDB/otoDB
-- **ライセンス:** GNU Affero General Public License v3.0 (AGPL-3.0) — 詳細は `LICENSE` ファイルを参照してください。
+- **ライセンス:** GNU Affero General Public License v3.0 (AGPL-3.0) — 詳細は [LICENSE](./LICENSE) を参照してください。
 
-## Setup
+## Docker Compose でのセットアップ
 
-If you use VSCode, you can use the [workspace](./otodb.code-workspace).
+1. サンプル設定ファイルをコピーして環境に合わせて編集します。
 
-Refer to respective README's for each component.
+   ```bash
+   cp .env.example .env
+   cp Caddyfile.example Caddyfile
+   cp postgresql.conf.example postgresql.conf
+   touch cookies.txt
+   ```
+
+2. `.env` の `OTODB_DB_PASSWORD`、`OTODB_SECRET_KEY`、`INTERNAL_API_SECRET`、ドメイン設定（`OTODB_ALLOWED_HOSTS` / `OTODB_CSRF_TRUSTED_ORIGINS` / `OTODB_FRONTEND_DOMAIN`）を設定します。
+   ローカル検証（`http://localhost`）の場合は `Caddyfile` のサイトアドレスを `:80` に変更してください。
+
+3. コンテナをビルドして起動します。
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+各コンポーネントの詳細については [backend/README.md](./backend/README.md) と [frontend/README.md](./frontend/README.md) を参照してください。VS Code を使用する場合は [otodb.code-workspace](./otodb.code-workspace) も利用できます。

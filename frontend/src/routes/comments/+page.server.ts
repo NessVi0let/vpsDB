@@ -28,44 +28,38 @@ export const actions = {
 
 		type Model = components['schemas']['CommentInSchema']['model'];
 		const model: Model = data.get('model') as Model;
-		const pk = Number(data.get('pk'));
+		const pk = String(data.get('pk') ?? '').trim();
 		const comment_text = data.get('comment') as string;
-		const reply_to = Number(data.get('reply_to') || 0);
+		const reply_to = String(data.get('reply_to') || '0');
 		if (renderMarkdown(comment_text).trim() === '') return fail(400);
 
-		const payload = {
-			model,
-			pk,
-			comment_text,
-			parent_id: reply_to,
-			mentioned_users: parseMentions(comment_text)
-		};
-		console.log('=== COMMENT PAYLOAD ===', JSON.stringify(payload));
-
-		const { error, response } = await rawClient.POST('/api/comment/comment', {
+		const { error } = await rawClient.POST('/api/comment/comment', {
 			fetch,
 			params: {
 				header: {
 					'otodb-internal-secret': env.INTERNAL_API_SECRET
 				}
 			},
-			body: payload as any
+			body: {
+				model,
+				pk,
+				comment_text,
+				parent_id: reply_to,
+				mentioned_users: parseMentions(comment_text)
+			}
 		});
-		if (error) {
-			console.log('=== COMMENT ERROR ===', response.status, JSON.stringify(error));
-			return apiFail(error);
-		}
+		if (error) return apiFail(error);
 	},
 	edit: async ({ request, fetch }) => {
 		const data = await request.formData();
-		const comment_id = Number(data.get('comment_id')),
+		const comment_id = String(data.get('comment_id') ?? '').trim(),
 			comment_text = data.get('comment') as string;
 		if (renderMarkdown(comment_text).trim() === '') return fail(400);
 
 		const { error } = await rawClient.PUT('/api/comment/comment', {
 			fetch,
 			params: { header: { 'otodb-internal-secret': env.INTERNAL_API_SECRET } },
-			body: { comment_id, comment_text } as any
+			body: { comment_id, comment_text }
 		});
 		if (error) return apiFail(error);
 	}
