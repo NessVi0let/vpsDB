@@ -638,6 +638,7 @@ work_metatag_grammars = {
 			'sample': WorkRelationTypes.SAMPLE,
 			'respect': WorkRelationTypes.RESPECT,
 			'collab': WorkRelationTypes.COLLAB_PART,
+			'alternative': WorkRelationTypes.ALTERNATIVE,
 		}.items()
 	},
 	**{
@@ -659,6 +660,8 @@ work_metatag_grammars = {
 			'respected_by': ('B_id', WorkRelationTypes.RESPECT),
 			'collabs': ('A_id', WorkRelationTypes.COLLAB_PART),
 			'collab_parts': ('B_id', WorkRelationTypes.COLLAB_PART),
+			'originals': ('A_id', WorkRelationTypes.ALTERNATIVE),
+			'alternatives': ('B_id', WorkRelationTypes.ALTERNATIVE),
 		}.items()
 	},
 	'order': MetatagSpec(OrderEnum(WorkOrder), _resolve_work_order),

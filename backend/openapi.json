@@ -7476,7 +7476,8 @@
           0,
           1,
           2,
-          3
+          3,
+          4
         ],
         "title": "WorkRelationTypes",
         "type": "integer",
@@ -7484,7 +7485,8 @@
           "Sequel",
           "Respect",
           "Collab Part",
-          "Sample"
+          "Sample",
+          "Alternative"
         ]
       },
       "WorkSchema": {

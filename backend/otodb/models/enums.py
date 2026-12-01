@@ -84,6 +84,7 @@ class WorkRelationTypes(OtodbIntegerEnum):
 	RESPECT = 1, 'Respect'
 	COLLAB_PART = 2, 'Collab Part'
 	SAMPLE = 3, 'Sample'
+	ALTERNATIVE = 4, 'Alternative'
 
 
 class SongRelationTypes(OtodbIntegerEnum):
