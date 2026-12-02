@@ -29,9 +29,9 @@ function rehypeAutolink(options: { openInNewTab?: boolean } = {}) {
 			// Restrict URL host/path/query/fragment to printable ASCII URL characters so adjacent
 			// Japanese/non-ASCII text is never swallowed into a link, and split directly glued
 			// http(s):// URLs while keeping embedded archive/redirect URLs (e.g. /https://, =https://).
-			// Niconico video IDs (sm/nm/so) and mylist IDs are capped at 8 digits.
+			// Niconico video IDs (sm/nm/so) and mylist IDs are capped at 9 digits.
 			const LINK_TOKEN_RE =
-				/(?:(https?:\/\/)|(?<![\w@/.])(www\.))(?:(?!https?:\/\/)[a-z0-9-])+(?:\.(?:(?!https?:\/\/)[a-z0-9-])+)+(?::\d+)?(?:[/?#](?:(?!(?<![/=])https?:\/\/)[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%])*)?|(?<![\w@/.])mylist\/(\d{8}(?=(?:https?:\/\/)|[^A-Za-z_]|$)|\d{1,7}(?=(?:https?:\/\/)|[^A-Za-z0-9_]|$))|(?<![\w@/.])((?:sm|nm|so)(?:\d{8}(?=(?:https?:\/\/)|[^A-Za-z_]|$)|\d{1,7}(?=(?:https?:\/\/)|[^A-Za-z0-9_]|$)))/gi;
+				/(?:(https?:\/\/)|(?<![\w@/.])(www\.))(?:(?!https?:\/\/)[a-z0-9-])+(?:\.(?:(?!https?:\/\/)[a-z0-9-])+)+(?::\d+)?(?:[/?#](?:(?!(?<![/=])https?:\/\/)[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%])*)?|(?<![\w@/.])mylist\/(\d{9}(?=(?:https?:\/\/)|[^A-Za-z_]|$)|\d{1,8}(?=(?:https?:\/\/)|[^A-Za-z0-9_]|$))|(?<![\w@/.])((?:sm|nm|so)(?:\d{9}(?=(?:https?:\/\/)|[^A-Za-z_]|$)|\d{1,8}(?=(?:https?:\/\/)|[^A-Za-z0-9_]|$)))/gi;
 			if (!LINK_TOKEN_RE.test(text)) return;
 			LINK_TOKEN_RE.lastIndex = 0;
 

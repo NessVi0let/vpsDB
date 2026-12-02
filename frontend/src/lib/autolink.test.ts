@@ -8,24 +8,24 @@ describe('autolink', () => {
 		);
 	});
 
-	it('caps Niconico video IDs at 8 digits when followed directly by more digits', () => {
-		expect(linkifyDescriptionForSave('sm111111115000再生ありがとうございます！')).toBe(
-			'<a href="https://www.nicovideo.jp/watch/sm11111111" rel="noopener noreferrer">sm11111111</a>5000再生ありがとうございます！'
+	it('caps Niconico video IDs at 9 digits when followed directly by more digits', () => {
+		expect(linkifyDescriptionForSave('sm1111111115000再生ありがとうございます！')).toBe(
+			'<a href="https://www.nicovideo.jp/watch/sm111111111" rel="noopener noreferrer">sm111111111</a>5000再生ありがとうございます！'
 		);
-		expect(linkifyDescriptionForSave('nm1234567890再生 / so87654321999')).toBe(
-			'<a href="https://www.nicovideo.jp/watch/nm12345678" rel="noopener noreferrer">nm12345678</a>90再生 / <a href="https://www.nicovideo.jp/watch/so87654321" rel="noopener noreferrer">so87654321</a>999'
+		expect(linkifyDescriptionForSave('nm1234567890再生 / so987654321999')).toBe(
+			'<a href="https://www.nicovideo.jp/watch/nm123456789" rel="noopener noreferrer">nm123456789</a>0再生 / <a href="https://www.nicovideo.jp/watch/so987654321" rel="noopener noreferrer">so987654321</a>999'
 		);
-		expect(linkifyDescriptionForSave('mylist/123456785000再生')).toBe(
-			'<a href="https://www.nicovideo.jp/mylist/12345678" rel="noopener noreferrer">mylist/12345678</a>5000再生'
+		expect(linkifyDescriptionForSave('mylist/1234567895000再生')).toBe(
+			'<a href="https://www.nicovideo.jp/mylist/123456789" rel="noopener noreferrer">mylist/123456789</a>5000再生'
 		);
 	});
 
-	it('still links 1-7 digit IDs and ignores alphanumeric identifiers', () => {
-		expect(linkifyDescriptionForSave('前作sm1234567です')).toBe(
-			'前作<a href="https://www.nicovideo.jp/watch/sm1234567" rel="noopener noreferrer">sm1234567</a>です'
+	it('still links 1-8 digit IDs and ignores alphanumeric identifiers', () => {
+		expect(linkifyDescriptionForSave('前作sm1234567です / sm12345678再生')).toBe(
+			'前作<a href="https://www.nicovideo.jp/watch/sm1234567" rel="noopener noreferrer">sm1234567</a>です / <a href="https://www.nicovideo.jp/watch/sm12345678" rel="noopener noreferrer">sm12345678</a>再生'
 		);
-		expect(linkifyDescriptionForSave('sm123abc sm12345678abc mylist/123abc foo_sm12345678')).toBe(
-			'sm123abc sm12345678abc mylist/123abc foo_sm12345678'
+		expect(linkifyDescriptionForSave('sm123abc sm123456789abc mylist/123abc foo_sm12345678')).toBe(
+			'sm123abc sm123456789abc mylist/123abc foo_sm12345678'
 		);
 	});
 
@@ -82,8 +82,8 @@ describe('autolink', () => {
 		const alreadyLinked =
 			'<a href="https://www.nicovideo.jp/watch/sm11111111" rel="noopener noreferrer">sm11111111</a>5000再生';
 		expect(linkifyDescriptionForSave(alreadyLinked)).toBe(alreadyLinked);
-		expect(autolinkDescription('https://youtu.be/dQw4w9WgXcQ元動画sm111111115000再生')).toBe(
-			'<a href="https://youtu.be/dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer">https://youtu.be/dQw4w9WgXcQ</a>元動画<a href="https://www.nicovideo.jp/watch/sm11111111" target="_blank" rel="noopener noreferrer">sm11111111</a>5000再生'
+		expect(autolinkDescription('https://youtu.be/dQw4w9WgXcQ元動画sm1111111115000再生')).toBe(
+			'<a href="https://youtu.be/dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer">https://youtu.be/dQw4w9WgXcQ</a>元動画<a href="https://www.nicovideo.jp/watch/sm111111111" target="_blank" rel="noopener noreferrer">sm111111111</a>5000再生'
 		);
 	});
 });
