@@ -1,6 +1,11 @@
 # AGENTS.md — vpsDB
 
-vpsDB（Vocal Percussion Database / otoDB フォーク、AGPL-3.0）向けのエージェント行動指針。
+vpsDB（**Vocal Percussion Showdown Database** / 日本語表記：**ボ対データベース**、otoDB フォーク、AGPL-3.0）向けのエージェント行動指針。
+
+## プロジェクト名称・用語ルール
+
+- **英語正式名称**: **vpsDB** = **Vocal Percussion Showdown Database**（※「Vocal Percussion Database」と略さないこと）
+- **日本語表記**: **ボ対データベース**（「ボ対」は「ボイパ対決」の略称として一般的に用いられている語）
 
 ## 開発環境と前提
 
