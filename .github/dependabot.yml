@@ -6,3 +6,8 @@ updates:
       interval: "daily"
     allow:
       - dependency-name: "yt-dlp"
+  - package-ecosystem: "bun"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
