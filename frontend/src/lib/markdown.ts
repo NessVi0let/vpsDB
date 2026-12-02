@@ -22,7 +22,8 @@ import { mount } from 'svelte';
 const ENTITIES = [
 	{ shortPrefix: 'w', longLabel: 'work', urlPath: 'work' },
 	{ shortPrefix: 'l', longLabel: 'list', urlPath: 'list' },
-	{ shortPrefix: 'r', longLabel: 'revision', urlPath: 'revision' }
+	{ shortPrefix: 'r', longLabel: 'revision', urlPath: 'revision' },
+	{ shortPrefix: 'u', longLabel: 'upload', urlPath: 'upload' }
 ] as const;
 
 const short_prefix_re_gen = (short_prefix: string) =>
@@ -39,6 +40,8 @@ const POST_REF_RE = /(?<![/\w])t(\d+)\.(\d+)(?!\w)/g;
 const LinkableEntities: [PostEntities, RegExp][] = [
 	[PostEntities.mediawork, short_prefix_re_gen(ENTITIES[0].shortPrefix)],
 	[PostEntities.mediawork, long_label_re_gen(ENTITIES[0].longLabel)],
+	[PostEntities.worksource, short_prefix_re_gen(ENTITIES[3].shortPrefix)],
+	[PostEntities.worksource, long_label_re_gen(ENTITIES[3].longLabel)],
 	[PostEntities.account, MENTION_RE],
 	[PostEntities.tagwork, TAGWORK_NO_DISPLAY_RE]
 ];
@@ -93,12 +96,12 @@ const OtodbReplacements: [RegExp, (...args: string[]) => PhrasingContent | false
 	// Post references (t{thread}.{num}) are resolved first.
 	[POST_REF_RE, (_, thread, num) => postRef(thread, num)],
 	...ENTITIES.flatMap(({ shortPrefix, longLabel, urlPath }) => [
-		// Short form: w123, l42, r99
+		// Short form: w123, l42, r99, u15
 		[
 			short_prefix_re_gen(shortPrefix),
 			(_, num) => link(`/${urlPath}/${num}`, `${shortPrefix}${num}`)
 		] as [RegExp, (...args: string[]) => PhrasingContent | false],
-		// Long form: work #123, list #42, revision #99
+		// Long form: work #123, list #42, revision #99, upload #15
 		[
 			long_label_re_gen(longLabel),
 			(_, num) => link(`/${urlPath}/${num}`, `${longLabel} #${num}`)
@@ -167,6 +170,7 @@ export const get_entity = (
 const entityShorthands: Record<string, (id: string) => string> = {
 	mediawork: (id) => `${ENTITIES[0].shortPrefix}${id}`,
 	revision: (id) => `${ENTITIES[2].shortPrefix}${id}`,
+	worksource: (id) => `${ENTITIES[3].shortPrefix}${id}`,
 	tagwork: (id) => `[[${id}]]`,
 	account: (id) => `@${id}`
 };
