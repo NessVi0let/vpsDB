@@ -1,6 +1,7 @@
 """Tests for authentication API endpoints."""
 
 import pytest
+from django.conf import settings
 from django.core import mail
 from django.test import override_settings
 
@@ -39,7 +40,7 @@ def test_password_reset_email_sends_successfully(auth_client, member):
 	# Verify email has subject
 	assert isinstance(mail.outbox[0].subject, str)
 	assert len(mail.outbox[0].subject) > 0
-	assert '[otodb.net]' in mail.outbox[0].subject
+	assert '[vpsDB]' in mail.outbox[0].subject
 
 	# Verify email body is a string
 	assert isinstance(mail.outbox[0].body, str)
@@ -54,8 +55,9 @@ def test_password_reset_email_sends_successfully(auth_client, member):
 	assert member.reset_token in mail.outbox[0].body  # Token should be in email body
 
 	# Verify the reset URL is properly formatted in the email
+	domain = settings.OTODB_FRONTEND_DOMAIN or 'localhost'
 	assert (
-		f'https://otodb.net/reset_password?token={member.reset_token}'
+		f'https://{domain}/reset_password?token={member.reset_token}'
 		in mail.outbox[0].body
 	)
 

@@ -90,6 +90,8 @@
 				params: { query: { work_id: workId } }
 			});
 			otherChaptersMap[workId] = data?.chapters ?? [];
+		} catch {
+			otherChaptersMap[workId] = [];
 		} finally {
 			delete fetchingChapterIds[workId];
 		}
