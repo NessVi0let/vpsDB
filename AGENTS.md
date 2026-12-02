@@ -34,6 +34,9 @@ Antigravity はリポジトリルートから実行されるため、サブデ�
 - **個別サービスのリビルド**: `docker compose build frontend` / `docker compose build backend`
 - **API 変更時の連携**: `backend/` で API の入出力を変更したら `backend/openapi.json` を更新し、`frontend/` の型定義（`src/lib/schema.ts`）と整合させる。
 - **ブラウザでの UI 確認**: 見た目の確認や既存画面との比較が必要な場合は、Docker で起動したローカル画面（`http://localhost:5173` 等）を Antigravity の `browser` サブエージェントで確認する。
+- **Cloudflare Quick Tunnel の運用**:
+  - **稼働中の反映**: Quick Tunnel 稼働中にコンテナを更新する際は、先に `docker compose build <service>` でイメージを事前ビルドしてから `docker compose up -d --no-build <service>` で対象サービスのみ短時間で差し替える（`caddy` や `cloudflared` は不要に再起動しない）。
+  - **停止時の自動クリーンアップ**: Quick Tunnel（`cloudflared`）のプロセスを停止したときは、**毎回自動で** `.env` の `OTODB_ALLOWED_HOSTS`・`OTODB_CSRF_TRUSTED_ORIGINS` から `*.trycloudflare.com` の URL／ホストを削除し、`docker compose up -d --no-build --no-deps backend` で `backend` コンテナへ反映する。
 
 ## 作業の進め方
 
@@ -49,5 +52,5 @@ Antigravity はリポジトリルートから実行されるため、サブデ�
 
 ## 編集禁止・境界
 
-- `.env`、`cookies.txt`、`media/` などのローカル環境設定・ユーザーデータは勝手に編集・削除しない。
+- `.env`、`cookies.txt`、`media/` などのローカル環境設定・ユーザーデータは勝手に編集・削除しない（ただし、Cloudflare Quick Tunnel の起動・停止に伴う `.env` の `*.trycloudflare.com` 追加・削除は例外として自動で行う）。
 - 生成物（`frontend/src/lib/schema.ts`、`frontend/src/lib/paraglide/`、`frontend/static/mockServiceWorker.js` など）を手動で直接編集しない。
