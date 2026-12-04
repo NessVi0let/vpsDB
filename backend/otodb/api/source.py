@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 from itertools import pairwise
 from typing import Annotated
@@ -13,6 +14,10 @@ from ninja.security import django_auth
 from pydantic import StringConstraints
 
 from otodb.account.models import Account
+from otodb.bilibili_date import (
+	EstimateStatus,
+	estimate_bilibili_published_date,
+)
 from otodb.common import process_video_info, slugify_tag, video_info
 from otodb.models import (
 	MediaWork,
@@ -69,6 +74,62 @@ class WorkSourceMetadataSchema(Schema):
 	work_height: int | None = None
 	work_duration: int | None = None
 	published_date: date | None = None
+
+
+class BilibiliNeighborSchema(Schema):
+	aid: int
+	bvid: str | None = None
+	published_date: date
+
+
+class BilibiliDateEstimateSchema(Schema):
+	status: EstimateStatus
+	target_aid: int | None = None
+	estimated_date: date | None = None
+	exact: bool = False
+	source_available: bool = False
+	lower: BilibiliNeighborSchema | None = None
+	upper: BilibiliNeighborSchema | None = None
+
+
+@source_router.get(
+	'estimate-bilibili-date',
+	auth=django_auth,
+	response=BilibiliDateEstimateSchema,
+)
+@user_is_editor
+async def estimate_bilibili_date(
+	request: AuthedHttpRequest,
+	url: Annotated[str, StringConstraints(strip_whitespace=True)],
+):
+	"""Estimate the published date (YYYY-MM-DD) of a deleted Bilibili video
+	from nearby surviving av IDs."""
+	result = await asyncio.to_thread(estimate_bilibili_published_date, url)
+	return {
+		'status': result.status,
+		'target_aid': result.target_aid,
+		'estimated_date': result.estimated_date,
+		'exact': result.exact,
+		'source_available': result.source_available,
+		'lower': (
+			{
+				'aid': result.lower.aid,
+				'bvid': result.lower.bvid,
+				'published_date': result.lower.published_date,
+			}
+			if result.lower is not None
+			else None
+		),
+		'upper': (
+			{
+				'aid': result.upper.aid,
+				'bvid': result.upper.bvid,
+				'published_date': result.upper.published_date,
+			}
+			if result.upper is not None
+			else None
+		),
+	}
 
 
 @source_router.post('unbind', auth=django_auth, response={200: None, 400: Error})

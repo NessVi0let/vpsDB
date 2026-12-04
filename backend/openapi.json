@@ -1399,6 +1399,41 @@
         }
       }
     },
+    "/api/upload/estimate-bilibili-date": {
+      "get": {
+        "operationId": "otodb_api_source_estimate_bilibili_date",
+        "summary": "Estimate Bilibili Date",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "schema": {
+              "title": "Url",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BilibiliDateEstimateSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Estimate the published date (YYYY-MM-DD) of a deleted Bilibili video\nfrom nearby surviving av IDs.",
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/upload/unbind": {
       "post": {
         "operationId": "otodb_api_source_unbind_source",
@@ -8423,6 +8458,109 @@
           "Flagged",
           "Appealed"
         ]
+      },
+      "BilibiliDateEstimateSchema": {
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "invalid_url",
+              "non_sequential",
+              "not_found",
+              "upstream_error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_aid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Aid"
+          },
+          "estimated_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Date"
+          },
+          "exact": {
+            "default": false,
+            "title": "Exact",
+            "type": "boolean"
+          },
+          "source_available": {
+            "default": false,
+            "title": "Source Available",
+            "type": "boolean"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BilibiliNeighborSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BilibiliNeighborSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "BilibiliDateEstimateSchema",
+        "type": "object"
+      },
+      "BilibiliNeighborSchema": {
+        "properties": {
+          "aid": {
+            "title": "Aid",
+            "type": "integer"
+          },
+          "bvid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bvid"
+          },
+          "published_date": {
+            "format": "date",
+            "title": "Published Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "aid",
+          "published_date"
+        ],
+        "title": "BilibiliNeighborSchema",
+        "type": "object"
       },
       "WorkSourceMetadataSchema": {
         "description": "Manual WorkSource metadata input",

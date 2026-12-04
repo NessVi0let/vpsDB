@@ -555,5 +555,16 @@
 	"shy_new_penguin_reap": "未変更部分を折りたたむ",
 	"cuddly_every_stingray_relish": "前へ",
 	"whole_misty_tiger_climb": "次へ",
-	"route_unknown": "不明"
+	"route_unknown": "不明",
+	"bilibili_estimate_date_button": "ID から投稿日を推測",
+	"bilibili_estimate_date_loading": "推測中...",
+	"bilibili_estimate_date_exact": "前後の現存動画と日付が一致しました（{date}）",
+	"bilibili_estimate_date_live": "動画は現存しており、投稿日を取得しました（{date}）",
+	"bilibili_estimate_date_interpolated": "近傍の現存動画から推測しました（{date}）",
+	"bilibili_estimate_date_prev": "前",
+	"bilibili_estimate_date_next": "後",
+	"bilibili_estimate_date_invalid_url": "Bilibili の動画 URL（av / BV）を入力してください。",
+	"bilibili_estimate_date_non_sequential": "この Bilibili ID 帯は連番ではないため、投稿日を推測できません。",
+	"bilibili_estimate_date_not_found": "近傍に現存する動画が見つからず、投稿日を推測できませんでした。",
+	"bilibili_estimate_date_upstream_error": "Bilibili からの取得に失敗しました。しばらく待ってから再試行してください。"
 }

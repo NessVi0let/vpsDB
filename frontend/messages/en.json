@@ -555,5 +555,16 @@
 	"time_range_start_seconds": "Start seconds",
 	"time_range_end_minutes": "End minutes",
 	"time_range_end_seconds": "End seconds",
-	"route_unknown": "Unknown"
+	"route_unknown": "Unknown",
+	"bilibili_estimate_date_button": "Estimate date from ID",
+	"bilibili_estimate_date_loading": "Estimating...",
+	"bilibili_estimate_date_exact": "Matched surrounding videos ({date})",
+	"bilibili_estimate_date_live": "Video is still available; fetched date ({date})",
+	"bilibili_estimate_date_interpolated": "Estimated from nearby videos ({date})",
+	"bilibili_estimate_date_prev": "Prev",
+	"bilibili_estimate_date_next": "Next",
+	"bilibili_estimate_date_invalid_url": "Please enter a valid Bilibili video URL (av / BV).",
+	"bilibili_estimate_date_non_sequential": "This Bilibili ID range is non-sequential and cannot be estimated.",
+	"bilibili_estimate_date_not_found": "No nearby available videos were found to estimate the date.",
+	"bilibili_estimate_date_upstream_error": "Failed to query Bilibili. Please try again later."
 }
