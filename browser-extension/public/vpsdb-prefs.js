@@ -8,9 +8,9 @@
             const p = prefs
                 ? chrome.storage.local.set({ prefs })
                 : chrome.storage.local.remove(KEY);
-            p.catch((err) => console.error('otoDB: prefs sync failed', err));
+            p.catch((err) => console.error('vpsDB: prefs sync failed', err));
         } catch (err) {
-            console.error('otoDB: prefs sync threw', err);
+            console.error('vpsDB: prefs sync threw', err);
         }
     }
 

@@ -6,13 +6,11 @@
     import { WorkTagCategory, type components } from '$lib/schema';
     import WorkTag from '$lib/WorkTag.svelte';
     import WorkTagTree from '$lib/WorkTagTree.svelte';
+    import { VPSDB_API, VPSDB_ORIGIN } from './config';
 
     type WorkTagInstance = components['schemas']['TagWorkInstanceSchema'];
     type ConnectionEntity = components['schemas']['ConnectionTagResult'];
     type Tag = WorkTagInstance | ConnectionEntity;
-
-    const OTODB_API = 'https://otodb.net/api';
-    const OTODB_WEB = 'https://otodb.net';
 
     type WorkQuery =
         | {
@@ -60,8 +58,8 @@
         | { kind: 'notFound'; currentUrl: string };
 
     let view = $state<State>({ kind: 'loading' });
-    let mainHref = $state(OTODB_WEB);
-    let mainLabel: () => string = $state(() => 'otoDB');
+    let mainHref = $state(VPSDB_ORIGIN);
+    let mainLabel: () => string = $state(() => 'vpsDB');
 
     async function bootstrap() {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -77,13 +75,13 @@
 
         try {
             if (query) {
-                const url = `${OTODB_API}/work/query_external?${new URLSearchParams(query as Record<string, string>)}`;
+                const url = `${VPSDB_API}/work/query_external?${new URLSearchParams(query as Record<string, string>)}`;
                 const response = await window.fetch(url, { credentials: 'include' });
                 if (response.ok) {
                     const data: components['schemas']['ExternalQuery'] = await response.json();
                     if (data.work_id != null) {
                         mainLabel = m.noisy_proud_robin_gaze;
-                        mainHref = `${OTODB_WEB}/work/${data.work_id}`;
+                        mainHref = `${VPSDB_ORIGIN}/work/${data.work_id}`;
                         view = { kind: 'work', workId: data.work_id, tags: data.tags };
                     } else if (data.upload_id != null) {
                         view = { kind: 'upload', uploadId: data.upload_id };
@@ -96,7 +94,7 @@
                     view = { kind: 'status', message: m.weary_broken_eagle_sigh() };
                 }
             } else {
-                const url = `${OTODB_API}/tag/query_connection?${new URLSearchParams({ url: tab.url })}`;
+                const url = `${VPSDB_API}/tag/query_connection?${new URLSearchParams({ url: tab.url })}`;
                 const response = await window.fetch(url, { credentials: 'include' });
                 if (response.ok) {
                     const data: components['schemas']['ConnectionLookupResponse'] = await response.json();
@@ -175,7 +173,7 @@
                 {m.tiny_lost_marmot_roam()}
             </div>
             <a
-                href={`${OTODB_WEB}/upload/add?${new URLSearchParams({ url: view.currentUrl })}`}
+                href={`${VPSDB_ORIGIN}/upload/add?${new URLSearchParams({ url: view.currentUrl })}`}
                 target="_blank"
                 rel="noopener noreferrer"
             >
@@ -189,7 +187,7 @@
                 {m.dizzy_keen_otter_pause()}
             </div>
             <a
-                href={`${OTODB_WEB}/upload/${view.uploadId}`}
+                href={`${VPSDB_ORIGIN}/upload/${view.uploadId}`}
                 target="_blank"
                 rel="noopener noreferrer"
             >

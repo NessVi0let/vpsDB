@@ -7,10 +7,11 @@
 	} from "$lib/paraglide/runtime";
 	import { ThemePref } from "$lib/schema";
 	import { themes } from "$lib/themes/themes";
+	import { VPSDB_API } from "./config";
 	import Popup from "./Popup.svelte";
 	import "./styles.css";
 
-	const CACHE = "otodb.theme";
+	const CACHE = "vpsdb.theme";
 
 	let resolvedLang: keyof typeof languages | undefined = $state(undefined);
 	let themeKey = $state(
@@ -49,7 +50,7 @@
 	async function fetchAuthPrefs(): Promise<Prefs | undefined> {
 		try {
 			const res = await window.fetch(
-				"https://otodb.net/api/auth/status",
+				`${VPSDB_API}/auth/status`,
 				{ credentials: "include" },
 			);
 			if (!res.ok) return undefined;

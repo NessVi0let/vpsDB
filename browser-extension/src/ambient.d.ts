@@ -4,3 +4,11 @@ declare module '*.webp' {
     const src: string;
     export default src;
 }
+
+interface ImportMetaEnv {
+    readonly VITE_VPSDB_ORIGIN?: string;
+}
+
+interface ImportMeta {
+    readonly env: ImportMetaEnv;
+}

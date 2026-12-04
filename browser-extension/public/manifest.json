@@ -1,15 +1,15 @@
 {
     "manifest_version": 3,
-    "name": "otoDB",
-    "version": "1.4.1",
-    "description": "otoDB is a community-driven website consisting of a collaborative user-managed database and wiki.",
+    "name": "vpsDB",
+    "version": "0.1.0",
+    "description": "vpsDB (Vocal Percussion Showdown Database) companion browser extension.",
     "background": {
     	"service_worker": "background.js",
     	"scripts": ["background.js"]
     },
     "action": {
         "default_popup": "index.html",
-        "default_title": "otoDB"
+        "default_title": "vpsDB"
     },
     "content_scripts": [
         {
@@ -30,8 +30,8 @@
             "world": "MAIN"
         },
         {
-            "matches": ["https://otodb.net/*"],
-            "js": ["otodb-prefs.js"],
+            "matches": ["https://vpsdb.example.com/*"],
+            "js": ["vpsdb-prefs.js"],
             "run_at": "document_start"
         }
     ],
@@ -42,7 +42,7 @@
         "storage"
     ],
     "host_permissions": [
-        "https://otodb.net/*",
+        "https://vpsdb.example.com/*",
         "https://*.nicovideo.jp/*",
         "https://*.nicoseiga.jp/*",
         "https://www.nicochart.jp/*",
@@ -61,7 +61,7 @@
     "minimum_chrome_version": "111",
     "browser_specific_settings": {
         "gecko": {
-            "id": "{717c1436-7545-4acd-bed8-a473bac7698b}",
+            "id": "{7bff7cc4-4071-47d9-be1f-8230b7748486}",
             "strict_min_version": "128.0"
         }
     }

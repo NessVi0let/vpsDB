@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, 'dist');
 
 const { version } = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.json'), 'utf8'));
-const zipName = `otodb-v${version}.zip`;
+const zipName = `vpsdb-v${version}.zip`;
 const zipPath = path.join(__dirname, zipName);
 
 // Remove existing .zip to create a clean one from scratch
