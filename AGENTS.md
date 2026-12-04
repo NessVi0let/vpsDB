@@ -40,6 +40,9 @@ Antigravity はリポジトリルートから実行されるため、サブデ�
 - **API 変更時の連携**: `backend/` で API の入出力を変更したら `backend/openapi.json` を更新し、`frontend/` の型定義（`src/lib/schema.ts`）と整合させる。
 - **ブラウザでの UI 確認**: 見た目の確認や既存画面との比較が必要な場合は、Docker で起動したローカル画面（`http://localhost:5173` 等）を Antigravity の `browser` サブエージェントで確認する。
 - **Cloudflare Quick Tunnel の運用**:
+  - **起動・停止は専用スクリプトを使う**: ユーザーから Quick Tunnel の起動／停止を依頼されたときは、生の `cloudflared` コマンドを直接叩かず、エージェント側で専用スクリプトを実行する。
+    - 起動時: `pwsh -ExecutionPolicy Bypass -File .\scripts\start_tunnel.ps1`（デーモン実行し、`.env` / `backend` 同期・`gh-pages` ポータル更新の完了を確認して固定ポータル URL と一時 URL を案内する）。
+    - 停止時: 起動中のバックグラウンドタスクがあれば停止したうえで `pwsh -ExecutionPolicy Bypass -File .\scripts\stop_tunnel.ps1` を実行し、`cloudflared` 停止・`gh-pages` の「停止中」表示反映・`.env` クリーンアップ・`backend` 再反映を確実に完了させる。
   - **稼働中の反映**: Quick Tunnel 稼働中にコンテナを更新する際は、先に `docker compose build <service>` でイメージを事前ビルドしてから `docker compose up -d --no-build <service>` で対象サービスのみ短時間で差し替える（`caddy` や `cloudflared` は不要に再起動しない）。
   - **停止時の自動クリーンアップ**: Quick Tunnel（`cloudflared`）のプロセスを停止したときは、**毎回自動で** `.env` の `OTODB_ALLOWED_HOSTS`・`OTODB_CSRF_TRUSTED_ORIGINS` から `*.trycloudflare.com` の URL／ホストを削除し、`docker compose up -d --no-build --no-deps backend` で `backend` コンテナへ反映する。
 
