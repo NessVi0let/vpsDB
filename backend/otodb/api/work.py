@@ -21,7 +21,7 @@ from django.db.models import (
 	Value,
 	When,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, ExtractMonth, ExtractYear
 from django.shortcuts import get_object_or_404
 from ninja import ModelSchema, Schema
 from ninja.pagination import paginate
@@ -914,6 +914,136 @@ def search(
 
 	# Only the text query does joins to sources and thus could cause repeats
 	return qs.distinct() if query else qs
+
+
+class WorkStatsPointSchema(Schema):
+	label: str
+	year: int
+	month: int | None = None
+	count: int
+
+
+class WorkStatsResponseSchema(Schema):
+	granularity: Literal['yearly', 'monthly', 'year_monthly']
+	selected_year: int | None = None
+	available_years: list[int]
+	total_count: int
+	all_matching_count: int
+	undated_count: int
+	points: list[WorkStatsPointSchema]
+
+
+@work_router.get('stats', response=WorkStatsResponseSchema)
+def stats(
+	request: AuthedHttpRequest,
+	granularity: Literal['yearly', 'monthly', 'year_monthly'] = 'yearly',
+	year: int | None = None,
+	include_tags: str | None = None,
+	exclude_tags: str | None = None,
+):
+	q = Q()
+	if include_tags:
+		for slug in include_tags.split():
+			q = q & _tag_slug_to_q(slug)
+	if exclude_tags:
+		for slug in exclude_tags.split():
+			q = q & ~_tag_slug_to_q(slug)
+
+	base_qs = MediaWork.objects.filter(moved_to__isnull=True).visible().filter(q)
+	all_matching_count = base_qs.count()
+
+	earliest_pub_subquery = Subquery(
+		WorkSource.objects.filter(media_id=OuterRef('id'), published_date__isnull=False)
+		.order_by('published_date')
+		.values('published_date')[:1]
+	)
+	rows = (
+		base_qs.annotate(_pub=earliest_pub_subquery)
+		.filter(_pub__isnull=False)
+		.annotate(_year=ExtractYear('_pub'), _month=ExtractMonth('_pub'))
+		.values('_year', '_month')
+		.annotate(count=Count('id'))
+		.order_by('_year', '_month')
+	)
+
+	ym_counts: dict[tuple[int, int], int] = {}
+	year_counts: dict[int, int] = {}
+	dated_total = 0
+	for row in rows:
+		y = int(row['_year'])
+		m = int(row['_month'])
+		c = int(row['count'])
+		ym_counts[(y, m)] = c
+		year_counts[y] = year_counts.get(y, 0) + c
+		dated_total += c
+
+	undated_count = max(0, all_matching_count - dated_total)
+	available_years = sorted(year_counts.keys())
+
+	points: list[dict] = []
+	selected_year: int | None = None
+
+	if granularity == 'yearly':
+		if available_years:
+			for y in range(available_years[0], available_years[-1] + 1):
+				points.append(
+					{
+						'label': str(y),
+						'year': y,
+						'month': None,
+						'count': year_counts.get(y, 0),
+					}
+				)
+		total_count = dated_total
+	elif granularity == 'monthly':
+		if ym_counts:
+			min_y, min_m = min(ym_counts.keys())
+			max_y, max_m = max(ym_counts.keys())
+			cur_y, cur_m = min_y, min_m
+			while (cur_y, cur_m) <= (max_y, max_m):
+				points.append(
+					{
+						'label': f'{cur_y:04d}-{cur_m:02d}',
+						'year': cur_y,
+						'month': cur_m,
+						'count': ym_counts.get((cur_y, cur_m), 0),
+					}
+				)
+				if cur_m == 12:
+					cur_y += 1
+					cur_m = 1
+				else:
+					cur_m += 1
+		total_count = dated_total
+	else:
+		if year is not None:
+			selected_year = year
+		elif available_years:
+			selected_year = available_years[-1]
+
+		if selected_year is not None:
+			for m in range(1, 13):
+				points.append(
+					{
+						'label': f'{selected_year:04d}-{m:02d}',
+						'year': selected_year,
+						'month': m,
+						'count': ym_counts.get((selected_year, m), 0),
+					}
+				)
+			total_count = year_counts.get(selected_year, 0)
+		else:
+			total_count = 0
+
+	return {
+		'granularity': granularity,
+		'selected_year': selected_year,
+		'available_years': available_years,
+		'total_count': total_count,
+		'all_matching_count': all_matching_count,
+		'undated_count': undated_count,
+		'points': points,
+	}
 
 
 @work_router.get('work', response=WorkSchema)

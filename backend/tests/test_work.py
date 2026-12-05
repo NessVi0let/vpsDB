@@ -20,7 +20,14 @@ from otodb.models import (
 	TagWorkInstance,
 	WorkSource,
 )
-from otodb.models.enums import ErrorCode, Platform, Rating, WorkOrigin, WorkStatus
+from otodb.models.enums import (
+	ErrorCode,
+	Platform,
+	Rating,
+	Status,
+	WorkOrigin,
+	WorkStatus,
+)
 
 
 def random_str(length):
@@ -677,3 +684,157 @@ class TestWorkSearch:
 		assert self._search_ids(work_client, published_md='13-01') == []
 		assert self._search_ids(work_client, published_md='02-30') == []
 		assert self._search_ids(work_client, published_md='not-md') == []
+
+	def _stats(self, work_client, **params):
+		qs = urlencode({k: v for k, v in params.items() if v is not None})
+		url = f'/stats?{qs}' if qs else '/stats'
+		res = work_client.get(url)
+		assert res.status_code == 200, res.content
+		return res.json()
+
+	def test_work_stats_granularities_and_tag_filtering(self, editor, work_client):
+		t_parent = TagWork.objects.create(name='Stats Parent')
+		t_child = TagWork.objects.create(name='Stats Child', parent=t_parent)
+		t_other = TagWork.objects.create(name='Stats Other')
+
+		# 2021-02 (earliest source is 2021-02-10, later reupload in 2023 should not shift bucket)
+		self._create_work(
+			editor,
+			'Work2021Feb',
+			[
+				(WorkOrigin.AUTHOR, date(2021, 2, 10)),
+				(WorkOrigin.REUPLOAD, date(2023, 5, 1)),
+			],
+			tags=[t_child],
+		)
+		# 2023-01 (2 works, one with both parent/other)
+		self._create_work(
+			editor,
+			'Work2023JanA',
+			[(WorkOrigin.AUTHOR, date(2023, 1, 5))],
+			tags=[t_parent, t_other],
+		)
+		self._create_work(
+			editor,
+			'Work2023JanB',
+			[(WorkOrigin.AUTHOR, date(2023, 1, 20))],
+			tags=[t_other],
+		)
+		# 2023-03
+		self._create_work(
+			editor,
+			'Work2023Mar',
+			[(WorkOrigin.AUTHOR, date(2023, 3, 15))],
+			tags=[t_child, t_other],
+		)
+		# Undated work (still counts in all_matching_count and undated_count)
+		self._create_work(
+			editor,
+			'WorkUndated',
+			[(WorkOrigin.AUTHOR, None)],
+			tags=[t_parent],
+		)
+		# Delisted work (excluded)
+		delisted = self._create_work(
+			editor,
+			'WorkDelisted',
+			[(WorkOrigin.AUTHOR, date(2022, 6, 1))],
+			tags=[t_parent],
+		)
+		delisted.status = Status.DELISTED
+		delisted.save(update_fields=['status'])
+
+		# Yearly (all works) -> 2021..2023 with 2022 zero-filled
+		yearly = self._stats(work_client, granularity='yearly')
+		assert yearly['granularity'] == 'yearly'
+		assert yearly['selected_year'] is None
+		assert yearly['available_years'] == [2021, 2023]
+		assert yearly['total_count'] == 4
+		assert yearly['all_matching_count'] == 5
+		assert yearly['undated_count'] == 1
+		assert yearly['points'] == [
+			{'label': '2021', 'year': 2021, 'month': None, 'count': 1},
+			{'label': '2022', 'year': 2022, 'month': None, 'count': 0},
+			{'label': '2023', 'year': 2023, 'month': None, 'count': 3},
+		]
+
+		# Monthly (all works) -> 2021-02..2023-03 inclusive (26 months)
+		monthly = self._stats(work_client, granularity='monthly')
+		assert len(monthly['points']) == 26
+		assert monthly['points'][0] == {
+			'label': '2021-02',
+			'year': 2021,
+			'month': 2,
+			'count': 1,
+		}
+		assert monthly['points'][-3:] == [
+			{'label': '2023-01', 'year': 2023, 'month': 1, 'count': 2},
+			{'label': '2023-02', 'year': 2023, 'month': 2, 'count': 0},
+			{'label': '2023-03', 'year': 2023, 'month': 3, 'count': 1},
+		]
+
+		# Year-monthly (default year -> latest available year = 2023, 12 months)
+		ym_default = self._stats(work_client, granularity='year_monthly')
+		assert ym_default['selected_year'] == 2023
+		assert ym_default['total_count'] == 3
+		assert len(ym_default['points']) == 12
+		assert ym_default['points'][0] == {
+			'label': '2023-01',
+			'year': 2023,
+			'month': 1,
+			'count': 2,
+		}
+		assert ym_default['points'][2] == {
+			'label': '2023-03',
+			'year': 2023,
+			'month': 3,
+			'count': 1,
+		}
+		assert ym_default['points'][11] == {
+			'label': '2023-12',
+			'year': 2023,
+			'month': 12,
+			'count': 0,
+		}
+
+		# Year-monthly with explicit year that has no works -> 12 zero buckets
+		ym_empty = self._stats(work_client, granularity='year_monthly', year=2022)
+		assert ym_empty['selected_year'] == 2022
+		assert ym_empty['total_count'] == 0
+		assert len(ym_empty['points']) == 12
+		assert all(p['count'] == 0 for p in ym_empty['points'])
+
+		# Tag filtering: parent tag includes descendants (t_child) + undated work
+		by_parent = self._stats(
+			work_client, granularity='yearly', include_tags=t_parent.slug
+		)
+		assert by_parent['total_count'] == 3
+		assert by_parent['all_matching_count'] == 4
+		assert by_parent['undated_count'] == 1
+		assert by_parent['points'] == [
+			{'label': '2021', 'year': 2021, 'month': None, 'count': 1},
+			{'label': '2022', 'year': 2022, 'month': None, 'count': 0},
+			{'label': '2023', 'year': 2023, 'month': None, 'count': 2},
+		]
+
+		# Multiple include_tags (AND)
+		by_both = self._stats(
+			work_client,
+			granularity='yearly',
+			include_tags=f'{t_parent.slug} {t_other.slug}',
+		)
+		assert by_both['total_count'] == 2
+		assert by_both['all_matching_count'] == 2
+		assert by_both['undated_count'] == 0
+		assert by_both['points'] == [
+			{'label': '2023', 'year': 2023, 'month': None, 'count': 2},
+		]
+
+		# Non-existent tag -> empty points
+		missing = self._stats(
+			work_client, granularity='yearly', include_tags='no_such_tag_slug'
+		)
+		assert missing['total_count'] == 0
+		assert missing['all_matching_count'] == 0
+		assert missing['available_years'] == []
+		assert missing['points'] == []

@@ -514,6 +514,89 @@
         }
       }
     },
+    "/api/work/stats": {
+      "get": {
+        "operationId": "otodb_api_work_stats",
+        "summary": "Stats",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "granularity",
+            "schema": {
+              "default": "yearly",
+              "enum": [
+                "yearly",
+                "monthly",
+                "year_monthly"
+              ],
+              "title": "Granularity",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include Tags"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "exclude_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exclude Tags"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkStatsResponseSchema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/work/work": {
       "get": {
         "operationId": "otodb_api_work_work",
@@ -7291,6 +7374,100 @@
           "status"
         ],
         "title": "ThinWorkSchema",
+        "type": "object"
+      },
+      "WorkStatsPointSchema": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "year",
+          "count"
+        ],
+        "title": "WorkStatsPointSchema",
+        "type": "object"
+      },
+      "WorkStatsResponseSchema": {
+        "properties": {
+          "granularity": {
+            "enum": [
+              "yearly",
+              "monthly",
+              "year_monthly"
+            ],
+            "title": "Granularity",
+            "type": "string"
+          },
+          "selected_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Year"
+          },
+          "available_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Available Years",
+            "type": "array"
+          },
+          "total_count": {
+            "title": "Total Count",
+            "type": "integer"
+          },
+          "all_matching_count": {
+            "title": "All Matching Count",
+            "type": "integer"
+          },
+          "undated_count": {
+            "title": "Undated Count",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/WorkStatsPointSchema"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "granularity",
+          "available_years",
+          "total_count",
+          "all_matching_count",
+          "undated_count",
+          "points"
+        ],
+        "title": "WorkStatsResponseSchema",
         "type": "object"
       },
       "Rating": {
