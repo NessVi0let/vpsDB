@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { PUBLIC_OTODB_HASH } from '$env/static/public';
+	import { currentVersion, versions } from '$lib/enums/version';
 	import { m } from '$lib/paraglide/messages.js';
 	import type { ClassValue } from 'svelte/elements';
 
@@ -20,6 +22,10 @@
 				type: 'vpsDB',
 				name: m.glad_born_mouse_taste()
 			})}
+			{versions[currentVersion].name}
+			{#if PUBLIC_OTODB_HASH}
+				- <span>{PUBLIC_OTODB_HASH}</span>
+			{/if}
 		</span>
 		<div class="social-links">
 			<span
