@@ -18,6 +18,7 @@ from otodb.models import (
 	MediaWork,
 	TagWork,
 	TagWorkInstance,
+	TagWorkParenthood,
 	WorkSource,
 )
 from otodb.models.enums import (
@@ -694,7 +695,8 @@ class TestWorkSearch:
 
 	def test_work_stats_granularities_and_tag_filtering(self, editor, work_client):
 		t_parent = TagWork.objects.create(name='Stats Parent')
-		t_child = TagWork.objects.create(name='Stats Child', parent=t_parent)
+		t_child = TagWork.objects.create(name='Stats Child')
+		TagWorkParenthood.objects.create(tag=t_child, parent=t_parent, primary=True)
 		t_other = TagWork.objects.create(name='Stats Other')
 
 		# 2021-02 (earliest source is 2021-02-10, later reupload in 2023 should not shift bucket)
