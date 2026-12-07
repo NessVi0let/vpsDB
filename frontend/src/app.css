@@ -177,7 +177,8 @@
 }
 
 /* Search icon for work search links (from `{{...}}` markdown and elsewhere) */
-a[href^='/work?tags=']::after {
+a[href^='/work?tags=']::after,
+a[href^='/work?include_tags=']::after {
 	@apply icon-[gravity-ui--magnifier];
 	content: '';
 	margin-left: 0.25em;

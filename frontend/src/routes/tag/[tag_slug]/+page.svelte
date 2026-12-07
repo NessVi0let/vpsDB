@@ -201,7 +201,7 @@
 
 <Section
 	title="{m.quiet_super_kangaroo_kiss({ tag: data.display_name })} ({data.works?.count})"
-	href="/work?tags={encodeURIComponent(getTagDisplaySlug(data.tag))}"
+	href="/work?include_tags={encodeURIComponent(getTagDisplaySlug(data.tag))}"
 >
 	{#if results.length}
 		<div class="grid grid-cols-[repeat(auto-fill,minmax(192px,1fr))] gap-x-4 gap-y-4">
