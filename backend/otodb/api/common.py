@@ -1322,13 +1322,8 @@ class AbstractTagTransformer(lark.Transformer):
 			tag = tag.aliased_to
 
 		twi_q = self.TagInstanceModel.objects.filter(
-			**{self.tagged_join_name: OuterRef('id')}
+			**{self.tagged_join_name: OuterRef('id'), self.tag_join_name: tag}
 		)
-		if has_mod:
-			twi_q = twi_q.filter(**{self.tag_join_name: tag})
-		else:
-			ids = [tag.id, *tag.get_descendants().values_list('id', flat=True)]
-			twi_q = twi_q.filter(**{f'{self.tag_join_name}__in': ids})
 
 		try:
 			twi_q = self._apply_attr_blocks(twi_q, attr_blocks)

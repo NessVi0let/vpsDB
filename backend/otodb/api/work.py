@@ -747,7 +747,7 @@ def _published_md_to_q(raw: str) -> Q:
 
 
 def _tag_slug_to_q(slug: str) -> Q:
-	"""Build a tag match Q (resolving aliases and descendants), matching search grammar."""
+	"""Build a tag match Q (resolving aliases, direct tag match only)."""
 	cleaned = slugify_tag(NFKC(slug))
 	if not cleaned:
 		return Q(pk__in=[])
@@ -757,8 +757,7 @@ def _tag_slug_to_q(slug: str) -> Q:
 		return Q(pk__in=[])
 	if tag.aliased_to:
 		tag = tag.aliased_to
-	ids = [tag.id, *tag.get_descendants().values_list('id', flat=True)]
-	return Exists(TagWorkInstance.objects.filter(work=OuterRef('id'), work_tag__in=ids))
+	return Exists(TagWorkInstance.objects.filter(work=OuterRef('id'), work_tag=tag))
 
 
 @work_router.get('search', response=list[ThinWorkSchema], exclude_none=True)

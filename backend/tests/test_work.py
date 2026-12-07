@@ -590,6 +590,56 @@ class TestWorkSearch:
 			tags=f'{t_a.slug} order:published_desc',
 		) == [w_ac.pk, w_abc.pk, w_ab.pk]
 
+	def test_tag_search_matches_direct_tags_only(self, editor, work_client):
+		t_parent = TagWork.objects.create(name='Direct Parent')
+		t_child = TagWork.objects.create(name='Direct Child')
+		TagWorkParenthood.objects.create(tag=t_child, parent=t_parent, primary=True)
+		t_alias = TagWork.objects.create(
+			name='Direct Parent Alias', aliased_to=t_parent
+		)
+
+		w_parent = self._create_work(
+			editor,
+			'ParentOnly',
+			[(WorkOrigin.AUTHOR, date(2021, 1, 1))],
+			tags=[t_parent],
+		)
+		w_child = self._create_work(
+			editor, 'ChildOnly', [(WorkOrigin.AUTHOR, date(2021, 1, 2))], tags=[t_child]
+		)
+		w_both = self._create_work(
+			editor,
+			'Both',
+			[(WorkOrigin.AUTHOR, date(2021, 1, 3))],
+			tags=[t_parent, t_child],
+		)
+
+		expected_parent = {w_parent.pk, w_both.pk}
+
+		# Advanced search (`tags`): does not expand descendants, keeps alias & `^` compat
+		assert set(self._search_ids(work_client, tags=t_parent.slug)) == expected_parent
+		assert (
+			set(self._search_ids(work_client, tags=f'^{t_parent.slug}'))
+			== expected_parent
+		)
+		assert set(self._search_ids(work_client, tags=t_alias.slug)) == expected_parent
+		assert set(self._search_ids(work_client, tags=f'-{t_parent.slug}')) == {
+			w_child.pk
+		}
+
+		# Simple search (`include_tags` / `exclude_tags`): direct match only
+		assert (
+			set(self._search_ids(work_client, include_tags=t_parent.slug))
+			== expected_parent
+		)
+		assert (
+			set(self._search_ids(work_client, include_tags=t_alias.slug))
+			== expected_parent
+		)
+		assert set(self._search_ids(work_client, exclude_tags=t_parent.slug)) == {
+			w_child.pk
+		}
+
 	def test_filter_by_published_md_and_leap_year(self, editor, work_client):
 		tag_anniv = TagWork.objects.create(name='Anniversary')
 
@@ -806,18 +856,24 @@ class TestWorkSearch:
 		assert len(ym_empty['points']) == 12
 		assert all(p['count'] == 0 for p in ym_empty['points'])
 
-		# Tag filtering: parent tag includes descendants (t_child) + undated work
+		# Tag filtering: parent tag matches direct assignments only (not descendants)
 		by_parent = self._stats(
 			work_client, granularity='yearly', include_tags=t_parent.slug
 		)
-		assert by_parent['total_count'] == 3
-		assert by_parent['all_matching_count'] == 4
+		assert by_parent['total_count'] == 1
+		assert by_parent['all_matching_count'] == 2
 		assert by_parent['undated_count'] == 1
 		assert by_parent['points'] == [
-			{'label': '2021', 'year': 2021, 'month': None, 'count': 1},
-			{'label': '2022', 'year': 2022, 'month': None, 'count': 0},
-			{'label': '2023', 'year': 2023, 'month': None, 'count': 2},
+			{'label': '2023', 'year': 2023, 'month': None, 'count': 1},
 		]
+
+		# Excluding parent tag does not exclude works tagged only with a child tag
+		excl_parent = self._stats(
+			work_client, granularity='yearly', exclude_tags=t_parent.slug
+		)
+		assert excl_parent['total_count'] == 3
+		assert excl_parent['all_matching_count'] == 3
+		assert excl_parent['undated_count'] == 0
 
 		# Multiple include_tags (AND)
 		by_both = self._stats(
@@ -825,11 +881,11 @@ class TestWorkSearch:
 			granularity='yearly',
 			include_tags=f'{t_parent.slug} {t_other.slug}',
 		)
-		assert by_both['total_count'] == 2
-		assert by_both['all_matching_count'] == 2
+		assert by_both['total_count'] == 1
+		assert by_both['all_matching_count'] == 1
 		assert by_both['undated_count'] == 0
 		assert by_both['points'] == [
-			{'label': '2023', 'year': 2023, 'month': None, 'count': 2},
+			{'label': '2023', 'year': 2023, 'month': None, 'count': 1},
 		]
 
 		# Non-existent tag -> empty points

@@ -770,3 +770,34 @@ class TestTagSlugs:
 			TagSong.objects.create(name='Explicit', slug='explicit_3').slug
 			== 'explicit'
 		)
+
+
+@pytest.mark.django_db
+class TestSongTagSearchDirectMatch:
+	def test_song_search_does_not_expand_descendants(self, tag_client):
+		t_parent = TagSong.objects.create(name='Song Parent')
+		t_child = TagSong.objects.create(name='Song Child', parent=t_parent)
+		t_alias = TagSong.objects.create(name='Song Parent Alias', aliased_to=t_parent)
+
+		wt_parent = TagWork.objects.create(
+			name='Song Work Parent', category=WorkTagCategory.SONG
+		)
+		wt_child = TagWork.objects.create(
+			name='Song Work Child', category=WorkTagCategory.SONG
+		)
+		s_parent = MediaSong.objects.create(
+			title='Parent Song', author='A', work_tag=wt_parent
+		)
+		s_child = MediaSong.objects.create(
+			title='Child Song', author='B', work_tag=wt_child
+		)
+		TagSongInstance.objects.create(song=s_parent, song_tag=t_parent)
+		TagSongInstance.objects.create(song=s_child, song_tag=t_child)
+
+		res = tag_client.get(f'/song_search?query=&author=&tags={t_parent.slug}')
+		assert res.status_code == 200, res.content
+		assert [item['id'] for item in res.json()['items']] == [str(s_parent.id)]
+
+		res_alias = tag_client.get(f'/song_search?query=&author=&tags={t_alias.slug}')
+		assert res_alias.status_code == 200, res_alias.content
+		assert [item['id'] for item in res_alias.json()['items']] == [str(s_parent.id)]
