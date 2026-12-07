@@ -639,6 +639,7 @@ work_metatag_grammars = {
 			'respect': WorkRelationTypes.RESPECT,
 			'collab': WorkRelationTypes.COLLAB_PART,
 			'alternative': WorkRelationTypes.ALTERNATIVE,
+			'stem': WorkRelationTypes.STEM,
 		}.items()
 	},
 	**{
@@ -662,6 +663,8 @@ work_metatag_grammars = {
 			'collab_parts': ('B_id', WorkRelationTypes.COLLAB_PART),
 			'originals': ('A_id', WorkRelationTypes.ALTERNATIVE),
 			'alternatives': ('B_id', WorkRelationTypes.ALTERNATIVE),
+			'stem_of': ('A_id', WorkRelationTypes.STEM),
+			'stems': ('B_id', WorkRelationTypes.STEM),
 		}.items()
 	},
 	'order': MetatagSpec(OrderEnum(WorkOrder), _resolve_work_order),
@@ -1157,9 +1160,18 @@ def relations(request: AuthedHttpRequest, work_id: OtodbID):
 def relation(
 	request: AuthedHttpRequest, this_id: OtodbID, payload: list[WorkRelationSchema]
 ):
+	existing_collab_pairs = set(
+		WorkRelation.objects.filter(
+			Q(A_id=this_id) | Q(B_id=this_id),
+			relation=WorkRelationTypes.COLLAB_PART,
+		).values_list('A_id', 'B_id')
+	)
 	post_relations(MediaWork, this_id, payload)
 	for rel in payload:
-		if rel.relation == WorkRelationTypes.COLLAB_PART:
+		if (
+			rel.relation == WorkRelationTypes.COLLAB_PART
+			and (rel.A_id, rel.B_id) not in existing_collab_pairs
+		):
 			standalone = MediaWork.objects.filter(id=rel.A_id).first()
 			compilation = MediaWork.objects.filter(id=rel.B_id).first()
 			if standalone and compilation:

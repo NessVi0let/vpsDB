@@ -302,3 +302,94 @@ def test_collab_part_relation_auto_creates_chapter(member, work_client):
 		WorkChapter.objects.filter(work=comp, linked_work_id=standalone2.pk).count()
 		== 1
 	)
+
+
+def test_stem_relation_does_not_auto_create_chapter(member, work_client):
+	original = MediaWork.objects.create(
+		title='Original Full Work', rating=Rating.GENERAL
+	)
+	stem_src = _make_source(member, 'ytStemCh001', duration=90)
+
+	# 1. Creating stem work via POST /create does not auto-create chapters
+	res = work_client.post(
+		'/create',
+		json={
+			'source_id': str(stem_src.pk),
+			'title': 'Stem Track 1',
+			'rating': Rating.GENERAL,
+			'tags': [],
+			'relations': [
+				{
+					'other_work_id': str(original.pk),
+					'swapped': True,
+					'relation': WorkRelationTypes.STEM,
+				}
+			],
+		},
+	)
+	assert res.status_code == 200
+	stem1_id = res.json()
+	assert WorkRelation.objects.filter(
+		A_id=stem1_id, B_id=original.pk, relation=WorkRelationTypes.STEM
+	).exists()
+	assert WorkChapter.objects.filter(work=original).count() == 0
+
+	# 2. Linking an existing stem work via POST /relation does not auto-create chapters
+	stem2 = MediaWork.objects.create(title='Stem Track 2', rating=Rating.GENERAL)
+	rel_res = work_client.post(
+		f'/relation?this_id={stem2.pk}',
+		json=[
+			{
+				'A_id': str(stem2.pk),
+				'B_id': str(original.pk),
+				'relation': WorkRelationTypes.STEM,
+			}
+		],
+	)
+	assert rel_res.status_code == 200
+	assert WorkChapter.objects.filter(work=original).count() == 0
+
+
+def test_auto_created_chapter_can_be_cleared_and_stays_deleted(member, work_client):
+	comp = MediaWork.objects.create(title='Comp Clear', rating=Rating.GENERAL)
+	standalone = MediaWork.objects.create(
+		title='Standalone Clear', rating=Rating.GENERAL
+	)
+
+	# Auto-create chapter on initial COLLAB_PART relation
+	rel_res = work_client.post(
+		f'/relation?this_id={comp.pk}',
+		json=[
+			{
+				'A_id': str(standalone.pk),
+				'B_id': str(comp.pk),
+				'relation': WorkRelationTypes.COLLAB_PART,
+			}
+		],
+	)
+	assert rel_res.status_code == 200
+	assert WorkChapter.objects.filter(work=comp, linked_work=standalone).count() == 1
+	wr = WorkRelation.objects.get(A=standalone, B=comp)
+	assert wr.B_chapter_id is not None
+
+	# Clearing chapters to 0 deletes the auto-created chapter and clears B_chapter
+	clear_res = work_client.put(f'/chapters?work_id={comp.pk}', json=[])
+	assert clear_res.status_code == 200
+	assert clear_res.json() == []
+	assert WorkChapter.objects.filter(work=comp).count() == 0
+	wr.refresh_from_db()
+	assert wr.B_chapter_id is None
+
+	# Re-saving the existing COLLAB_PART relation must not recreate the deleted chapter
+	resave_res = work_client.post(
+		f'/relation?this_id={comp.pk}',
+		json=[
+			{
+				'A_id': str(standalone.pk),
+				'B_id': str(comp.pk),
+				'relation': WorkRelationTypes.COLLAB_PART,
+			}
+		],
+	)
+	assert resave_res.status_code == 200
+	assert WorkChapter.objects.filter(work=comp).count() == 0

@@ -498,7 +498,15 @@
 											max="20"
 											class="chapter-count-input"
 											value={draftChapters.length}
-											onchange={(e) => setChapterCount(Number(e.currentTarget.value))}
+											oninput={(e) => {
+												const raw = e.currentTarget.value.trim();
+												if (raw !== '') setChapterCount(Number(raw));
+											}}
+											onchange={(e) => {
+												const raw = e.currentTarget.value.trim();
+												setChapterCount(raw === '' ? 0 : Number(raw));
+												e.currentTarget.value = String(draftChapters.length);
+											}}
 										/>
 									</label>
 								</div>

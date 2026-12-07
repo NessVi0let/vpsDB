@@ -80,6 +80,7 @@
 		return dupCount > 1 ? `${base} (#${s.id})` : base;
 	}
 
+	let rootEl: HTMLDivElement | undefined = $state();
 	let showPreview = $state(false);
 	let embedRef: ExternalEmbed | undefined = $state();
 	let skipSegmentsForSource = $state(false);
@@ -164,7 +165,7 @@
 
 	const markDirty = (el?: HTMLElement) => {
 		dirty = true;
-		el?.dispatchEvent(new Event('change', { bubbles: true }));
+		(rootEl ?? el)?.dispatchEvent(new Event('change', { bubbles: true }));
 	};
 
 	const setChapterCount = (nextCount: number, el?: HTMLElement) => {
@@ -349,7 +350,20 @@
 			return false;
 		}
 
-		if (selectedSource) {
+		if (rows.length === 0) {
+			for (const src of sources) {
+				if ((src.segments?.length ?? 0) === 0) continue;
+				const { error: segErr } = await client.PUT('/api/upload/segments', {
+					fetch,
+					params: { query: { source_id: src.id } },
+					body: []
+				});
+				if (segErr) {
+					formError = 'セグメントの保存に失敗しました。';
+					return false;
+				}
+			}
+		} else if (selectedSource) {
 			const segBody = skipSegmentsForSource
 				? []
 				: parsedSegments.map((s) => ({
@@ -393,7 +407,7 @@
 	}}
 />
 
-<div class="mt-4 border-t pt-3">
+<div bind:this={rootEl} class="mt-4 border-t pt-3">
 	<h3 class="mb-2 font-bold">{m.chapter_chapters()}</h3>
 
 	{#if sources.length > 1}
@@ -426,7 +440,15 @@
 				max="20"
 				class="chapter-count-input"
 				value={rows.length}
-				onchange={(e) => setChapterCount(Number(e.currentTarget.value), e.currentTarget)}
+				oninput={(e) => {
+					const raw = e.currentTarget.value.trim();
+					if (raw !== '') setChapterCount(Number(raw), e.currentTarget);
+				}}
+				onchange={(e) => {
+					const raw = e.currentTarget.value.trim();
+					setChapterCount(raw === '' ? 0 : Number(raw), e.currentTarget);
+					e.currentTarget.value = String(rows.length);
+				}}
 			/>
 		</label>
 		{#if selectedSource?.platform === Platform.YouTube}

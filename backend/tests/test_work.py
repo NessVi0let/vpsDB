@@ -19,6 +19,7 @@ from otodb.models import (
 	TagWork,
 	TagWorkInstance,
 	TagWorkParenthood,
+	WorkRelation,
 	WorkSource,
 )
 from otodb.models.enums import (
@@ -27,6 +28,7 @@ from otodb.models.enums import (
 	Rating,
 	Status,
 	WorkOrigin,
+	WorkRelationTypes,
 	WorkStatus,
 )
 
@@ -639,6 +641,33 @@ class TestWorkSearch:
 		assert set(self._search_ids(work_client, exclude_tags=t_parent.slug)) == {
 			w_child.pk
 		}
+
+	def test_filter_by_stem_relation_metatags(self, editor, work_client):
+		w_stem = self._create_work(
+			editor, 'StemTrack', [(WorkOrigin.AUTHOR, date(2022, 1, 1))]
+		)
+		w_original = self._create_work(
+			editor, 'FullWork', [(WorkOrigin.AUTHOR, date(2022, 1, 2))]
+		)
+		self._create_work(
+			editor, 'UnrelatedWork', [(WorkOrigin.AUTHOR, date(2022, 1, 3))]
+		)
+		WorkRelation.objects.create(
+			A=w_stem, B=w_original, relation=WorkRelationTypes.STEM
+		)
+
+		assert set(self._search_ids(work_client, tags='relation:stem')) == {
+			w_stem.pk,
+			w_original.pk,
+		}
+		assert self._search_ids(work_client, tags=f'stem:{w_original.pk}') == [
+			w_stem.pk
+		]
+		assert self._search_ids(work_client, tags=f'stem:{w_stem.pk}') == [
+			w_original.pk
+		]
+		assert self._search_ids(work_client, tags='stem_of:>0') == [w_stem.pk]
+		assert self._search_ids(work_client, tags='stems:>0') == [w_original.pk]
 
 	def test_filter_by_published_md_and_leap_year(self, editor, work_client):
 		tag_anniv = TagWork.objects.create(name='Anniversary')

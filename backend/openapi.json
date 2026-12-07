@@ -7691,7 +7691,8 @@
           1,
           2,
           3,
-          4
+          4,
+          5
         ],
         "title": "WorkRelationTypes",
         "type": "integer",
@@ -7700,7 +7701,8 @@
           "Respect",
           "Collab Part",
           "Sample",
-          "Alternative"
+          "Alternative",
+          "Stem"
         ]
       },
       "WorkSchema": {

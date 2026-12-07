@@ -90,7 +90,8 @@ export const WorkRelationNames = {
 	[WorkRelationTypes.Respect]: m.inclusive_just_rabbit_succeed,
 	[WorkRelationTypes.Collab_Part]: m.full_gaudy_sloth_value,
 	[WorkRelationTypes.Sample]: m.icy_raw_gazelle_heal,
-	[WorkRelationTypes.Alternative]: m.relation_alternative_name
+	[WorkRelationTypes.Alternative]: m.relation_alternative_name,
+	[WorkRelationTypes.Stem]: m.relation_stem_name
 } as const satisfies Record<WorkRelationTypes, () => string>;
 
 export const WorkRelationEditorPredicate = {
@@ -98,7 +99,8 @@ export const WorkRelationEditorPredicate = {
 	[WorkRelationTypes.Respect]: m.sound_funny_hound_embrace,
 	[WorkRelationTypes.Collab_Part]: m.shy_bland_bird_harbor,
 	[WorkRelationTypes.Sample]: m.major_tense_fly_savor,
-	[WorkRelationTypes.Alternative]: m.relation_alternative_predicate
+	[WorkRelationTypes.Alternative]: m.relation_alternative_predicate,
+	[WorkRelationTypes.Stem]: m.relation_stem_predicate
 } as const satisfies Record<WorkRelationTypes, () => string>;
 
 export const WorkRelationDisplayForward = {
@@ -106,7 +108,8 @@ export const WorkRelationDisplayForward = {
 	[WorkRelationTypes.Respect]: m.dizzy_true_florian_pop,
 	[WorkRelationTypes.Collab_Part]: m.safe_gray_cowfish_dart,
 	[WorkRelationTypes.Sample]: m.icy_raw_gazelle_heal,
-	[WorkRelationTypes.Alternative]: m.relation_alternative_original
+	[WorkRelationTypes.Alternative]: m.relation_alternative_original,
+	[WorkRelationTypes.Stem]: m.relation_stem_original
 } as const satisfies Record<WorkRelationTypes, () => string>;
 
 export const WorkRelationDisplayBackward = {
@@ -114,7 +117,8 @@ export const WorkRelationDisplayBackward = {
 	[WorkRelationTypes.Respect]: m.simple_fair_mallard_roar,
 	[WorkRelationTypes.Collab_Part]: m.full_gaudy_sloth_value,
 	[WorkRelationTypes.Sample]: m.lazy_awful_gopher_build,
-	[WorkRelationTypes.Alternative]: m.relation_alternative_name
+	[WorkRelationTypes.Alternative]: m.relation_alternative_name,
+	[WorkRelationTypes.Stem]: m.relation_stem_name
 } as const satisfies Record<WorkRelationTypes, () => string>;
 
 export const SongRelationNames = {
