@@ -45,6 +45,8 @@ export const routeNames: Record<Route, () => string> = {
 
 	[Route.Wiki_Edit]: c(m.curly_zesty_pelican_aim, m.dry_raw_finch_devour),
 
+	[Route.Bulk_Request]: m.route_bulk_request,
+
 	[Route.Rollback]: m.legal_mean_slug_link,
 	[Route.System]: m.this_late_gadfly_sail
 };

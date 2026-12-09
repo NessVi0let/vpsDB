@@ -16,12 +16,24 @@
 	interface Props {
 		tags: string[];
 		tagMeta: Record<string, FilterTagMeta>;
-		name: string;
+		name?: string;
 		id?: string;
+		maxTags?: number;
+		preserveAlias?: boolean;
+		placeholder?: string;
 		onadd?: (slug: string) => void;
 	}
 
-	let { tags = $bindable([]), tagMeta = $bindable({}), name, id, onadd }: Props = $props();
+	let {
+		tags = $bindable([]),
+		tagMeta = $bindable({}),
+		name = '',
+		id,
+		maxTags,
+		preserveAlias = false,
+		placeholder = '',
+		onadd
+	}: Props = $props();
 
 	let inputEl: HTMLInputElement | undefined;
 	let inputText = $state('');
@@ -59,8 +71,12 @@
 		} else {
 			void fetchTagMeta(slug);
 		}
-		if (!tags.includes(slug)) {
-			tags = [...tags, slug];
+		if (maxTags === 1) {
+			tags = [slug];
+		} else if (!tags.includes(slug)) {
+			if (!maxTags || tags.length < maxTags) {
+				tags = [...tags, slug];
+			}
 		}
 		onadd?.(slug);
 	};
@@ -133,8 +149,9 @@
 			| components['schemas']['TagWorkSearchResultSchema']
 			| components['schemas']['TagSongSearchResultSchema']
 	) => {
-		const canonical = 'aliased_to' in tag && tag.aliased_to ? tag.aliased_to : tag;
-		const slug = getTagDisplaySlug(canonical);
+		const canonical =
+			!preserveAlias && 'aliased_to' in tag && tag.aliased_to ? tag.aliased_to : tag;
+		const slug = preserveAlias ? tag.slug : getTagDisplaySlug(canonical);
 		addSlug(slug, {
 			name: canonical.name,
 			slug: canonical.slug,
@@ -208,6 +225,7 @@
 				type="text"
 				class="w-full border-0! bg-transparent! p-0 outline-none"
 				autocomplete="off"
+				placeholder={tags.length === 0 ? placeholder : ''}
 				bind:this={inputEl}
 				bind:value={inputText}
 				oninput={search}
@@ -230,7 +248,7 @@
 		</div>
 	</div>
 
-	{#if tags.length > 0}
+	{#if name && tags.length > 0}
 		<input type="hidden" {name} value={tags.join(' ')} />
 	{/if}
 

@@ -215,15 +215,8 @@
 	]}
 >
 	<form target="_self" method="get" onsubmit={handleSubmit}>
-		<div class="flex flex-wrap items-center gap-1">
-			<input
-				type="text"
-				name="query"
-				placeholder="{m.mean_top_antelope_love()}..."
-				bind:value={query}
-			/>
-			<input type="submit" value={m.mean_top_antelope_love()} />
-			<span class="ml-2 inline-flex">
+		<div class="mb-3 flex flex-wrap items-center gap-2">
+			<span class="inline-flex">
 				<button
 					type="button"
 					class={['mode-btn', { active: searchMode === 'simple' }]}
@@ -240,6 +233,16 @@
 					{m.work_search_mode_advanced()}
 				</button>
 			</span>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-1">
+			<input
+				type="text"
+				name="query"
+				placeholder="{m.mean_top_antelope_love()}..."
+				bind:value={query}
+			/>
+			<input type="submit" value={m.mean_top_antelope_love()} />
 			{#if hasActiveFilters}
 				<a href="/work" class="text-otodb-content-faint ml-2" onclick={handleClear}
 					>{m.work_search_clear()}</a
@@ -248,7 +251,7 @@
 		</div>
 
 		{#if searchMode === 'simple'}
-			<div class="flex flex-wrap items-end gap-4">
+			<div class="mt-2 flex flex-wrap items-end gap-4">
 				<div class="flex flex-col">
 					<label for="work-sort">{m.good_heavy_mayfly_spin()}</label>
 					<div class="flex items-center gap-1">

@@ -207,6 +207,10 @@ class RequestActions(OtodbIntegerEnum):
 	TAGWORK_UNDEPRECATE = 4
 	TAGWORK_PARENT = 5
 	TAGWORK_UNPARENT = 6
+	MEDIAWORK_ATTACHTAG = 7
+	MEDIAWORK_DETACHTAG = 8
+	TAGWORK_MASS_ATTACH = 9
+	TAGWORK_MASS_DETACH = 10
 
 
 class MimeType(OtodbIntegerEnum):
@@ -339,6 +343,8 @@ class Route(OtodbIntegerEnum):
 
 	WIKI_EDIT = 70, 'Wiki Edit'
 
+	BULK_REQUEST = 80, 'Bulk Request'
+
 	ROLLBACK = 100, 'Rollback'
 	SYSTEM = 10000, 'System'
 
@@ -375,6 +381,7 @@ class ErrorCode(OtodbIntegerEnum):
 	MAX_THREAD_LEVEL = 10024
 	ONLY_WORK_SOURCE = 10025
 	CANNOT_MERGE_WITH_SELF = 10026
+	INVALID_BULK_REQUEST = 10027
 
 
 class Preferences(OtodbIntegerEnum):

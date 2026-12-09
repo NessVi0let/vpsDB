@@ -209,6 +209,8 @@ const baseData = {
 	tab: 'all' as const,
 	queue: { items: queueWorks('all'), count: queueCount },
 	sources: null,
+	requests: null,
+	pendingRequestCount: 0,
 	counts: [0, 0, 0, 0] as [number, number, number, number]
 };
 

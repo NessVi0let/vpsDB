@@ -49,6 +49,13 @@ const errorCodeMessages: Partial<Record<ErrorCode, (payload: ErrorPayload) => st
 					slug: payload.slug,
 					result: payload.result
 				})
+			: null,
+	[ErrorCode.Invalid_Bulk_Request]: (payload) =>
+		typeof payload.line === 'number' && typeof payload.detail === 'string'
+			? m.error_invalid_bulk_request({
+					line: payload.line,
+					detail: payload.detail
+				})
 			: null
 };
 

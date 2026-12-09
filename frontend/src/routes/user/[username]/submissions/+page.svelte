@@ -93,7 +93,7 @@
 				</tr>
 			</tbody>
 		</table>
-		<input type="submit" />
+		<input type="submit" value={m.mean_top_antelope_love()} class="mt-2" />
 	</form>
 	<hr class="my-2" />
 	<h2>{SubmissionStandingNames[standing]()}</h2>

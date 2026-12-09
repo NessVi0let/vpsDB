@@ -130,7 +130,8 @@
 				{@render link(`/user/${user.username}`, m.petty_basic_sheep_win())}
 				{@render link(`/user/${user.username}/lists`, m.jumpy_honest_mole_exhale())}
 				{@render link(`/user/${user.username}/submissions`, m.flaky_gross_marlin_evoke())}
-				{@render link(`/request/new`, m.muddy_tough_swan_view())}
+				{@render link(`/request`, m.bulk_request_list_title())}
+				{@render link(`/request/new`, `> ${m.muddy_tough_swan_view()}`)}
 				{@render link(`/settings`, m.orange_born_seal_ascend())}
 				<li class="mt-4">
 					<form method="POST" action="/logout">

@@ -42,7 +42,7 @@
 				{m.nice_close_goldfish_taste()}
 			</option>
 		</select>
-		<input type="submit" />
+		<input type="submit" value={m.mean_top_antelope_love()} />
 	</form>
 
 	{#if data.results.items.length === 0}

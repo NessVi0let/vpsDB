@@ -12,6 +12,7 @@ import {
 	Platform,
 	PostEntities,
 	Rating,
+	RequestActions as RequestActionsEnum,
 	SongRelationTypes,
 	SongTagCategory,
 	Status,
@@ -172,13 +173,36 @@ export const buildEntityRoutes = (type: EntityModelType, id: string) =>
 	`/${EntityModelRoutes[type]}/${id}`;
 
 export const RequestActions = {
-	1: 'worktag:alias',
-	2: 'worktag:unalias',
-	3: 'worktag:deprecate',
-	4: 'worktag:undeprecate',
-	5: 'worktag:parent',
-	6: 'worktag:unparent'
-} as const;
+	[RequestActionsEnum.Tagwork_Alias]: 'worktag:alias',
+	[RequestActionsEnum.Tagwork_Unalias]: 'worktag:unalias',
+	[RequestActionsEnum.Tagwork_Deprecate]: 'worktag:deprecate',
+	[RequestActionsEnum.Tagwork_Undeprecate]: 'worktag:undeprecate',
+	[RequestActionsEnum.Tagwork_Parent]: 'worktag:parent',
+	[RequestActionsEnum.Tagwork_Unparent]: 'worktag:unparent',
+	[RequestActionsEnum.Mediawork_Attachtag]: 'work:attach-tag',
+	[RequestActionsEnum.Mediawork_Detachtag]: 'work:detach-tag',
+	[RequestActionsEnum.Tagwork_Mass_Attach]: 'worktag:mass-attach',
+	[RequestActionsEnum.Tagwork_Mass_Detach]: 'worktag:mass-detach'
+} as const satisfies Record<RequestActionsEnum, string>;
+
+export const BulkRequestStatusNames = {
+	[Status.Pending]: m.bulk_status_pending,
+	[Status.Approved]: m.bulk_status_approved,
+	[Status.Delisted]: m.bulk_status_delisted
+} as const satisfies Record<Status, () => string>;
+
+export const RequestActionNames = {
+	[RequestActionsEnum.Tagwork_Mass_Attach]: m.bulk_action_mass_attach,
+	[RequestActionsEnum.Tagwork_Mass_Detach]: m.bulk_action_mass_detach,
+	[RequestActionsEnum.Mediawork_Attachtag]: m.bulk_action_work_attach,
+	[RequestActionsEnum.Mediawork_Detachtag]: m.bulk_action_work_detach,
+	[RequestActionsEnum.Tagwork_Alias]: m.bulk_action_alias,
+	[RequestActionsEnum.Tagwork_Unalias]: m.bulk_action_unalias,
+	[RequestActionsEnum.Tagwork_Parent]: m.bulk_action_parent,
+	[RequestActionsEnum.Tagwork_Unparent]: m.bulk_action_unparent,
+	[RequestActionsEnum.Tagwork_Deprecate]: m.bulk_action_deprecate,
+	[RequestActionsEnum.Tagwork_Undeprecate]: m.bulk_action_undeprecate
+} as const satisfies Record<RequestActionsEnum, () => string>;
 
 export type Enum<E> = Record<keyof E, number | string> & { [k: number]: string };
 export const enumValues = <E extends Enum<E>>(Enum: E): E[keyof E][] => {

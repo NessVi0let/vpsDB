@@ -1,10 +1,12 @@
 <script lang="ts">
 	import WorkCard from '$lib/WorkCard.svelte';
 	import Pager from '$lib/Pager.svelte';
+	import Time from '$lib/Time.svelte';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import client from '$lib/api';
 	import { dirtyClick } from '$lib/dirty';
+	import { RequestActionNames } from '$lib/enums';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { data } = $props();
@@ -18,7 +20,12 @@
 		{ key: 'pending', label: m.such_actual_okapi_dare(), count: data.counts[0] },
 		{ key: 'flagged', label: m.tangy_busy_liger_burn(), count: data.counts[1] },
 		{ key: 'appealed', label: m.brief_flat_bullock_dance(), count: data.counts[2] },
-		{ key: 'sources', label: m.suave_gray_stork_type(), count: data.counts[3] }
+		{ key: 'sources', label: m.suave_gray_stork_type(), count: data.counts[3] },
+		{
+			key: 'requests',
+			label: m.bulk_request_list_title(),
+			count: data.pendingRequestCount
+		}
 	]);
 
 	const approveSource = async (sourceId: string) => {
@@ -43,7 +50,7 @@
 	};
 </script>
 
-<div class="mb-4 flex gap-2">
+<div class="mb-4 flex flex-wrap gap-2">
 	{#each tabs as tab (tab.key)}
 		<a
 			href="?tab={tab.key}"
@@ -57,7 +64,61 @@
 	{/each}
 </div>
 
-{#if data.tab === 'sources' && data.sources}
+{#if data.tab === 'requests' && data.requests}
+	{#if data.requests.items.length === 0}
+		<p>{m.bulk_request_list_empty()}</p>
+	{:else}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<thead>
+					<tr>
+						<th>{m.bulk_request_col_id()}</th>
+						<th>{m.bulk_request_col_summary()}</th>
+						<th>{m.bulk_request_col_requester()}</th>
+						<th>{m.bulk_request_col_created()}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.requests.items as item (item.id)}
+						<tr>
+							<td class="whitespace-nowrap">
+								<a href="/request/{item.id}" class="font-bold">#{item.id}</a>
+							</td>
+							<td>
+								<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+									<a href="/request/{item.id}">
+										{m.bulk_request_item_count({ count: item.item_count })}
+									</a>
+									<span class="text-otodb-content-faint">
+										({item.commands.map((cmd) => RequestActionNames[cmd]()).join(' / ')})
+									</span>
+								</div>
+								{#if item.description}
+									<p class="text-otodb-content-faint mt-1 line-clamp-2 text-sm">
+										{item.description}
+									</p>
+								{/if}
+							</td>
+							<td class="whitespace-nowrap">
+								<a href="/user/{item.user.username}">{item.user.username}</a>
+							</td>
+							<td class="whitespace-nowrap">
+								<Time date={item.created_at} format="relative" />
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		{#if data.requests.count > data.batchSize}
+			<Pager
+				n_count={data.requests.count}
+				page_size={data.batchSize}
+				base_url={page.url.toString()}
+			/>
+		{/if}
+	{/if}
+{:else if data.tab === 'sources' && data.sources}
 	{#if data.sources.items.length === 0}
 		<p>{m.proud_orange_parrot_amuse()}</p>
 	{:else}

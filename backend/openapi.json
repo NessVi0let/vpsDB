@@ -6113,17 +6113,7 @@
       "post": {
         "operationId": "otodb_api_requests_make_bulk",
         "summary": "Make Bulk",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "s",
-            "schema": {
-              "title": "S",
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "OK",
@@ -6135,7 +6125,27 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBulkRequestPayload"
+              }
+            }
+          },
+          "required": true
         },
         "security": [
           {
@@ -6170,6 +6180,26 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6177,6 +6207,80 @@
             "SessionAuth": []
           }
         ]
+      }
+    },
+    "/api/request/list": {
+      "get": {
+        "operationId": "otodb_api_requests_list_requests",
+        "summary": "List Requests",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Status"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Username"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "maximum": 30,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedBulkRequestListItemSchema"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/request/request": {
@@ -6447,7 +6551,8 @@
           10023,
           10024,
           10025,
-          10026
+          10026,
+          10027
         ],
         "title": "ErrorCode",
         "type": "integer",
@@ -6480,7 +6585,8 @@
           "Captcha Failed",
           "Max Thread Level",
           "Only Work Source",
-          "Cannot Merge With Self"
+          "Cannot Merge With Self",
+          "Invalid Bulk Request"
         ]
       },
       "LoginRequestSchema": {
@@ -9532,6 +9638,7 @@
           66,
           67,
           70,
+          80,
           100,
           10000
         ],
@@ -9568,6 +9675,7 @@
           "Work Source Update",
           "Work Source Set Segments",
           "Wiki Edit",
+          "Bulk Request",
           "Rollback",
           "System"
         ]
@@ -12010,8 +12118,148 @@
         "title": "PagedRevisionSchema",
         "type": "object"
       },
+      "CreateBulkRequestPayload": {
+        "properties": {
+          "script": {
+            "title": "Script",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "script"
+        ],
+        "title": "CreateBulkRequestPayload",
+        "type": "object"
+      },
+      "BulkRequestListItemSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/ProfileSchema"
+          },
+          "processed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/RequestActions"
+            },
+            "title": "Commands",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "user",
+          "processed_by",
+          "status",
+          "description",
+          "created_at",
+          "processed_at",
+          "item_count",
+          "commands"
+        ],
+        "title": "BulkRequestListItemSchema",
+        "type": "object"
+      },
+      "PagedBulkRequestListItemSchema": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BulkRequestListItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "count"
+        ],
+        "title": "PagedBulkRequestListItemSchema",
+        "type": "object"
+      },
+      "RequestActions": {
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "title": "RequestActions",
+        "type": "integer",
+        "x-enum-varnames": [
+          "Tagwork Alias",
+          "Tagwork Unalias",
+          "Tagwork Deprecate",
+          "Tagwork Undeprecate",
+          "Tagwork Parent",
+          "Tagwork Unparent",
+          "Mediawork Attachtag",
+          "Mediawork Detachtag",
+          "Tagwork Mass Attach",
+          "Tagwork Mass Detach"
+        ]
+      },
       "BulkRequestSchema": {
         "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
           "requests": {
             "items": {
               "$ref": "#/components/schemas/RequestSchema"
@@ -12034,76 +12282,123 @@
           },
           "status": {
             "$ref": "#/components/schemas/Status"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "script": {
+            "title": "Script",
+            "type": "string"
           }
         },
         "required": [
+          "id",
           "requests",
           "user",
           "processed_by",
-          "status"
+          "status",
+          "description",
+          "created_at",
+          "processed_at",
+          "script"
         ],
         "title": "BulkRequestSchema",
         "type": "object"
       },
       "RequestSchema": {
         "properties": {
+          "command": {
+            "$ref": "#/components/schemas/RequestActions"
+          },
           "A": {
-            "maxItems": 2,
-            "minItems": 2,
-            "prefixItems": [
+            "anyOf": [
               {
-                "type": "string"
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/TagWorkSchema"
+                      },
+                      {
+                        "$ref": "#/components/schemas/SlimWorkSchema"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
               },
               {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/TagWorkSchema"
-                  },
-                  {
-                    "$ref": "#/components/schemas/WorkSchema"
-                  },
-                  {
-                    "$ref": "#/components/schemas/WorkSourceSchema"
-                  }
-                ]
+                "type": "null"
               }
             ],
-            "title": "A",
-            "type": "array"
+            "title": "A"
           },
           "B": {
-            "maxItems": 2,
-            "minItems": 2,
-            "prefixItems": [
+            "anyOf": [
               {
-                "type": "string"
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/TagWorkSchema"
+                      },
+                      {
+                        "$ref": "#/components/schemas/SlimWorkSchema"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array"
               },
               {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/TagWorkSchema"
-                  },
-                  {
-                    "$ref": "#/components/schemas/WorkSchema"
-                  },
-                  {
-                    "$ref": "#/components/schemas/WorkSourceSchema"
-                  }
-                ]
+                "type": "null"
               }
             ],
-            "title": "B",
-            "type": "array"
+            "title": "B"
           },
-          "command": {
-            "title": "Command",
-            "type": "integer"
+          "affected_work_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected Work Count"
           }
         },
         "required": [
-          "A",
-          "B",
-          "command"
+          "command",
+          "A"
         ],
         "title": "RequestSchema",
         "type": "object"
