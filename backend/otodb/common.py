@@ -69,7 +69,7 @@ def slugify_tag(s: str):
 
 
 _UNSET = object()
-_ydl_lock = threading.Lock()
+_ydl_lock = threading.RLock()
 _ydl: YoutubeDL | None = None
 _ydl_playlist: YoutubeDL | None = None
 _jar: MozillaCookieJar | None = None

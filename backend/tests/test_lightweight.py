@@ -155,6 +155,18 @@ class TestLazyYtdlp:
 		assert common._jar is None
 		assert common._ydl is None
 
+	def test_get_ydl_and_playlist_initialize_from_cold_state(self):
+		common._platform_extractors = None
+		common._ydl_playlist = None
+		reset_cookies(None)
+
+		ydl_instance = common._get_ydl()
+		assert ydl_instance is not None
+		assert common._platform_extractors is not None
+
+		playlist_instance = common._get_ydl_playlist()
+		assert playlist_instance is not None
+
 
 @pytest.mark.django_db
 class TestThumbnailStorageAndCommands:
