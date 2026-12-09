@@ -52,7 +52,7 @@ ENV OTODB_HASH=${OTODB_HASH} \
     GRANIAN_INTERFACE=asgi \
     GRANIAN_HOST=0.0.0.0 \
     GRANIAN_PORT=8000 \
-    GRANIAN_WORKERS=4
+    GRANIAN_WORKERS=2
 
 EXPOSE 8000
 CMD ["sh", "-c", "cp -r static/. /srv/static/ && python manage.py migrate && exec granian gateway:application"]

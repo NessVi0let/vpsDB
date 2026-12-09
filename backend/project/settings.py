@@ -164,7 +164,7 @@ else:
 		DATABASE['PORT'] = os.environ['OTODB_DB_PORT']
 		DATABASE['CONN_MAX_AGE'] = 0
 		DATABASE['OPTIONS']['pool'] = {
-			'min_size': int(os.environ.get('OTODB_DB_POOL_MIN_SIZE', '4')),
+			'min_size': int(os.environ.get('OTODB_DB_POOL_MIN_SIZE', '1')),
 			'max_size': int(os.environ.get('OTODB_DB_POOL_MAX_SIZE', '16')),
 			'timeout': int(os.environ.get('OTODB_DB_POOL_TIMEOUT', '10')),
 			'max_lifetime': int(os.environ.get('OTODB_DB_POOL_MAX_LIFETIME', '1800')),

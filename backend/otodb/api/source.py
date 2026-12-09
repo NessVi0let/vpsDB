@@ -334,7 +334,7 @@ def extract_source_tag_suggestions(src: WorkSource):
 	if not hasattr(src, 'info_payload'):
 		return [], [], []
 
-	info = process_video_info(src.info_payload.payload, src.url)
+	info = process_video_info(src.info_payload.payload, src.url, fetch_thumb_mime=False)
 	if info is None:
 		return [], [], []
 	raw_tags = info.get('tags', [])

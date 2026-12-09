@@ -5,6 +5,8 @@
 }
 
 example.com {
+	encode zstd gzip
+
 	header {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
@@ -14,11 +16,14 @@ example.com {
 	}
 
 	handle /media/* {
+		@thumbs path /media/t/*
+		header @thumbs Cache-Control "public, max-age=31536000, immutable"
 		root * /app
 		file_server
 	}
 
 	handle_path /static/* {
+		header Cache-Control "public, max-age=86400"
 		root * /srv/static
 		file_server
 	}

@@ -8,7 +8,7 @@
 </script>
 
 {#if thumbnail}
-	<img src={thumbnail} {alt} class={[props.class]} />
+	<img src={thumbnail} {alt} loading="lazy" decoding="async" class={[props.class]} />
 {:else}
 	<div
 		class={[

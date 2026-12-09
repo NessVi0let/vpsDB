@@ -8,8 +8,9 @@ from django.db import models
 
 from otodb.common import (
 	clean_description,
-	fetch_thumbnail_bytes,
-	fetch_thumbnail_mime_type,
+	fetch_thumbnail,
+	optimize_thumbnail_bytes,
+	slim_info_payload,
 )
 from otodb.storage_manager import storage_manager
 
@@ -117,19 +118,20 @@ class WorkSource(RevisionTrackedModel):
 			self.description = info['description']
 			self.uploader_id = info['uploader_id']
 			self.thumbnail_url = info.get('thumb', self.thumbnail_url)
-			self.thumbnail_mime = info.get('thumb_mime', self.thumbnail_mime)
+			if info.get('thumb_mime') is not None:
+				self.thumbnail_mime = info['thumb_mime']
 			self.work_width = info.get('work_width', self.work_width)
 			self.work_height = info.get('work_height', self.work_height)
 			self.work_duration = info.get('work_duration', self.work_duration)
 
 			# Re-upload thumbnail to CDN for non-cached refreshes
-			if self.thumbnail_url and self.thumbnail_mime:
+			if self.thumbnail_url:
 				self.save_thumbnail()
 
 			if full_info is not None:
 				self.work_status = WorkStatus.AVAILABLE
 				WorkSourceInfoPayload.objects.update_or_create(
-					source=self, defaults={'payload': full_info}
+					source=self, defaults={'payload': slim_info_payload(full_info)}
 				)
 
 		else:
@@ -141,22 +143,26 @@ class WorkSource(RevisionTrackedModel):
 		self.save()
 
 	def save_thumbnail(self) -> bool:
-		if not self.thumbnail_mime and self.thumbnail_url:
-			self.thumbnail_mime = fetch_thumbnail_mime_type(self.thumbnail_url)
-		if not self.thumbnail_url or not self.thumbnail_mime:
+		if not self.thumbnail_url:
 			return False
 		try:
-			content = fetch_thumbnail_bytes(self.thumbnail_url, timeout=10)
+			content, detected_mime = fetch_thumbnail(self.thumbnail_url, timeout=10)
+			content, mime = optimize_thumbnail_bytes(
+				content, detected_mime or self.thumbnail_mime
+			)
+			if not mime:
+				return False
 
+			self.thumbnail_mime = mime
 			self.thumbnail_hash = hashlib.sha256(content).hexdigest()
 			if storage_manager.exists(self.thumbnail_path):
-				self.save(update_fields=['thumbnail_hash'])
+				self.save(update_fields=['thumbnail_hash', 'thumbnail_mime'])
 				return True
 
 			path = storage_manager.save(content, self.thumbnail_path)
 
 			if path:
-				self.save(update_fields=['thumbnail_hash'])
+				self.save(update_fields=['thumbnail_hash', 'thumbnail_mime'])
 				return True
 			else:
 				logger.error(f'Failed to upload thumbnail for WorkSource {self.pk}')
@@ -185,16 +191,15 @@ class WorkSource(RevisionTrackedModel):
 		    WorkSource or None if failed
 		"""
 		from otodb.common import (
-			fetch_thumbnail_mime_type,
+			get_platform_extractors,
 			make_video_url,
-			platform_extractors,
 		)
 
 		# Handle unavailable sources
 		if info is None and metadata is not None:
 			platform = source_id = canonical_url = None
 			try:
-				for platform, extractor in platform_extractors:
+				for platform, extractor in get_platform_extractors():
 					if extractor.suitable(url):
 						if platform == Platform.SOUNDCLOUD:
 							# Can't get source ID from URL alone for SoundCloud
@@ -221,11 +226,6 @@ class WorkSource(RevisionTrackedModel):
 			published_date = metadata.get('published_date') if metadata else None
 			thumbnail_url = metadata.get('thumbnail_url') if metadata else None
 
-			# Fetch thumbnail mime type if URL is provided
-			thumb_mime = (
-				fetch_thumbnail_mime_type(thumbnail_url) if thumbnail_url else None
-			)
-
 			info = {
 				'site': platform,
 				'id': source_id,
@@ -239,7 +239,7 @@ class WorkSource(RevisionTrackedModel):
 				else None,
 				'uploader_id': metadata.get('uploader_id') if metadata else None,
 				'thumb': thumbnail_url,
-				'thumb_mime': thumb_mime,
+				'thumb_mime': None,
 				'work_width': metadata.get('work_width') if metadata else None,
 				'work_height': metadata.get('work_height') if metadata else None,
 				'work_duration': metadata.get('work_duration') if metadata else None,
@@ -279,9 +279,11 @@ class WorkSource(RevisionTrackedModel):
 
 		if created:
 			if full_info is not None:
-				WorkSourceInfoPayload.objects.create(source=src, payload=full_info)
+				WorkSourceInfoPayload.objects.create(
+					source=src, payload=slim_info_payload(full_info)
+				)
 
-			if src.thumbnail_url and src.thumbnail_mime:
+			if src.thumbnail_url:
 				src.save_thumbnail()
 
 		return src
