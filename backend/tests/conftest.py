@@ -106,6 +106,15 @@ def editor(db):
 	)
 
 
+@pytest.fixture
+def admin(db):
+	"""Create an admin user for testing."""
+	_advance_account_sequence()
+	return Account.objects.create_user(
+		'admin', 'admin@test.com', password='admin_pass', level=Account.Levels.ADMIN
+	)
+
+
 # Client fixtures
 @pytest.fixture
 def work_client(member):
