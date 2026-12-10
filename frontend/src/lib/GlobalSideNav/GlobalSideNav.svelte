@@ -26,11 +26,42 @@
 	let search_type = $state<'work' | 'tag' | 'list'>('work');
 
 	let isSidebarOpen = $state(false);
+	let navEl: HTMLElement | undefined = $state();
 	// If JS is unavailable, gets collapsed on navigation (above)
 	// If JS is available, gets collapsed (below)
 	const closeSidebar = () => {
 		isSidebarOpen = false;
 	};
+
+	$effect(() => {
+		const el = navEl;
+		// Re-sync after client-side route changes as well
+		void page.url.pathname;
+		if (!el) return;
+
+		let rafId: number | null = null;
+		const syncMaxHeight = () => {
+			rafId = null;
+			const rawTop = Math.round(el.getBoundingClientRect().top);
+			const maxTop = Math.max(16, window.innerHeight - 160);
+			const top = Math.max(16, Math.min(rawTop, maxTop));
+			el.style.setProperty('--nav-top', `${top}px`);
+		};
+		const scheduleSync = () => {
+			if (rafId !== null) return;
+			rafId = requestAnimationFrame(syncMaxHeight);
+		};
+
+		syncMaxHeight();
+		window.addEventListener('scroll', scheduleSync, { passive: true });
+		window.addEventListener('resize', scheduleSync, { passive: true });
+
+		return () => {
+			if (rafId !== null) cancelAnimationFrame(rafId);
+			window.removeEventListener('scroll', scheduleSync);
+			window.removeEventListener('resize', scheduleSync);
+		};
+	});
 </script>
 
 {#snippet link(pathname: string, title: string)}
@@ -53,7 +84,8 @@
 	<span class="icon-[gravity-ui--bars] m-auto size-6" aria-hidden="true"></span>
 </label>
 <nav
-	class="bg-otodb-bg-faint/90 fixed top-0 left-0 z-3 m-0 hidden h-full max-w-[85vw] flex-col gap-y-2 overflow-y-auto p-8 peer-checked:flex md:visible md:sticky md:top-4 md:z-auto md:flex md:h-auto md:max-h-[calc(100dvh-2rem)] md:w-[16.5rem] md:min-w-[16.5rem] md:shrink-0 md:overscroll-contain md:bg-transparent md:py-0 md:pr-2 md:pl-0 md:after:content-none"
+	bind:this={navEl}
+	class="bg-otodb-bg-faint/90 fixed top-0 left-0 z-3 m-0 hidden h-full max-w-[85vw] flex-col gap-y-2 overflow-y-auto p-8 peer-checked:flex md:visible md:sticky md:top-4 md:z-auto md:flex md:h-auto md:w-[16.5rem] md:min-w-[16.5rem] md:shrink-0 md:overscroll-contain md:bg-transparent md:py-0 md:pr-2 md:pl-0 md:after:content-none"
 >
 	<form target="_self" method="get" action="/{search_type}" class="flex w-full">
 		<select bind:value={search_type} class="bg-otodb-bg-faint/75 shrink-0 pl-1">
@@ -204,6 +236,7 @@
 	}
 	@media (min-width: 768px) {
 		nav {
+			max-height: calc(100dvh - var(--nav-top, 1rem) - 1rem);
 			scrollbar-width: thin;
 			scrollbar-color: var(--otodb-color-content-faint) transparent;
 		}
