@@ -256,6 +256,319 @@
         ]
       }
     },
+    "/api/auth/oauth/providers": {
+      "get": {
+        "operationId": "otodb_api_oauth_list_oauth_providers",
+        "summary": "List Oauth Providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthProvidersSchema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/oauth/start": {
+      "post": {
+        "operationId": "otodb_api_oauth_start_oauth",
+        "summary": "Start Oauth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStartResponseSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthStartRequestSchema"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/auth/oauth/{provider}/callback": {
+      "get": {
+        "operationId": "otodb_api_oauth_oauth_callback",
+        "summary": "Oauth Callback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "schema": {
+              "$ref": "#/components/schemas/OAuthProvider"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/auth/oauth/pending": {
+      "get": {
+        "operationId": "otodb_api_oauth_get_pending_oauth_signup",
+        "summary": "Get Pending Oauth Signup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthPendingSchema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/oauth/complete": {
+      "post": {
+        "operationId": "otodb_api_oauth_complete_oauth_signup",
+        "summary": "Complete Oauth Signup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthCompleteResponseSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthCompleteRequestSchema"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/auth/oauth/connections": {
+      "get": {
+        "operationId": "otodb_api_oauth_get_oauth_connections",
+        "summary": "Get Oauth Connections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthConnectionsSchema"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/oauth/disconnect": {
+      "post": {
+        "operationId": "otodb_api_oauth_disconnect_oauth",
+        "summary": "Disconnect Oauth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthConnectionsSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthDisconnectRequestSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/work/query_external": {
       "get": {
         "operationId": "otodb_api_work_query_external",
@@ -6552,7 +6865,12 @@
           10024,
           10025,
           10026,
-          10027
+          10027,
+          10028,
+          10029,
+          10030,
+          10031,
+          10032
         ],
         "title": "ErrorCode",
         "type": "integer",
@@ -6586,7 +6904,12 @@
           "Max Thread Level",
           "Only Work Source",
           "Cannot Merge With Self",
-          "Invalid Bulk Request"
+          "Invalid Bulk Request",
+          "Oauth Provider Disabled",
+          "Oauth Already Linked",
+          "Oauth Last Auth Method",
+          "Oauth Disconnect Forbidden",
+          "Oauth Pending Expired"
         ]
       },
       "LoginRequestSchema": {
@@ -6784,8 +7107,15 @@
             "type": "string"
           },
           "email": {
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "invite": {
             "anyOf": [
@@ -6812,8 +7142,7 @@
         },
         "required": [
           "username",
-          "password",
-          "email"
+          "password"
         ],
         "title": "RegisterRequestSchema",
         "type": "object"
@@ -6952,6 +7281,201 @@
           "username"
         ],
         "title": "ProfileSchema",
+        "type": "object"
+      },
+      "OAuthProvider": {
+        "enum": [
+          "google",
+          "discord"
+        ],
+        "title": "OAuthProvider",
+        "type": "string"
+      },
+      "OAuthProvidersSchema": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/OAuthProvider"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers"
+        ],
+        "title": "OAuthProvidersSchema",
+        "type": "object"
+      },
+      "OAuthStartResponseSchema": {
+        "properties": {
+          "authorize_url": {
+            "title": "Authorize Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorize_url"
+        ],
+        "title": "OAuthStartResponseSchema",
+        "type": "object"
+      },
+      "OAuthStartRequestSchema": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/OAuthProvider"
+          },
+          "mode": {
+            "default": "login",
+            "enum": [
+              "login",
+              "connect"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "OAuthStartRequestSchema",
+        "type": "object"
+      },
+      "OAuthPendingSchema": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/OAuthProvider"
+          },
+          "invite_required": {
+            "title": "Invite Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider",
+          "invite_required"
+        ],
+        "title": "OAuthPendingSchema",
+        "type": "object"
+      },
+      "OAuthCompleteResponseSchema": {
+        "properties": {
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          },
+          "next": {
+            "title": "Next",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "username",
+          "next"
+        ],
+        "title": "OAuthCompleteResponseSchema",
+        "type": "object"
+      },
+      "OAuthCompleteRequestSchema": {
+        "properties": {
+          "username": {
+            "title": "Username",
+            "type": "string"
+          },
+          "invite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite"
+          },
+          "turnstile_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turnstile Token"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "OAuthCompleteRequestSchema",
+        "type": "object"
+      },
+      "OAuthConnectionsSchema": {
+        "properties": {
+          "enabled_providers": {
+            "items": {
+              "$ref": "#/components/schemas/OAuthProvider"
+            },
+            "title": "Enabled Providers",
+            "type": "array"
+          },
+          "connected_providers": {
+            "items": {
+              "$ref": "#/components/schemas/OAuthProvider"
+            },
+            "title": "Connected Providers",
+            "type": "array"
+          },
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "can_disconnect": {
+            "title": "Can Disconnect",
+            "type": "boolean"
+          },
+          "is_restricted": {
+            "title": "Is Restricted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled_providers",
+          "connected_providers",
+          "has_password",
+          "can_disconnect",
+          "is_restricted"
+        ],
+        "title": "OAuthConnectionsSchema",
+        "type": "object"
+      },
+      "OAuthDisconnectRequestSchema": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/OAuthProvider"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "OAuthDisconnectRequestSchema",
         "type": "object"
       },
       "ExternalQuery": {

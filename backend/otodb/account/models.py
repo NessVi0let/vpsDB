@@ -9,7 +9,7 @@ from django.db import IntegrityError, models
 from django.urls import reverse
 from django.utils import timezone
 
-from otodb.models.enums import OtodbIntegerEnum
+from otodb.models.enums import OAuthProvider, OtodbIntegerEnum
 
 # Disallow:
 # - RFC 3986 reserved
@@ -28,7 +28,7 @@ class AccountManager(BaseUserManager):
 	def get_by_natural_key(self, username):
 		return self.get(username__iexact=username)
 
-	def create_user(self, username, email, password=None, **extra_fields):
+	def create_user(self, username, email=None, password=None, **extra_fields):
 		if not username:
 			raise ValueError('Users must have a username')
 		username = User.normalize_username(username)
@@ -42,20 +42,25 @@ class AccountManager(BaseUserManager):
 				'Username may not contain whitespace, control characters, or '
 				'symbols such as "@" or "/"'
 			)
-		if not email:
-			raise ValueError('Users must have an email address')
-		try:
-			validate_email(email)
-		except ValidationError:
-			raise ValueError('Invalid email address')
+		normalized_email = (email or '').strip() or None
+		if normalized_email is not None:
+			try:
+				validate_email(normalized_email)
+			except ValidationError:
+				raise ValueError('Invalid email address')
 		if self.filter(username__iexact=username).exists():
 			raise IntegrityError('This username is already taken')
-		user: Account = self.model(username=username, email=email, **extra_fields)
-		user.set_password(password)
+		user: Account = self.model(
+			username=username, email=normalized_email, **extra_fields
+		)
+		if password:
+			user.set_password(password)
+		else:
+			user.set_unusable_password()
 		user.save(using=self._db)
 		return user
 
-	def create_superuser(self, username, email, password=None, **extra_fields):
+	def create_superuser(self, username, email=None, password=None, **extra_fields):
 		if self.filter(username__iexact=username).exists():
 			raise ValueError('This username is already taken')
 		user: Account = self.create_user(username, email, password, **extra_fields)
@@ -96,6 +101,9 @@ class Account(AbstractBaseUser):
 		verbose_name='email address',
 		max_length=255,
 		unique=True,
+		null=True,
+		blank=True,
+		default=None,
 	)
 	level = models.IntegerField(choices=Levels.choices, default=Levels.MEMBER)
 	email_activated = models.BooleanField(default=False)
@@ -107,7 +115,7 @@ class Account(AbstractBaseUser):
 	objects = AccountManager()
 
 	USERNAME_FIELD = 'username'
-	REQUIRED_FIELDS = ['email']
+	REQUIRED_FIELDS = []
 
 	if TYPE_CHECKING:
 		id: int
@@ -116,6 +124,8 @@ class Account(AbstractBaseUser):
 		return self.username
 
 	def save(self, *args, **kwargs):
+		if self.email is not None:
+			self.email = self.email.strip() or None
 		super().save(*args, **kwargs)
 
 	@property
@@ -178,3 +188,32 @@ class Invitation(models.Model):
 	def __str__(self):
 		status = 'Used' if self.used_by is not None else 'Available'
 		return f'{Account.Levels(self.level).label} - {self.secret} ({status})'
+
+
+class SocialAccount(models.Model):
+	"""Minimal OAuth2 identity link storing only provider + opaque provider UID.
+
+	Intentionally stores no email, profile name, avatar, or OAuth tokens.
+	"""
+
+	user = models.ForeignKey(
+		Account, on_delete=models.CASCADE, related_name='social_accounts'
+	)
+	provider = models.CharField(max_length=32, choices=OAuthProvider.choices)
+	provider_uid = models.CharField(max_length=255)
+	created_at = models.DateTimeField(auto_now_add=True)
+
+	class Meta:
+		constraints = [
+			models.UniqueConstraint(
+				fields=['provider', 'provider_uid'],
+				name='unique_social_account_provider_uid',
+			),
+			models.UniqueConstraint(
+				fields=['user', 'provider'],
+				name='unique_social_account_user_provider',
+			),
+		]
+
+	def __str__(self):
+		return f'{self.user.username} ({self.provider})'

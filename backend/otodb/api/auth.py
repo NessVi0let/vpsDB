@@ -34,10 +34,12 @@ from .common import (
 	UserPreferenceSchema,
 	user_is_editor,
 )
+from .oauth import oauth_router
 
 logger = logging.getLogger(__name__)
 
 auth_router = Router()
+auth_router.add_router('/oauth/', oauth_router)
 
 TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
@@ -137,7 +139,7 @@ def logout_endpoint(request: HttpRequest):
 class RegisterRequestSchema(Schema):
 	username: Annotated[str, StringConstraints(strip_whitespace=True)]
 	password: str
-	email: Annotated[str, StringConstraints(strip_whitespace=True)]
+	email: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None
 	invite: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None
 	turnstile_token: str | None = None
 
@@ -162,9 +164,10 @@ def register(request: HttpRequest, body: RegisterRequestSchema):
 		level = Account.Levels.MEMBER
 
 	assert body.password
+	normalized_email = (body.email or '').strip() or None
 	try:
 		user = Account.objects.create_user(
-			body.username, body.email, password=body.password, level=level
+			body.username, email=normalized_email, password=body.password, level=level
 		)
 		if invite_res is not None:
 			invite_res.used_by = user
@@ -301,8 +304,11 @@ class SendResetTokenRequestSchema(Schema):
 @auth_router.put('/reset_password', throttle=[AnonRateThrottle('3/h')])
 def send_reset_password_token(request: HttpRequest, body: SendResetTokenRequestSchema):
 	verify_turnstile(request, body.turnstile_token, 'reset_request')
+	normalized_email = body.email.strip()
+	if not normalized_email:
+		return
 	try:
-		user = Account.objects.get(email=body.email)
+		user = Account.objects.get(email=normalized_email)
 		user.reset_token = get_random_string(120, string.ascii_letters + string.digits)
 		user.save()
 		language = get_user_language(user, request)

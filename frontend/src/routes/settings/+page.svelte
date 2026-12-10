@@ -1,16 +1,41 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import Banner from '$lib/Banner.svelte';
 	import Section from '$lib/Section.svelte';
 	import client from '$lib/api';
 	import { enumValues, VideoPlatformPrefNames } from '$lib/enums.js';
 	import { languages } from '$lib/enums/language.js';
+	import { set_lang } from '$lib/languages.js';
+	import { getOAuthErrorMessage, getOAuthProviderName } from '$lib/oauth';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale, locales } from '$lib/paraglide/runtime';
-	import { ThemePref, VideoPlatformPref } from '$lib/schema.js';
+	import { OAuthProvider, ThemePref, VideoPlatformPref } from '$lib/schema.js';
 	import { themeDisplayOrder, themes } from '$lib/themes/themes.js';
+	import { callSuccessToast } from '$lib/toast';
 	import { getLocalPrefs, updateLocalPrefs } from '$lib/ui.js';
-	import { set_lang } from '$lib/languages.js';
 
-	let { data } = $props();
+	let { data, form } = $props();
+
+	let oauthConnections = $derived(data.oauthConnections);
+	let visibleOAuthProviders = $derived.by(() => {
+		if (!oauthConnections) return [] as OAuthProvider[];
+		const set = new Set<OAuthProvider>([
+			...oauthConnections.enabled_providers,
+			...oauthConnections.connected_providers
+		]);
+		return [OAuthProvider.google, OAuthProvider.discord].filter((p) => set.has(p));
+	});
+	let oauthErrorMessage = $derived(getOAuthErrorMessage(data.oauthError));
+
+	$effect(() => {
+		if (typeof form?.disconnectedProvider === 'string') {
+			callSuccessToast(
+				m.oauth_disconnected_toast({
+					provider: getOAuthProviderName(form.disconnectedProvider)
+				})
+			);
+		}
+	});
 
 	let local_prefs = $state(getLocalPrefs());
 	let current_theme = $state(data.user?.prefs?.THEME ?? local_prefs?.THEME);
@@ -119,5 +144,99 @@
 				<span class="text-otodb-content-fainter italic">{m.tidy_warm_seal_glide()}</span>
 			</div>
 		</div>
+
+		{#if data.user && oauthConnections && visibleOAuthProviders.length > 0}
+			<div class="border-otodb-content-faint border-t pt-6">
+				<h2 class="mb-2 font-bold">{m.settings_oauth_title()}</h2>
+
+				{#if oauthErrorMessage}
+					<Banner variant="danger">
+						<p>{oauthErrorMessage}</p>
+					</Banner>
+				{/if}
+
+				{#if data.oauthConnected}
+					<Banner variant="info">
+						<p>
+							{m.oauth_connected_toast({
+								provider: getOAuthProviderName(data.oauthConnected)
+							})}
+						</p>
+					</Banner>
+				{/if}
+
+				{#if oauthConnections.is_restricted}
+					<Banner variant="warning">
+						<p>{m.settings_oauth_restricted_note()}</p>
+					</Banner>
+				{/if}
+
+				<table class="mt-2">
+					<tbody>
+						{#each visibleOAuthProviders as provider (provider)}
+							{@const isConnected = oauthConnections.connected_providers.includes(provider)}
+							{@const isEnabled = oauthConnections.enabled_providers.includes(provider)}
+							<tr>
+								<th class="whitespace-nowrap">{getOAuthProviderName(provider)}</th>
+								<td class="whitespace-nowrap">
+									{isConnected
+										? m.settings_oauth_status_connected()
+										: m.settings_oauth_status_not_connected()}
+								</td>
+								<td>
+									{#if isConnected}
+										<form
+											method="POST"
+											action="?/oauth_disconnect"
+											use:enhance={({ cancel }) => {
+												if (
+													!confirm(
+														m.settings_oauth_disconnect_confirm({
+															provider: getOAuthProviderName(provider)
+														})
+													)
+												) {
+													cancel();
+												}
+											}}
+										>
+											<input type="hidden" name="provider" value={provider} />
+											<button
+												type="submit"
+												class="px-3 py-1"
+												disabled={!oauthConnections.can_disconnect}
+											>
+												{m.settings_oauth_disconnect()}
+											</button>
+										</form>
+									{:else if isEnabled}
+										<form method="POST" action="?/oauth_connect">
+											<input type="hidden" name="provider" value={provider} />
+											<button
+												type="submit"
+												class="px-3 py-1"
+												disabled={oauthConnections.is_restricted}
+											>
+												{m.settings_oauth_connect()}
+											</button>
+										</form>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+
+				<div class="mt-3 space-y-1">
+					<p class="text-otodb-content-fainter text-xs">
+						{oauthConnections.has_password
+							? m.settings_oauth_password_note_set()
+							: m.settings_oauth_password_note_unset()}
+						<a href="/reset_password" class="ml-1">{m.settings_oauth_set_password_link()}</a>
+					</p>
+					<p class="text-otodb-content-fainter text-xs">{m.oauth_privacy_note()}</p>
+				</div>
+			</div>
+		{/if}
 	</div>
 </Section>

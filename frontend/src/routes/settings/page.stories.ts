@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/sveltekit';
 import { http, HttpResponse } from 'msw';
 import type { ComponentProps } from 'svelte';
 import { m } from '$lib/paraglide/messages.js';
-import { Levels, ThemePref, VideoPlatformPref } from '$lib/schema';
+import { Levels, OAuthProvider, ThemePref, VideoPlatformPref } from '$lib/schema';
 import Page from './+page.svelte';
 
 const handlers = [http.post('*/api/user/prefs', () => new HttpResponse(null, { status: 200 }))];
@@ -10,6 +10,12 @@ const handlers = [http.post('*/api/user/prefs', () => new HttpResponse(null, { s
 const stats = { works: 1234, tags: 567, songs: 89, lists: 42 };
 
 const head = { title: m.flat_small_kitten_race(), noindex: true };
+
+const baseOAuth = {
+	oauthConnections: null,
+	oauthError: null,
+	oauthConnected: null
+};
 
 const loggedInUser = {
 	csrf: 'csrf-token',
@@ -28,7 +34,8 @@ const loggedInUser = {
 const meta = {
 	component: Page,
 	args: {
-		data: { user: null, stats, head }
+		data: { user: null, stats, head, ...baseOAuth },
+		form: undefined
 	},
 	parameters: {
 		msw: { handlers }
@@ -42,7 +49,26 @@ export const Guest: Story = {};
 
 export const LoggedIn: Story = {
 	args: {
-		data: { user: loggedInUser, stats, head }
+		data: { user: loggedInUser, stats, head, ...baseOAuth }
+	}
+};
+
+export const LoggedInWithOAuth: Story = {
+	args: {
+		data: {
+			user: loggedInUser,
+			stats,
+			head,
+			oauthConnections: {
+				enabled_providers: [OAuthProvider.google, OAuthProvider.discord],
+				connected_providers: [OAuthProvider.discord],
+				has_password: true,
+				can_disconnect: true,
+				is_restricted: false
+			},
+			oauthError: null,
+			oauthConnected: null
+		}
 	}
 };
 
@@ -58,7 +84,8 @@ export const LoggedInWithVideoPlatform: Story = {
 				}
 			},
 			stats,
-			head
+			head,
+			...baseOAuth
 		}
 	}
 };

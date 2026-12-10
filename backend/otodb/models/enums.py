@@ -382,6 +382,16 @@ class ErrorCode(OtodbIntegerEnum):
 	ONLY_WORK_SOURCE = 10025
 	CANNOT_MERGE_WITH_SELF = 10026
 	INVALID_BULK_REQUEST = 10027
+	OAUTH_PROVIDER_DISABLED = 10028
+	OAUTH_ALREADY_LINKED = 10029
+	OAUTH_LAST_AUTH_METHOD = 10030
+	OAUTH_DISCONNECT_FORBIDDEN = 10031
+	OAUTH_PENDING_EXPIRED = 10032
+
+
+class OAuthProvider(models.TextChoices):
+	GOOGLE = 'google', 'Google'
+	DISCORD = 'discord', 'Discord'
 
 
 class Preferences(OtodbIntegerEnum):

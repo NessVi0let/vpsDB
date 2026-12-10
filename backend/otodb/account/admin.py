@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
 from django.utils.crypto import get_random_string
 
-from otodb.account.models import Account, Invitation
+from otodb.account.models import Account, Invitation, SocialAccount
 
 
 class UserCreationForm(forms.ModelForm):
@@ -63,11 +63,11 @@ class UserAdmin(BaseUserAdmin):
 	form = UserChangeForm
 	add_form = UserCreationForm
 
-	list_display = ['username', 'email']
-	list_filter = ['level']
+	list_display = ['username', 'email', 'level', 'is_active']
+	list_filter = ['level', 'is_active']
 	fieldsets = [
 		(None, {'fields': ['username', 'email', 'password']}),
-		('Permissions', {'fields': ['level']}),
+		('Permissions', {'fields': ['level', 'is_active']}),
 	]
 	add_fieldsets = [
 		(
@@ -141,8 +141,20 @@ class InvitationAdmin(admin.ModelAdmin):
 		return super().add_view(request, form_url, extra_context)
 
 
+class SocialAccountAdmin(admin.ModelAdmin):
+	list_display = ['user', 'provider', 'provider_uid', 'created_at']
+	list_filter = ['provider', 'created_at']
+	search_fields = ['user__username', 'provider_uid']
+	readonly_fields = ['user', 'provider', 'provider_uid', 'created_at']
+	ordering = ['-created_at']
+
+	def has_add_permission(self, request):
+		return False
+
+
 admin.site.register(Account, UserAdmin)
 admin.site.register(Invitation, InvitationAdmin)
+admin.site.register(SocialAccount, SocialAccountAdmin)
 # Since we're not using Django's built-in permissions,
 # unregister the Group model from admin.
 admin.site.unregister(Group)

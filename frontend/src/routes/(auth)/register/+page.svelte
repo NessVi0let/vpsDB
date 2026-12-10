@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { dirtyEnhance } from '$lib/dirty';
+	import { getOAuthProviderName } from '$lib/oauth';
 	import { m } from '$lib/paraglide/messages.js';
 	import Section from '$lib/Section.svelte';
 	import Turnstile from '$lib/Turnstile.svelte';
 	import { callErrorToast } from '$lib/toast';
 
 	let { form, data } = $props();
+
+	let oauthProviders = $derived(data.oauthProviders ?? []);
 
 	$effect(() => {
 		if (form?.missing) {
@@ -18,13 +21,14 @@
 </script>
 
 <Section title={m.blue_whole_camel_type()}>
-	<form method="POST" use:dirtyEnhance>
+	<form method="POST" action="?/register" use:dirtyEnhance>
 		<table>
 			<tbody>
 				<tr>
 					<th><label for="username">{m.careful_cozy_elk_dare()}</label></th>
 					<td
 						><input
+							id="username"
 							required
 							type="text"
 							name="username"
@@ -40,24 +44,49 @@
 								>{m.tiny_great_robin_commend()} (<a href="/wiki/about">?</a>)</label
 							></th
 						>
-						<td><input required type="text" name="invite" /></td>
+						<td><input id="invite" required type="text" name="invite" /></td>
 					</tr>
 				{/if}
 				<tr>
-					<th><label for="username">{m.moving_funny_spider_feast()}</label></th>
-					<td><input required type="email" name="email" value={form?.email ?? ''} /></td>
+					<th><label for="email">{m.register_email_optional()}</label></th>
+					<td>
+						<input id="email" type="email" name="email" value={form?.email ?? ''} />
+						<p class="text-otodb-content-fainter mt-1 text-xs">
+							{m.register_email_optional_hint()}
+						</p>
+					</td>
 				</tr>
 				<tr>
 					<th><label for="password">{m.vexed_merry_niklas_greet()}</label></th>
-					<td><input required type="password" name="password" /></td>
+					<td><input id="password" required type="password" name="password" /></td>
 				</tr>
 				<tr>
 					<th><label for="confirm">{m.lofty_pretty_maggot_hope()}</label></th>
-					<td><input required type="password" name="confirm" /></td>
+					<td><input id="confirm" required type="password" name="confirm" /></td>
 				</tr>
 			</tbody>
 		</table>
 		<Turnstile action="register" />
-		<input type="submit" value={m.blue_whole_camel_type()} />
+		<div class="mt-2">
+			<input type="submit" value={m.blue_whole_camel_type()} />
+		</div>
 	</form>
+
+	{#if oauthProviders.length > 0}
+		<hr class="my-5" />
+		<div>
+			<h2 class="mb-2 font-bold">{m.oauth_section_or()}</h2>
+			<div class="flex flex-wrap items-center gap-2">
+				{#each oauthProviders as provider (provider)}
+					<form method="POST" action="?/oauth">
+						<input type="hidden" name="provider" value={provider} />
+						<button type="submit" class="px-3 py-1">
+							{m.oauth_continue_with({ provider: getOAuthProviderName(provider) })}
+						</button>
+					</form>
+				{/each}
+			</div>
+			<p class="text-otodb-content-fainter mt-2 text-xs">{m.oauth_privacy_note()}</p>
+		</div>
+	{/if}
 </Section>

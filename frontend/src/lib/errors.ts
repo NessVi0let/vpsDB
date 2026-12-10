@@ -56,7 +56,12 @@ const errorCodeMessages: Partial<Record<ErrorCode, (payload: ErrorPayload) => st
 					line: payload.line,
 					detail: payload.detail
 				})
-			: null
+			: null,
+	[ErrorCode.Oauth_Provider_Disabled]: () => m.error_oauth_provider_disabled(),
+	[ErrorCode.Oauth_Already_Linked]: () => m.error_oauth_already_linked(),
+	[ErrorCode.Oauth_Last_Auth_Method]: () => m.error_oauth_last_auth_method(),
+	[ErrorCode.Oauth_Disconnect_Forbidden]: () => m.error_oauth_disconnect_forbidden(),
+	[ErrorCode.Oauth_Pending_Expired]: () => m.error_oauth_pending_expired()
 };
 
 export const formatApiErrorMessage = (err: ApiError): string =>

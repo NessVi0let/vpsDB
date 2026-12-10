@@ -261,6 +261,7 @@ SESSION_COOKIE_SECURE = OTODB_SECURE_COOKIES
 CSRF_COOKIE_SECURE = OTODB_SECURE_COOKIES
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 CSRF_COOKIE_SAMESITE = 'Lax'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
@@ -271,6 +272,29 @@ OTODB_INVITE_REQUIRED = (
 
 # Captcha
 OTODB_TURNSTILE_SECRET_KEY = os.environ.get('OTODB_TURNSTILE_SECRET_KEY')
+
+# Optional: OAuth2 providers (unset/empty automatically disables the provider)
+OTODB_GOOGLE_CLIENT_ID = (
+	os.environ.get('OTODB_GOOGLE_CLIENT_ID') or os.environ.get('GOOGLE_CLIENT_ID') or ''
+).strip()
+OTODB_GOOGLE_CLIENT_SECRET = (
+	os.environ.get('OTODB_GOOGLE_CLIENT_SECRET')
+	or os.environ.get('GOOGLE_CLIENT_SECRET')
+	or ''
+).strip()
+OTODB_DISCORD_CLIENT_ID = (
+	os.environ.get('OTODB_DISCORD_CLIENT_ID')
+	or os.environ.get('DISCORD_CLIENT_ID')
+	or ''
+).strip()
+OTODB_DISCORD_CLIENT_SECRET = (
+	os.environ.get('OTODB_DISCORD_CLIENT_SECRET')
+	or os.environ.get('DISCORD_CLIENT_SECRET')
+	or ''
+).strip()
+OTODB_OAUTH_REDIRECT_BASE_URL = (
+	(os.environ.get('OTODB_OAUTH_REDIRECT_BASE_URL') or '').strip().rstrip('/')
+)
 
 INTERNAL_API_SECRET = os.environ.get('INTERNAL_API_SECRET')
 

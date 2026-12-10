@@ -1,14 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/sveltekit';
 import { http, HttpResponse } from 'msw';
 import type { ComponentProps } from 'svelte';
-import { ErrorCode } from '$lib/schema';
+import { m } from '$lib/paraglide/messages.js';
+import { ErrorCode, OAuthProvider } from '$lib/schema';
 import Page from './+page.svelte';
 
 const handlers = [http.post('*/api/auth/login', () => HttpResponse.json({}))];
 
+const stats = { works: 1234, tags: 567, songs: 89, lists: 42 };
+const head = { title: m.inner_stale_anteater_walk(), noindex: true };
+const baseData = {
+	user: null,
+	stats,
+	head,
+	oauthProviders: [] as OAuthProvider[],
+	oauthError: null as string | null,
+	from: ''
+};
+
 const meta = {
 	component: Page,
 	args: {
+		data: baseData,
 		form: undefined
 	},
 	parameters: {
@@ -21,12 +34,21 @@ type Story = StoryObj<ComponentProps<typeof Page>>;
 
 export const Default: Story = {};
 
+export const WithOAuthProviders: Story = {
+	args: {
+		data: {
+			...baseData,
+			oauthProviders: [OAuthProvider.google, OAuthProvider.discord]
+		}
+	}
+};
+
 // Mirrors the `fail(400, { username, missing: true })` branch in `+page.server.ts`'s
-// `actions.default`, which the page's own `$effect` turns into an "All fields are
+// `actions.login`, which the page's own `$effect` turns into an "All fields are
 // required." toast.
 export const MissingFields: Story = {
 	args: {
-		form: { username: 'member_user', missing: true }
+		form: { username: 'member_user', missing: true } as ComponentProps<typeof Page>['form']
 	}
 };
 
