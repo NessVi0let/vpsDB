@@ -172,7 +172,7 @@
 		</address>
 	</header>
 
-	<div class="relative mx-auto w-full gap-x-4 px-4 md:flex">
+	<div class="relative mx-auto w-full gap-x-4 px-4 md:flex md:items-start">
 		<GlobalSideNav user={data.user} stats={data.stats} />
 		<div class="min-w-0 grow">
 			<main id="content">

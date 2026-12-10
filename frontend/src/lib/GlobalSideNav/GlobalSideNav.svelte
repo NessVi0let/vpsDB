@@ -53,10 +53,10 @@
 	<span class="icon-[gravity-ui--bars] m-auto size-6" aria-hidden="true"></span>
 </label>
 <nav
-	class="bg-otodb-bg-faint/90 fixed top-0 left-0 z-3 m-0 hidden h-full max-w-[85vw] flex-col gap-y-2 overflow-y-auto p-8 peer-checked:flex md:visible md:relative md:flex md:w-min md:min-w-64 md:bg-transparent md:p-0 md:after:content-none"
+	class="bg-otodb-bg-faint/90 fixed top-0 left-0 z-3 m-0 hidden h-full max-w-[85vw] flex-col gap-y-2 overflow-y-auto p-8 peer-checked:flex md:visible md:sticky md:top-4 md:z-auto md:flex md:h-auto md:max-h-[calc(100dvh-2rem)] md:w-[16.5rem] md:min-w-[16.5rem] md:shrink-0 md:overscroll-contain md:bg-transparent md:py-0 md:pr-2 md:pl-0 md:after:content-none"
 >
 	<form target="_self" method="get" action="/{search_type}" class="flex w-full">
-		<select bind:value={search_type} class="bg-otodb-bg-faint/75 pl-1">
+		<select bind:value={search_type} class="bg-otodb-bg-faint/75 shrink-0 pl-1">
 			<option value="work">{m.grand_merry_fly_succeed()}</option>
 			<option value="tag">{m.empty_legal_chicken_taste()}</option>
 			<option value="list">{m.stale_loose_squid_cut()}</option>
@@ -65,12 +65,12 @@
 			type="text"
 			name="query"
 			placeholder="{m.mean_top_antelope_love()}..."
-			class="bg-otodb-bg-faint/75 border-otodb-content-faint w-[inherit] px-2 py-1"
+			class="bg-otodb-bg-faint/75 border-otodb-content-faint min-w-0 flex-1 px-2 py-1"
 		/>
 		<button
 			type="submit"
 			aria-label={m.mean_top_antelope_love()}
-			class="bg-otodb-bg-faint/75 hover:bg-otodb-bg-fainter/75 px-2"
+			class="bg-otodb-bg-faint/75 hover:bg-otodb-bg-fainter/75 shrink-0 px-2"
 		>
 			<span class="icon-[gravity-ui--magnifier]" aria-hidden="true"></span>
 		</button>
@@ -201,5 +201,11 @@
 <style>
 	input[type='checkbox']:checked ~ label > span {
 		display: none;
+	}
+	@media (min-width: 768px) {
+		nav {
+			scrollbar-width: thin;
+			scrollbar-color: var(--otodb-color-content-faint) transparent;
+		}
 	}
 </style>
