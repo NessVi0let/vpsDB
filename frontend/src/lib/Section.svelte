@@ -23,9 +23,9 @@
 	{#if menuLinks}
 		<menu class="absolute right-0 bottom-[calc(100%-1px)] z-1">
 			<ul class="flex list-none gap-2">
-				{#each menuLinks as { pathname, title }, i (i)}
+				{#each menuLinks as { pathname, title, current }, i (i)}
 					<li
-						aria-current={page.url.pathname.endsWith(encodeURI(pathname))}
+						aria-current={current ?? page.url.pathname.endsWith(encodeURI(pathname))}
 						class="bg-otodb-bg-faint/75 border-otodb-content-faint group relative border px-2"
 					>
 						<a href="/{pathname}" class="no-underline group-aria-current:pointer-events-none"

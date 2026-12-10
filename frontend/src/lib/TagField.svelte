@@ -9,6 +9,9 @@
 		value: string;
 		type: 'work' | 'song';
 		name?: string;
+		id?: string;
+		placeholder?: string;
+		class?: string;
 	}
 	let { value = $bindable(''), type, ...props }: Props = $props();
 

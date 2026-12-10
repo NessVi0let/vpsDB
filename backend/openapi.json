@@ -910,6 +910,258 @@
         }
       }
     },
+    "/api/work/stats/tag_rankings": {
+      "get": {
+        "operationId": "otodb_api_work_stats_tag_rankings",
+        "summary": "Stats Tag Rankings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period_mode",
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "year",
+                "month"
+              ],
+              "title": "Period Mode",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/WorkTagCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "parent_tag",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parent Tag"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include Tags"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "hide_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hide Tags"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "count",
+              "enum": [
+                "count",
+                "rising",
+                "distinctive"
+              ],
+              "title": "Sort",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagRankingResponseSchema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/work/stats/yearly_chart": {
+      "get": {
+        "operationId": "otodb_api_work_stats_yearly_chart",
+        "summary": "Stats Yearly Chart",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/WorkTagCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "parent_tag",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parent Tag"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include Tags"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "hide_tags",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hide Tags"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "top_n",
+            "schema": {
+              "default": 3,
+              "maximum": 10,
+              "minimum": 1,
+              "title": "Top N",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearlyTagChartResponseSchema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/work/work": {
       "get": {
         "operationId": "otodb_api_work_work",
@@ -8098,6 +8350,297 @@
           "points"
         ],
         "title": "WorkStatsResponseSchema",
+        "type": "object"
+      },
+      "TagRankingItemSchema": {
+        "properties": {
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/TagWorkSchema"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "prev_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Count"
+          },
+          "prev_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Rank"
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta"
+          },
+          "is_new": {
+            "default": false,
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "all_time_count": {
+            "title": "All Time Count",
+            "type": "integer"
+          },
+          "distinctiveness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distinctiveness"
+          }
+        },
+        "required": [
+          "rank",
+          "tag",
+          "count",
+          "share",
+          "all_time_count"
+        ],
+        "title": "TagRankingItemSchema",
+        "type": "object"
+      },
+      "TagRankingResponseSchema": {
+        "properties": {
+          "period_mode": {
+            "enum": [
+              "all",
+              "year",
+              "month"
+            ],
+            "title": "Period Mode",
+            "type": "string"
+          },
+          "sort": {
+            "enum": [
+              "count",
+              "rising",
+              "distinctive"
+            ],
+            "title": "Sort",
+            "type": "string"
+          },
+          "selected_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Year"
+          },
+          "selected_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Month"
+          },
+          "prev_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Label"
+          },
+          "available_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Available Years",
+            "type": "array"
+          },
+          "available_months": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Available Months",
+            "type": "array"
+          },
+          "period_work_count": {
+            "title": "Period Work Count",
+            "type": "integer"
+          },
+          "prev_work_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Work Count"
+          },
+          "parent_tag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TagWorkSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_tag_not_found": {
+            "default": false,
+            "title": "Parent Tag Not Found",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TagRankingItemSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "period_mode",
+          "sort",
+          "available_years",
+          "available_months",
+          "period_work_count",
+          "items"
+        ],
+        "title": "TagRankingResponseSchema",
+        "type": "object"
+      },
+      "YearlyTagChartEntrySchema": {
+        "properties": {
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/TagWorkSchema"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "is_new": {
+            "default": false,
+            "title": "Is New",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rank",
+          "tag",
+          "count",
+          "share"
+        ],
+        "title": "YearlyTagChartEntrySchema",
+        "type": "object"
+      },
+      "YearlyTagChartResponseSchema": {
+        "properties": {
+          "top_n": {
+            "title": "Top N",
+            "type": "integer"
+          },
+          "parent_tag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TagWorkSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent_tag_not_found": {
+            "default": false,
+            "title": "Parent Tag Not Found",
+            "type": "boolean"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/YearlyTagChartRowSchema"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "top_n",
+          "years"
+        ],
+        "title": "YearlyTagChartResponseSchema",
+        "type": "object"
+      },
+      "YearlyTagChartRowSchema": {
+        "properties": {
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          },
+          "work_count": {
+            "title": "Work Count",
+            "type": "integer"
+          },
+          "top_tags": {
+            "items": {
+              "$ref": "#/components/schemas/YearlyTagChartEntrySchema"
+            },
+            "title": "Top Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "year",
+          "work_count",
+          "top_tags"
+        ],
+        "title": "YearlyTagChartRowSchema",
         "type": "object"
       },
       "Rating": {

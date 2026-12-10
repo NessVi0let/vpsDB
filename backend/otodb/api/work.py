@@ -2,7 +2,7 @@ import calendar
 import re
 from datetime import date
 from functools import reduce
-from typing import Literal
+from typing import Annotated, Literal
 
 import lark
 from django.conf import settings
@@ -23,7 +23,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce, ExtractMonth, ExtractYear
 from django.shortcuts import get_object_or_404
-from ninja import ModelSchema, Schema
+from ninja import Field, ModelSchema, Schema
 from ninja.pagination import paginate
 from ninja.security import django_auth
 from ninja.throttling import AuthRateThrottle
@@ -84,6 +84,7 @@ from .common import (
 	SourceSuggestionsResponse,
 	TagWorkInstanceInSchema,
 	TagWorkInstanceSchema,
+	TagWorkSchema,
 	ThinWorkSchema,
 	WorkChapterInSchema,
 	WorkChapterSchema,
@@ -1045,6 +1046,530 @@ def stats(
 		'all_matching_count': all_matching_count,
 		'undated_count': undated_count,
 		'points': points,
+	}
+
+
+def _resolve_tag_by_slug(slug: str) -> TagWork | None:
+	cleaned = slugify_tag(NFKC(slug))
+	if not cleaned:
+		return None
+	try:
+		tag = TagWork.objects.get(slug=cleaned)
+	except TagWork.DoesNotExist:
+		return None
+	return tag.aliased_to or tag
+
+
+def _build_stats_work_and_tag_filters(
+	include_tags: str | None,
+	hide_tags: str | None,
+	category: WorkTagCategory | None,
+	parent_tag: str | None,
+):
+	q = Q()
+	excluded_ranking_tag_ids: set[int] = set()
+	if include_tags:
+		for slug in include_tags.split():
+			q = q & _tag_slug_to_q(slug)
+			resolved = _resolve_tag_by_slug(slug)
+			if resolved is not None:
+				excluded_ranking_tag_ids.add(resolved.id)
+	if hide_tags:
+		for slug in hide_tags.split():
+			resolved = _resolve_tag_by_slug(slug)
+			if resolved is not None:
+				excluded_ranking_tag_ids.add(resolved.id)
+
+	base_qs = MediaWork.objects.filter(moved_to__isnull=True).visible().filter(q)
+
+	resolved_parent: TagWork | None = None
+	parent_tag_not_found = False
+	descendant_ids: set[int] | None = None
+	if parent_tag and parent_tag.strip():
+		resolved_parent = _resolve_tag_by_slug(parent_tag.strip())
+		if resolved_parent is None:
+			parent_tag_not_found = True
+			descendant_ids = set()
+		else:
+			descendant_ids = set(
+				resolved_parent.get_descendants().values_list('id', flat=True)
+			)
+
+	twi_qs = TagWorkInstance.objects.filter(
+		work__in=base_qs,
+		work_tag__deprecated=False,
+		work_tag__aliased_to__isnull=True,
+	)
+	if category is not None:
+		twi_qs = twi_qs.filter(work_tag__category=category)
+	if descendant_ids is not None:
+		twi_qs = twi_qs.filter(work_tag_id__in=descendant_ids)
+	if excluded_ranking_tag_ids:
+		twi_qs = twi_qs.exclude(work_tag_id__in=excluded_ranking_tag_ids)
+
+	return base_qs, twi_qs, resolved_parent, parent_tag_not_found
+
+
+def _get_work_period_counts(base_qs):
+	earliest_pub_subquery = Subquery(
+		WorkSource.objects.filter(media_id=OuterRef('id'), published_date__isnull=False)
+		.order_by('published_date')
+		.values('published_date')[:1]
+	)
+	rows = (
+		base_qs.annotate(_pub=earliest_pub_subquery)
+		.filter(_pub__isnull=False)
+		.annotate(_year=ExtractYear('_pub'), _month=ExtractMonth('_pub'))
+		.values('_year', '_month')
+		.annotate(count=Count('id'))
+		.order_by('_year', '_month')
+	)
+	ym_counts: dict[tuple[int, int], int] = {}
+	year_counts: dict[int, int] = {}
+	dated_total = 0
+	for row in rows:
+		y = int(row['_year'])
+		m = int(row['_month'])
+		c = int(row['count'])
+		ym_counts[(y, m)] = c
+		year_counts[y] = year_counts.get(y, 0) + c
+		dated_total += c
+	return ym_counts, year_counts, dated_total
+
+
+def _compute_competition_ranks(counts: dict[int, int]) -> dict[int, int]:
+	sorted_items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+	ranks: dict[int, int] = {}
+	prev_count: int | None = None
+	current_rank = 0
+	for idx, (tag_id, c) in enumerate(sorted_items, start=1):
+		if c != prev_count:
+			current_rank = idx
+			prev_count = c
+		ranks[tag_id] = current_rank
+	return ranks
+
+
+class TagRankingItemSchema(Schema):
+	rank: int
+	tag: TagWorkSchema
+	count: int
+	share: float
+	prev_count: int | None = None
+	prev_rank: int | None = None
+	delta: int | None = None
+	is_new: bool = False
+	all_time_count: int
+	distinctiveness: float | None = None
+
+
+class TagRankingResponseSchema(Schema):
+	period_mode: Literal['all', 'year', 'month']
+	sort: Literal['count', 'rising', 'distinctive']
+	selected_year: int | None = None
+	selected_month: int | None = None
+	prev_label: str | None = None
+	available_years: list[int]
+	available_months: list[int]
+	period_work_count: int
+	prev_work_count: int | None = None
+	parent_tag: TagWorkSchema | None = None
+	parent_tag_not_found: bool = False
+	items: list[TagRankingItemSchema]
+
+
+@work_router.get('stats/tag_rankings', response=TagRankingResponseSchema)
+def stats_tag_rankings(
+	request: AuthedHttpRequest,
+	period_mode: Literal['all', 'year', 'month'] = 'all',
+	year: int | None = None,
+	month: int | None = None,
+	category: WorkTagCategory | None = None,
+	parent_tag: str | None = None,
+	include_tags: str | None = None,
+	hide_tags: str | None = None,
+	sort: Literal['count', 'rising', 'distinctive'] = 'count',
+	limit: Annotated[int, Field(ge=1, le=100)] = 30,
+):
+	base_qs, twi_qs, resolved_parent, parent_tag_not_found = (
+		_build_stats_work_and_tag_filters(include_tags, hide_tags, category, parent_tag)
+	)
+	ym_work_counts, year_work_counts, dated_work_total = _get_work_period_counts(
+		base_qs
+	)
+	available_years = sorted(year_work_counts.keys())
+	effective_sort: Literal['count', 'rising', 'distinctive'] = (
+		'count' if period_mode == 'all' else sort
+	)
+
+	selected_year: int | None = None
+	selected_month: int | None = None
+	available_months: list[int] = []
+	prev_label: str | None = None
+	prev_work_count: int | None = None
+
+	if period_mode == 'all':
+		period_work_count = base_qs.count()
+	else:
+		selected_year = (
+			year
+			if year is not None
+			else (available_years[-1] if available_years else None)
+		)
+		if period_mode == 'year':
+			period_work_count = (
+				year_work_counts.get(selected_year, 0)
+				if selected_year is not None
+				else 0
+			)
+			if selected_year is not None:
+				prev_year = selected_year - 1
+				prev_label = str(prev_year)
+				prev_work_count = year_work_counts.get(prev_year, 0)
+		else:
+			if selected_year is not None:
+				available_months = sorted(
+					m for (y, m) in ym_work_counts if y == selected_year
+				)
+				if month is not None and 1 <= month <= 12:
+					selected_month = month
+				elif available_months:
+					selected_month = available_months[-1]
+				else:
+					selected_month = 1
+				period_work_count = ym_work_counts.get(
+					(selected_year, selected_month), 0
+				)
+				prev_y, prev_m = (
+					(selected_year - 1, 12)
+					if selected_month == 1
+					else (selected_year, selected_month - 1)
+				)
+				prev_label = f'{prev_y:04d}-{prev_m:02d}'
+				prev_work_count = ym_work_counts.get((prev_y, prev_m), 0)
+			else:
+				period_work_count = 0
+
+	if parent_tag_not_found or period_work_count == 0:
+		return {
+			'period_mode': period_mode,
+			'sort': effective_sort,
+			'selected_year': selected_year,
+			'selected_month': selected_month,
+			'prev_label': prev_label,
+			'available_years': available_years,
+			'available_months': available_months,
+			'period_work_count': period_work_count,
+			'prev_work_count': prev_work_count,
+			'parent_tag': resolved_parent,
+			'parent_tag_not_found': parent_tag_not_found,
+			'items': [],
+		}
+
+	raw_entries: list[dict] = []
+
+	if period_mode == 'all':
+		rows = (
+			twi_qs.values('work_tag_id')
+			.annotate(count=Count('work_id', distinct=True))
+			.order_by('-count', 'work_tag_id')[:limit]
+		)
+		for row in rows:
+			c = int(row['count'])
+			raw_entries.append(
+				{
+					'tag_id': int(row['work_tag_id']),
+					'count': c,
+					'share': round((c / period_work_count) * 100.0, 1),
+					'prev_count': None,
+					'prev_rank': None,
+					'delta': None,
+					'is_new': False,
+					'all_time_count': c,
+					'distinctiveness': None,
+				}
+			)
+	else:
+		earliest_pub_for_twi = Subquery(
+			WorkSource.objects.filter(
+				media_id=OuterRef('work_id'), published_date__isnull=False
+			)
+			.order_by('published_date')
+			.values('published_date')[:1]
+		)
+		twi_dated = twi_qs.annotate(_pub=earliest_pub_for_twi).filter(
+			_pub__isnull=False
+		)
+
+		cur_counts: dict[int, int] = {}
+		prev_counts: dict[int, int] = {}
+		all_time_counts: dict[int, int] = {}
+
+		if period_mode == 'year':
+			assert selected_year is not None
+			prev_year = selected_year - 1
+			first_year: dict[int, int] = {}
+			rows = (
+				twi_dated.annotate(_year=ExtractYear('_pub'))
+				.values('work_tag_id', '_year')
+				.annotate(count=Count('work_id', distinct=True))
+			)
+			for row in rows:
+				tid = int(row['work_tag_id'])
+				y = int(row['_year'])
+				c = int(row['count'])
+				all_time_counts[tid] = all_time_counts.get(tid, 0) + c
+				if tid not in first_year or y < first_year[tid]:
+					first_year[tid] = y
+				if y == selected_year:
+					cur_counts[tid] = c
+				elif y == prev_year:
+					prev_counts[tid] = c
+
+			prev_ranks = _compute_competition_ranks(prev_counts)
+			alpha = 3.0
+			for tid, c in cur_counts.items():
+				pc = prev_counts.get(tid, 0)
+				atc = all_time_counts.get(tid, c)
+				period_ratio = c / period_work_count
+				bg_ratio = (atc + alpha) / (dated_work_total + alpha)
+				dist = round(period_ratio / bg_ratio, 2) if bg_ratio > 0 else None
+				raw_entries.append(
+					{
+						'tag_id': tid,
+						'count': c,
+						'share': round(period_ratio * 100.0, 1),
+						'prev_count': pc,
+						'prev_rank': prev_ranks.get(tid),
+						'delta': c - pc,
+						'is_new': first_year.get(tid) == selected_year,
+						'all_time_count': atc,
+						'distinctiveness': dist,
+					}
+				)
+		else:
+			assert selected_year is not None and selected_month is not None
+			cur_ym = (selected_year, selected_month)
+			prev_ym = (
+				(selected_year - 1, 12)
+				if selected_month == 1
+				else (selected_year, selected_month - 1)
+			)
+			first_ym: dict[int, tuple[int, int]] = {}
+			rows = (
+				twi_dated.annotate(
+					_year=ExtractYear('_pub'), _month=ExtractMonth('_pub')
+				)
+				.values('work_tag_id', '_year', '_month')
+				.annotate(count=Count('work_id', distinct=True))
+			)
+			for row in rows:
+				tid = int(row['work_tag_id'])
+				ym = (int(row['_year']), int(row['_month']))
+				c = int(row['count'])
+				all_time_counts[tid] = all_time_counts.get(tid, 0) + c
+				if tid not in first_ym or ym < first_ym[tid]:
+					first_ym[tid] = ym
+				if ym == cur_ym:
+					cur_counts[tid] = c
+				elif ym == prev_ym:
+					prev_counts[tid] = c
+
+			prev_ranks = _compute_competition_ranks(prev_counts)
+			alpha = 3.0
+			for tid, c in cur_counts.items():
+				pc = prev_counts.get(tid, 0)
+				atc = all_time_counts.get(tid, c)
+				period_ratio = c / period_work_count
+				bg_ratio = (atc + alpha) / (dated_work_total + alpha)
+				dist = round(period_ratio / bg_ratio, 2) if bg_ratio > 0 else None
+				raw_entries.append(
+					{
+						'tag_id': tid,
+						'count': c,
+						'share': round(period_ratio * 100.0, 1),
+						'prev_count': pc,
+						'prev_rank': prev_ranks.get(tid),
+						'delta': c - pc,
+						'is_new': first_ym.get(tid) == cur_ym,
+						'all_time_count': atc,
+						'distinctiveness': dist,
+					}
+				)
+
+		if effective_sort == 'rising':
+			raw_entries.sort(
+				key=lambda e: (
+					-(e['delta'] or 0),
+					-e['count'],
+					0 if e['is_new'] else 1,
+					e['tag_id'],
+				)
+			)
+		elif effective_sort == 'distinctive':
+			raw_entries.sort(
+				key=lambda e: (
+					-(e['distinctiveness'] or 0.0),
+					-e['count'],
+					e['tag_id'],
+				)
+			)
+		else:
+			raw_entries.sort(
+				key=lambda e: (
+					-e['count'],
+					-(e['prev_count'] or 0),
+					e['tag_id'],
+				)
+			)
+		raw_entries = raw_entries[:limit]
+
+	tag_ids = [e['tag_id'] for e in raw_entries]
+	tags_by_id = {t.id: t for t in TagWork.objects.filter(id__in=tag_ids)}
+	items: list[dict] = []
+	for idx, entry in enumerate(raw_entries, start=1):
+		tag_obj = tags_by_id.get(entry['tag_id'])
+		if tag_obj is None:
+			continue
+		items.append(
+			{
+				'rank': idx,
+				'tag': tag_obj,
+				'count': entry['count'],
+				'share': entry['share'],
+				'prev_count': entry['prev_count'],
+				'prev_rank': entry['prev_rank'],
+				'delta': entry['delta'],
+				'is_new': entry['is_new'],
+				'all_time_count': entry['all_time_count'],
+				'distinctiveness': entry['distinctiveness'],
+			}
+		)
+
+	return {
+		'period_mode': period_mode,
+		'sort': effective_sort,
+		'selected_year': selected_year,
+		'selected_month': selected_month,
+		'prev_label': prev_label,
+		'available_years': available_years,
+		'available_months': available_months,
+		'period_work_count': period_work_count,
+		'prev_work_count': prev_work_count,
+		'parent_tag': resolved_parent,
+		'parent_tag_not_found': parent_tag_not_found,
+		'items': items,
+	}
+
+
+class YearlyTagChartEntrySchema(Schema):
+	rank: int
+	tag: TagWorkSchema
+	count: int
+	share: float
+	is_new: bool = False
+
+
+class YearlyTagChartRowSchema(Schema):
+	year: int
+	work_count: int
+	top_tags: list[YearlyTagChartEntrySchema]
+
+
+class YearlyTagChartResponseSchema(Schema):
+	top_n: int
+	parent_tag: TagWorkSchema | None = None
+	parent_tag_not_found: bool = False
+	years: list[YearlyTagChartRowSchema]
+
+
+@work_router.get('stats/yearly_chart', response=YearlyTagChartResponseSchema)
+def stats_yearly_chart(
+	request: AuthedHttpRequest,
+	category: WorkTagCategory | None = None,
+	parent_tag: str | None = None,
+	include_tags: str | None = None,
+	hide_tags: str | None = None,
+	top_n: Annotated[int, Field(ge=1, le=10)] = 3,
+):
+	base_qs, twi_qs, resolved_parent, parent_tag_not_found = (
+		_build_stats_work_and_tag_filters(include_tags, hide_tags, category, parent_tag)
+	)
+	_, year_work_counts, _ = _get_work_period_counts(base_qs)
+	available_years = sorted(year_work_counts.keys(), reverse=True)
+
+	if parent_tag_not_found or not available_years:
+		return {
+			'top_n': top_n,
+			'parent_tag': resolved_parent,
+			'parent_tag_not_found': parent_tag_not_found,
+			'years': [],
+		}
+
+	earliest_pub_for_twi = Subquery(
+		WorkSource.objects.filter(
+			media_id=OuterRef('work_id'), published_date__isnull=False
+		)
+		.order_by('published_date')
+		.values('published_date')[:1]
+	)
+	rows = (
+		twi_qs.annotate(_pub=earliest_pub_for_twi)
+		.filter(_pub__isnull=False)
+		.annotate(_year=ExtractYear('_pub'))
+		.values('work_tag_id', '_year')
+		.annotate(count=Count('work_id', distinct=True))
+	)
+
+	by_year: dict[int, list[tuple[int, int]]] = {}
+	first_year: dict[int, int] = {}
+	for row in rows:
+		tid = int(row['work_tag_id'])
+		y = int(row['_year'])
+		c = int(row['count'])
+		by_year.setdefault(y, []).append((tid, c))
+		if tid not in first_year or y < first_year[tid]:
+			first_year[tid] = y
+
+	selected_by_year: dict[int, list[tuple[int, int]]] = {}
+	needed_tag_ids: set[int] = set()
+	for y in available_years:
+		entries = sorted(by_year.get(y, []), key=lambda kv: (-kv[1], kv[0]))[:top_n]
+		selected_by_year[y] = entries
+		for tid, _ in entries:
+			needed_tag_ids.add(tid)
+
+	tags_by_id = {t.id: t for t in TagWork.objects.filter(id__in=needed_tag_ids)}
+	year_rows: list[dict] = []
+	for y in available_years:
+		wc = year_work_counts.get(y, 0)
+		top_tags: list[dict] = []
+		for idx, (tid, c) in enumerate(selected_by_year[y], start=1):
+			tag_obj = tags_by_id.get(tid)
+			if tag_obj is None:
+				continue
+			top_tags.append(
+				{
+					'rank': idx,
+					'tag': tag_obj,
+					'count': c,
+					'share': round((c / wc) * 100.0, 1) if wc > 0 else 0.0,
+					'is_new': first_year.get(tid) == y,
+				}
+			)
+		year_rows.append(
+			{
+				'year': y,
+				'work_count': wc,
+				'top_tags': top_tags,
+			}
+		)
+
+	return {
+		'top_n': top_n,
+		'parent_tag': resolved_parent,
+		'parent_tag_not_found': parent_tag_not_found,
+		'years': year_rows,
 	}
 
 
