@@ -10,7 +10,7 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 	const batch_size = 20;
 	const q = url.searchParams.get('q') ?? undefined;
 	const kindParam = url.searchParams.get('kind');
-	const kind = isWikiKind(kindParam) ? kindParam : undefined;
+	const kind = kindParam === '' ? undefined : isWikiKind(kindParam) ? kindParam : WikiKind.docs;
 	const page = parseInt(url.searchParams.get('page') ?? '1', 10) || 1;
 
 	const { data } = await client.GET('/api/wiki/', {
