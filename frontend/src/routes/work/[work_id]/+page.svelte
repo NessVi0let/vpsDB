@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import client from '$lib/api';
 	import Banner from '$lib/Banner.svelte';
 	import CommentTree from '$lib/CommentTree/CommentTree.svelte';
@@ -74,14 +75,30 @@
 
 	let sourcesViewerRef: SourcesViewer | undefined = $state();
 	let activeSource = $state<components['schemas']['WorkSourceSchema'] | null>(null);
-	let selectedChapterId = $state<string | null>(null);
-
-	$effect(() => {
-		void data.id;
-		selectedChapterId = null;
-	});
-
 	let chapters = $derived(data.chapters ?? []);
+
+	function resolveChapterIdFromUrl(
+		chapterParam: string | null,
+		list: typeof chapters
+	): string | null {
+		if (!chapterParam || !/^[1-9]\d*$/.test(chapterParam)) return null;
+		const num = Number(chapterParam);
+		const byOrder = list.find((c) => c.order + 1 === num);
+		return (byOrder ?? list[num - 1])?.id ?? null;
+	}
+
+	let urlChapterParam = $derived(page.url.searchParams.get('chapter'));
+	let urlChapterId = $derived(resolveChapterIdFromUrl(urlChapterParam, chapters));
+	let chapterSelectionKey = $derived(`${data.id}:${urlChapterParam ?? ''}`);
+	let manualChapterSelection = $state<{ key: string; id: string | null } | null>(null);
+	let selectedChapterId = $derived(
+		manualChapterSelection?.key === chapterSelectionKey ? manualChapterSelection.id : urlChapterId
+	);
+
+	function selectChapter(id: string | null) {
+		manualChapterSelection = { key: chapterSelectionKey, id };
+	}
+
 	let chapterLinkedWorkIds = $derived(
 		new Set(chapters.map((c) => c.linked_work_id).filter((id): id is string => !!id))
 	);
@@ -372,7 +389,7 @@
 																	type="radio"
 																	name="work_chapter_filter"
 																	checked={selectedChapterId === null}
-																	onchange={() => (selectedChapterId = null)}
+																	onchange={() => selectChapter(null)}
 																/>
 																<span>{m.chapter_all()}</span>
 															</label>
@@ -385,7 +402,7 @@
 																	name="work_chapter_filter"
 																	id="chapter-radio-{ch.id}"
 																	checked={selectedChapterId === ch.id}
-																	onchange={() => (selectedChapterId = ch.id)}
+																	onchange={() => selectChapter(ch.id)}
 																/>
 																{#if ch.linked_work_id}
 																	<a href="/work/{ch.linked_work_id}">
@@ -462,7 +479,13 @@
 																				[#{thisChOrder + 1}{thisChName ? ` ${thisChName}` : ''}]
 																			</span>
 																		{/if}
-																		<a href="/work/{w.id}">#{w.id} - {w.title}</a>
+																		<a
+																			href="/work/{w.id}{otherChId && otherChOrder != null
+																				? `?chapter=${otherChOrder + 1}`
+																				: ''}"
+																		>
+																			#{w.id} - {w.title}
+																		</a>
 																		{#if otherChId && otherChOrder != null}
 																			<span class="text-otodb-content-fainter">
 																				(#{otherChOrder + 1}{otherChName ? ` ${otherChName}` : ''})

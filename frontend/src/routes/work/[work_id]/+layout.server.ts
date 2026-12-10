@@ -23,7 +23,8 @@ export const load: LayoutServerLoad = async ({ params, fetch, locals, url }) => 
 	if (data.id !== params.work_id)
 		redirect(
 			303,
-			url.pathname.replace(encodeURIComponent(params.work_id), encodeURIComponent(data.id))
+			url.pathname.replace(encodeURIComponent(params.work_id), encodeURIComponent(data.id)) +
+				url.search
 		);
 
 	const loggedOut = !hasUserLevel(locals.user?.level, Levels.Member);

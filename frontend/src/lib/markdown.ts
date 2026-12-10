@@ -36,10 +36,12 @@ const TAGWORK_NO_DISPLAY_RE = /\[\[([^\]|]+)\]\]/g;
 const TAGWORK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 const SEARCH_RE = /\{\{([^}]+?)\}\}/g;
 const POST_REF_RE = /(?<![/\w])t(\d+)\.(\d+)(?!\w)/g;
+const WORK_SHORT_RE = /(?<![/\w])w(\d+)(?:\.([1-9]\d*))?(?!\w)(?!\.\w)/gi;
+const WORK_LONG_RE = /(?<!\w)work\s+#(\d+)(?:\.([1-9]\d*))?(?!\w)(?!\.\w)/gi;
 
 const LinkableEntities: [PostEntities, RegExp][] = [
-	[PostEntities.mediawork, short_prefix_re_gen(ENTITIES[0].shortPrefix)],
-	[PostEntities.mediawork, long_label_re_gen(ENTITIES[0].longLabel)],
+	[PostEntities.mediawork, WORK_SHORT_RE],
+	[PostEntities.mediawork, WORK_LONG_RE],
 	[PostEntities.worksource, short_prefix_re_gen(ENTITIES[3].shortPrefix)],
 	[PostEntities.worksource, long_label_re_gen(ENTITIES[3].longLabel)],
 	[PostEntities.account, MENTION_RE],
@@ -95,13 +97,27 @@ function remarkStripImages() {
 const OtodbReplacements: [RegExp, (...args: string[]) => PhrasingContent | false][] = [
 	// Post references (t{thread}.{num}) are resolved first.
 	[POST_REF_RE, (_, thread, num) => postRef(thread, num)],
-	...ENTITIES.flatMap(({ shortPrefix, longLabel, urlPath }) => [
-		// Short form: w123, l42, r99, u15
+	// Work and work-chapter references: w123, w123.2, work #123, work #123.2
+	[
+		WORK_SHORT_RE,
+		(_, id, ch) =>
+			link(ch ? `/work/${id}?chapter=${ch}` : `/work/${id}`, ch ? `w${id}.${ch}` : `w${id}`)
+	],
+	[
+		WORK_LONG_RE,
+		(_, id, ch) =>
+			link(
+				ch ? `/work/${id}?chapter=${ch}` : `/work/${id}`,
+				ch ? `work #${id}.${ch}` : `work #${id}`
+			)
+	],
+	...ENTITIES.slice(1).flatMap(({ shortPrefix, longLabel, urlPath }) => [
+		// Short form: l42, r99, u15
 		[
 			short_prefix_re_gen(shortPrefix),
 			(_, num) => link(`/${urlPath}/${num}`, `${shortPrefix}${num}`)
 		] as [RegExp, (...args: string[]) => PhrasingContent | false],
-		// Long form: work #123, list #42, revision #99, upload #15
+		// Long form: list #42, revision #99, upload #15
 		[
 			long_label_re_gen(longLabel),
 			(_, num) => link(`/${urlPath}/${num}`, `${longLabel} #${num}`)
@@ -121,7 +137,7 @@ const OtodbReplacements: [RegExp, (...args: string[]) => PhrasingContent | false
 
 function remarkOtodb() {
 	return (tree: Root) => {
-		findAndReplace(tree, OtodbReplacements);
+		findAndReplace(tree, OtodbReplacements, { ignore: ['link', 'linkReference'] });
 	};
 }
 
