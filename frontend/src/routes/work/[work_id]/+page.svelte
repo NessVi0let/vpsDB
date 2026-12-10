@@ -396,54 +396,69 @@
 														</li>
 														{#each chapters as ch, ci (ch.id)}
 															{@const segInfo = findChapterSegment(ch.id)}
-															<li class="flex flex-wrap items-center gap-1.5">
+															{@const chNum = (ch.order ?? ci) + 1}
+															{@const chLabel = ch.name?.trim() || ch.linked_work_title || ''}
+															<li class="flex items-start gap-1.5">
 																<input
 																	type="radio"
 																	name="work_chapter_filter"
 																	id="chapter-radio-{ch.id}"
+																	class="mt-1 shrink-0"
 																	checked={selectedChapterId === ch.id}
 																	onchange={() => selectChapter(ch.id)}
 																/>
-																{#if ch.linked_work_id}
-																	<a href="/work/{ch.linked_work_id}">
-																		#{ch.linked_work_id} - {ch.linked_work_title ||
-																			ch.name ||
-																			`#${ci + 1}`}
-																	</a>
-																{:else}
+																<span class="min-w-0">
 																	<label
 																		for="chapter-radio-{ch.id}"
 																		class="cursor-pointer no-underline"
 																	>
-																		{ch.name || `#${ci + 1}`}
+																		{#if chLabel}
+																			<span class="text-otodb-content-fainter">#{chNum}</span>
+																			{chLabel}
+																		{:else}
+																			#{chNum}
+																		{/if}
 																	</label>
-																{/if}
-																{#if segInfo}
-																	{#if segInfo.playable}
-																		<button
-																			type="button"
-																			class="chapter-play-btn"
-																			title="{formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
-																				segInfo.segment.end_ms
-																			)}"
-																			onclick={() =>
-																				sourcesViewerRef?.playSegment(
-																					segInfo.segment,
-																					segInfo.sourceId
+																	{#if segInfo}
+																		{#if segInfo.playable}
+																			<button
+																				type="button"
+																				class="chapter-play-btn"
+																				title="{formatTimeMs(
+																					segInfo.segment.start_ms
+																				)}–{formatTimeMs(segInfo.segment.end_ms)}"
+																				onclick={() =>
+																					sourcesViewerRef?.playSegment(
+																						segInfo.segment,
+																						segInfo.sourceId
+																					)}
+																			>
+																				▶ {formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
+																					segInfo.segment.end_ms
 																				)}
-																		>
-																			▶ {formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
-																				segInfo.segment.end_ms
-																			)}
-																		</button>
-																	{:else}
-																		<span class="text-otodb-content-fainter text-xs">
-																			({formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
-																				segInfo.segment.end_ms
-																			)})
-																		</span>
+																			</button>
+																		{:else}
+																			<span
+																				class="text-otodb-content-fainter text-xs whitespace-nowrap"
+																			>
+																				({formatTimeMs(segInfo.segment.start_ms)}–{formatTimeMs(
+																					segInfo.segment.end_ms
+																				)})
+																			</span>
+																		{/if}
 																	{/if}
-																{/if}
+																	{#if ch.linked_work_id}
+																		<a
+																			href="/work/{ch.linked_work_id}"
+																			class="whitespace-nowrap"
+																			title={ch.linked_work_title
+																				? `#${ch.linked_work_id} - ${ch.linked_work_title}`
+																				: `#${ch.linked_work_id}`}
+																		>
+																			[{m.chapter_standalone()}: #{ch.linked_work_id}]
+																		</a>
+																	{/if}
+																</span>
 															</li>
 														{/each}
 													</ul>
@@ -475,8 +490,13 @@
 																		: r.A_chapter_order}
 																	<li>
 																		{#if thisChId && thisChOrder != null}
-																			<span class="text-otodb-content-fainter">
-																				[#{thisChOrder + 1}{thisChName ? ` ${thisChName}` : ''}]
+																			<span
+																				class="text-otodb-content-fainter whitespace-nowrap"
+																				title={thisChName
+																					? `#${thisChOrder + 1} ${thisChName}`
+																					: `#${thisChOrder + 1}`}
+																			>
+																				[#{thisChOrder + 1}]
 																			</span>
 																		{/if}
 																		<a
@@ -487,7 +507,12 @@
 																			#{w.id} - {w.title}
 																		</a>
 																		{#if otherChId && otherChOrder != null}
-																			<span class="text-otodb-content-fainter">
+																			<span
+																				class="text-otodb-content-fainter"
+																				title={otherChName
+																					? `#${otherChOrder + 1} ${otherChName}`
+																					: `#${otherChOrder + 1}`}
+																			>
 																				(#{otherChOrder + 1}{otherChName ? ` ${otherChName}` : ''})
 																			</span>
 																		{/if}
