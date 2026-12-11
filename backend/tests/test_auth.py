@@ -63,6 +63,20 @@ def test_password_reset_email_sends_successfully(auth_client, member):
 
 
 @pytest.mark.django_db
+@override_settings(
+	OTODB_TURNSTILE_SECRET_KEY=None,
+	DEFAULT_FROM_EMAIL='vpsDB <noreply@vpsdb.example>',
+)
+def test_password_reset_email_uses_default_from_email(auth_client, member):
+	"""Reset email uses settings.DEFAULT_FROM_EMAIL as its sender address."""
+	response = auth_client.put('/reset_password', json={'email': 'user@test.com'})
+
+	assert response.status_code == 200
+	assert len(mail.outbox) == 1
+	assert mail.outbox[0].from_email == 'vpsDB <noreply@vpsdb.example>'
+
+
+@pytest.mark.django_db
 @override_settings(OTODB_TURNSTILE_SECRET_KEY=None)
 def test_password_reset_email_uses_language_preference(auth_client, member):
 	"""Reset email is localized to the user's saved language preference."""

@@ -73,6 +73,10 @@ MAILERS = {
 		else {},
 	}
 }
+_DEFAULT_FROM_DOMAIN = (os.environ.get('OTODB_FRONTEND_DOMAIN') or '').strip()
+DEFAULT_FROM_EMAIL = (os.environ.get('OTODB_DEFAULT_FROM_EMAIL') or '').strip() or (
+	f'noreply@{_DEFAULT_FROM_DOMAIN}' if _DEFAULT_FROM_DOMAIN else 'noreply@localhost'
+)
 
 ALLOWED_HOSTS = [
 	host.strip()

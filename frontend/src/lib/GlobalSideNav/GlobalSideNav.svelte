@@ -128,7 +128,6 @@
 			{@render link('/thread/overview', m.just_salty_anaconda_nourish())}
 			{@render link('/comments', m.same_broad_haddock_pinch())}
 			{@render link('/user', m.bright_nimble_eagle_glide())}
-			{@render link('/wiki/faq', 'FAQ')}
 			{@render link('/work/random', m.fuzzy_chunky_niklas_peek())}
 		</ul>
 	</div>

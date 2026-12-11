@@ -28,6 +28,10 @@
 			{/if}
 		</span>
 		<div class="social-links">
+			<span><a href="/wiki/terms">{m.terms_of_service()}</a></span>
+			<span> / <a href="/wiki/privacy">{m.privacy_policy()}</a></span>
+		</div>
+		<div class="social-links">
 			<span
 				>vpsDB は <a href="https://github.com/otoDB/otoDB" target="_blank" rel="noopener noreferrer"
 					>otoDB</a

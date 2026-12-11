@@ -781,5 +781,7 @@
 	"work_stats_rankings_empty": "No matching tags found for the current filters.",
 	"work_stats_yearly_chart_empty": "No yearly data found for the current filters.",
 	"work_stats_limit_label": "Limit",
-	"work_stats_limit_option": "{n}"
+	"work_stats_limit_option": "{n}",
+	"terms_of_service": "Terms of Service",
+	"privacy_policy": "Privacy Policy"
 }

@@ -28,9 +28,8 @@
 	{#if isSVO(getLocale())}
 		{m.born_these_snake_devour()}
 	{/if}
-	<a href="/wiki/editing_guidelines">{m.arable_direct_cougar_win()}</a>
-	& <a href="/wiki/faq">FAQ</a>
-	{#if isSOV(getLocale())}{m.born_these_snake_devour()}{/if}
+	<a href="/wiki/editing_guidelines">{m.arable_direct_cougar_win()}</a
+	>{#if isSOV(getLocale())}{m.born_these_snake_devour()}{/if}
 	{#if latestMod}
 		({m.mild_loud_shad_enchant({
 			type: m.lower_full_opossum_bless(),

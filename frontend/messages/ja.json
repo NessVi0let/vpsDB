@@ -781,5 +781,7 @@
 	"work_stats_rankings_empty": "条件に一致するタグがありません。",
 	"work_stats_yearly_chart_empty": "条件に一致する年別データがありません。",
 	"work_stats_limit_label": "表示順位",
-	"work_stats_limit_option": "{n}件"
+	"work_stats_limit_option": "{n}件",
+	"terms_of_service": "利用規約",
+	"privacy_policy": "プライバシーポリシー"
 }

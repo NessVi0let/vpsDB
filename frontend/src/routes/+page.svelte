@@ -15,10 +15,11 @@
 	<p>{m.silly_main_reindeer_chop()}</p>
 	<ul>
 		<li><a href="/wiki/about">{m.noble_fine_iguana_pull()}</a></li>
-		<li><a href="/wiki/faq">FAQ</a></li>
 		{#if data.user}
 			<li><a href="/wiki/editing_guidelines">{m.arable_direct_cougar_win()}</a></li>
 		{/if}
+		<li><a href="/wiki/terms">{m.terms_of_service()}</a></li>
+		<li><a href="/wiki/privacy">{m.privacy_policy()}</a></li>
 	</ul>
 </Section>
 
