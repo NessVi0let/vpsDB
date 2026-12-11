@@ -67,9 +67,9 @@ Allow: /*/search$
 Disallow: /*/search?
 
 # Sitemaps
-# Sitemap: https://your-domain.example/sitemap.xml?type=works
-# Sitemap: https://your-domain.example/sitemap.xml?type=tags
-# Sitemap: https://your-domain.example/sitemap.xml?type=song_attributes
-# Sitemap: https://your-domain.example/sitemap.xml?type=lists
-# Sitemap: https://your-domain.example/sitemap.xml?type=posts
-# Sitemap: https://your-domain.example/sitemap.xml?type=profiles
+Sitemap: https://vpsdb.site/sitemap.xml?type=works
+Sitemap: https://vpsdb.site/sitemap.xml?type=tags
+Sitemap: https://vpsdb.site/sitemap.xml?type=song_attributes
+Sitemap: https://vpsdb.site/sitemap.xml?type=lists
+Sitemap: https://vpsdb.site/sitemap.xml?type=posts
+Sitemap: https://vpsdb.site/sitemap.xml?type=profiles
