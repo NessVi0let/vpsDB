@@ -27,3 +27,10 @@
    ```
 
 各コンポーネントの詳細については [backend/README.md](./backend/README.md) と [frontend/README.md](./frontend/README.md) を参照してください。VS Code を使用する場合は [otodb.code-workspace](./otodb.code-workspace) も利用できます。
+
+## 外部アセット・クレジット
+
+以下の静的画像ファイルは外部配布素材を使用しており、AGPL-3.0 ライセンスの対象外です（利用・再配布にあたっては各配布元のライセンスに従ってください）：
+
+- `frontend/static/thumb.png`: [Apple Vectors by Vecteezy](https://www.vecteezy.com/free-vector/apple)（作者: Halima Bibi / [素材ページ](https://www.vecteezy.com/vector-art/68472501-apple-illustration-on-white-background) / Vecteezy Free License）
+- `frontend/static/favicon.png`: [Sprite AI](https://www.sprite-ai.art/gallery/detailed-red-apple-sprite-007a)（Detailed Red Apple Sprite / Gallery License）

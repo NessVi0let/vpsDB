@@ -30,6 +30,13 @@
 		<div class="social-links">
 			<span><a href="/wiki/terms">{m.terms_of_service()}</a></span>
 			<span> / <a href="/wiki/privacy">{m.privacy_policy()}</a></span>
+			<span>
+				/ <a
+					href="https://www.vecteezy.com/free-vector/apple"
+					target="_blank"
+					rel="noopener noreferrer">Apple Vectors by Vecteezy</a
+				></span
+			>
 		</div>
 		<div class="social-links">
 			<span
