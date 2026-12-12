@@ -382,16 +382,18 @@
 											{#if chapters.length > 0}
 												<li>
 													{m.chapter_chapters()}:
-													<ul class="ml-2 list-none">
-														<li>
-															<label class="inline-flex cursor-pointer items-center gap-1.5">
-																<input
-																	type="radio"
-																	name="work_chapter_filter"
-																	checked={selectedChapterId === null}
-																	onchange={() => selectChapter(null)}
-																/>
-																<span>{m.chapter_all()}</span>
+													<ul class="ml-2 list-none space-y-0.5">
+														<li class="flex items-start gap-1.5">
+															<input
+																type="radio"
+																name="work_chapter_filter"
+																id="chapter-radio-all"
+																class="mt-1 shrink-0"
+																checked={selectedChapterId === null}
+																onchange={() => selectChapter(null)}
+															/>
+															<label for="chapter-radio-all" class="cursor-pointer no-underline">
+																{m.chapter_all()}
 															</label>
 														</li>
 														{#each chapters as ch, ci (ch.id)}
@@ -820,8 +822,13 @@
 		white-space: nowrap;
 	}
 	.chapter-play-btn {
-		padding: 0.1rem 0.45rem;
+		display: inline-flex;
+		align-items: center;
+		padding: 0 0.35rem;
 		font-size: 0.75rem;
+		line-height: 1.25;
+		vertical-align: 0.08em;
+		white-space: nowrap;
 		border: 1px solid var(--otodb-color-content-faint);
 		background-color: var(--otodb-color-bg-primary);
 		cursor: pointer;
