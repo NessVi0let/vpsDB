@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import Banner from '$lib/Banner.svelte';
 	import Section from '$lib/Section.svelte';
 	import client from '$lib/api';
@@ -38,30 +39,84 @@
 	});
 
 	let local_prefs = $state(getLocalPrefs());
-	let current_theme = $state(data.user?.prefs?.THEME ?? local_prefs?.THEME);
-	let video_platform = $state(data.user?.prefs?.VIDEO_PLATFORM ?? local_prefs.VIDEO_PLATFORM);
-	let prefer_author_upload = $state(
-		data.user?.prefs.PREFER_AUTHOR_UPLOAD ?? local_prefs.PREFER_AUTHOR_UPLOAD
+	let pendingTheme = $state<ThemePref | null>(null);
+	let pendingVideoPlatform = $state<VideoPlatformPref | null>(null);
+	let pendingPreferAuthor = $state<boolean | null>(null);
+
+	let current_theme = $derived(pendingTheme ?? data.user?.prefs?.THEME ?? local_prefs.THEME);
+	let video_platform = $derived(
+		pendingVideoPlatform ?? data.user?.prefs?.VIDEO_PLATFORM ?? local_prefs.VIDEO_PLATFORM
+	);
+	let prefer_author_upload = $derived(
+		pendingPreferAuthor ??
+			data.user?.prefs?.PREFER_AUTHOR_UPLOAD ??
+			local_prefs.PREFER_AUTHOR_UPLOAD
 	);
 	// "Prefer author uploads" only applies once a specific platform is chosen
 	let platform_selected = $derived(video_platform !== VideoPlatformPref.Auto);
 	let prefer_author = $derived(platform_selected && prefer_author_upload);
 
-	async function changeTheme(theme: ThemePref) {
-		current_theme = theme;
+	let themeSaveSeq = 0;
+	let themeSaveQueue: Promise<void> = Promise.resolve();
+	let prefsSaveSeq = 0;
+	let prefsSaveQueue: Promise<void> = Promise.resolve();
+
+	function changeTheme(theme: ThemePref) {
+		pendingTheme = theme;
 		document.documentElement.setAttribute('data-theme', themes[theme].key);
 
-		if (data.user) await client.POST('/api/user/prefs', { fetch, body: { THEME: theme } });
-		else updateLocalPrefs({ THEME: theme });
+		if (data.user) {
+			const seq = ++themeSaveSeq;
+			themeSaveQueue = themeSaveQueue
+				.catch(() => {})
+				.then(async () => {
+					const { error } = await client.POST('/api/user/prefs', { fetch, body: { THEME: theme } });
+					if (seq === themeSaveSeq) {
+						await invalidateAll();
+						pendingTheme = null;
+						if (error) {
+							const fallback = data.user?.prefs?.THEME ?? local_prefs.THEME;
+							document.documentElement.setAttribute('data-theme', themes[fallback].key);
+						}
+					}
+				});
+		} else {
+			updateLocalPrefs({ THEME: theme });
+			local_prefs = getLocalPrefs();
+			pendingTheme = null;
+		}
 	}
 
-	async function savePrefs() {
+	function savePrefs(nextPlatform: VideoPlatformPref, nextPreferAuthor: boolean) {
+		const effectivePreferAuthor = nextPlatform !== VideoPlatformPref.Auto && nextPreferAuthor;
 		const body = {
-			VIDEO_PLATFORM: video_platform,
-			PREFER_AUTHOR_UPLOAD: prefer_author
+			VIDEO_PLATFORM: nextPlatform,
+			PREFER_AUTHOR_UPLOAD: effectivePreferAuthor
 		};
-		if (data.user) await client.POST('/api/user/prefs', { fetch, body });
-		else updateLocalPrefs(body);
+		pendingVideoPlatform = nextPlatform;
+		pendingPreferAuthor = effectivePreferAuthor;
+
+		if (data.user) {
+			const seq = ++prefsSaveSeq;
+			prefsSaveQueue = prefsSaveQueue
+				.catch(() => {})
+				.then(async () => {
+					try {
+						await client.POST('/api/user/prefs', { fetch, body });
+					} finally {
+						if (seq === prefsSaveSeq) {
+							await invalidateAll();
+							pendingVideoPlatform = null;
+							pendingPreferAuthor = null;
+						}
+					}
+				});
+		} else {
+			updateLocalPrefs(body);
+			local_prefs = getLocalPrefs();
+			pendingVideoPlatform = null;
+			pendingPreferAuthor = null;
+		}
 	}
 </script>
 
@@ -119,9 +174,16 @@
 		<div>
 			<label for="video_platform" class="font-bold">{m.merry_bold_finch_soar()}</label>
 			<div class="mt-1 flex flex-wrap items-center gap-2">
-				<select id="video_platform" bind:value={video_platform} onchange={savePrefs}>
+				<select
+					id="video_platform"
+					value={String(video_platform)}
+					onchange={(e) => {
+						const nextPlatform = Number(e.currentTarget.value) as VideoPlatformPref;
+						savePrefs(nextPlatform, prefer_author_upload);
+					}}
+				>
 					{#each enumValues(VideoPlatformPref) as platform (platform)}
-						<option value={platform}>{VideoPlatformPrefNames[platform]()}</option>
+						<option value={String(platform)}>{VideoPlatformPrefNames[platform]()}</option>
 					{/each}
 				</select>
 				<span class="text-otodb-content-fainter italic">{m.noble_brave_quail_soar()}</span>
@@ -137,8 +199,7 @@
 					disabled={!platform_selected}
 					checked={prefer_author}
 					onchange={(e) => {
-						prefer_author_upload = e.currentTarget.checked;
-						savePrefs();
+						savePrefs(video_platform, e.currentTarget.checked);
 					}}
 				/>
 				<span class="text-otodb-content-fainter italic">{m.tidy_warm_seal_glide()}</span>
