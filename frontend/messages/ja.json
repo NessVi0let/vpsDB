@@ -783,5 +783,8 @@
 	"work_stats_limit_label": "表示順位",
 	"work_stats_limit_option": "{n}件",
 	"terms_of_service": "利用規約",
-	"privacy_policy": "プライバシーポリシー"
+	"privacy_policy": "プライバシーポリシー",
+	"mobile_menu_close": "メニューを閉じる",
+	"pager_prev": "前のページ",
+	"pager_next": "次のページ"
 }

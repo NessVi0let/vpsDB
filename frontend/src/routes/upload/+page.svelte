@@ -42,48 +42,50 @@
 	</form>
 
 	{#if data.sources?.items?.length}
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th>{m.large_factual_octopus_exhale()}</th>
-					<th>{m.sour_swift_sparrow_spin()}</th>
-					<th>{m.grand_merry_fly_succeed()}</th>
-					<th>{m.each_born_quail_gleam()}</th>
-					<th>{m.super_agent_pigeon_aim()}</th>
-					<th>{m.just_noisy_moth_beam()}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.sources.items as source (source.id)}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<thead>
 					<tr>
-						<td>
-							<a href="/upload/{source.id}">
-								{source.title || source.url}
-							</a>
-						</td>
-						<td>{PlatformNames[source.platform]}</td>
-						<td>
-							{#if source.media}
-								<a href="/work/{source.media}"
-									>{source.media_title || `${m.grand_merry_fly_succeed()} #${source.media}`}</a
-								>
-							{:else}
-								-
-							{/if}
-						</td>
-						<td><a href="/user/{source.added_by.username}">{source.added_by.username}</a></td>
-						<td>{source.published_date ?? '-'}</td>
-						<td>
-							{#if source.is_pending}
-								<span class="text-sky-600">{m.such_actual_okapi_dare()}</span>
-							{:else}
-								{m.upload_status_active()}
-							{/if}
-						</td>
+						<th>{m.large_factual_octopus_exhale()}</th>
+						<th>{m.sour_swift_sparrow_spin()}</th>
+						<th>{m.grand_merry_fly_succeed()}</th>
+						<th>{m.each_born_quail_gleam()}</th>
+						<th>{m.super_agent_pigeon_aim()}</th>
+						<th>{m.just_noisy_moth_beam()}</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each data.sources.items as source (source.id)}
+						<tr>
+							<td class="wrap-anywhere">
+								<a href="/upload/{source.id}">
+									{source.title || source.url}
+								</a>
+							</td>
+							<td>{PlatformNames[source.platform]}</td>
+							<td>
+								{#if source.media}
+									<a href="/work/{source.media}"
+										>{source.media_title || `${m.grand_merry_fly_succeed()} #${source.media}`}</a
+									>
+								{:else}
+									-
+								{/if}
+							</td>
+							<td><a href="/user/{source.added_by.username}">{source.added_by.username}</a></td>
+							<td>{source.published_date ?? '-'}</td>
+							<td>
+								{#if source.is_pending}
+									<span class="text-sky-600">{m.such_actual_okapi_dare()}</span>
+								{:else}
+									{m.upload_status_active()}
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 		{#if data.sources.count}
 			<Pager
 				n_count={data.sources.count}

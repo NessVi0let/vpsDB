@@ -149,7 +149,7 @@
 {#snippet comment(data: ReturnType<typeof makeCommentTree>[number], depth: number)}
 	<div class="comment grid grid-cols-[8rem_1fr] max-sm:grid-cols-1" id="c{data.id}">
 		<div
-			class="text-otodb-content-fainter flex flex-col gap-1 text-xs max-sm:flex-row max-sm:items-center max-sm:gap-2"
+			class="text-otodb-content-fainter flex flex-col gap-1 text-xs max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-2"
 		>
 			<a href="/user/{data.user.username}">{data.user.username}</a>
 			<a href="#c{data.id}"><Time format="relative" date={data.time} /></a>
@@ -162,7 +162,7 @@
 				/>
 			{/if}
 		</div>
-		<div>
+		<div class="min-w-0">
 			<span class="text-otodb-content-fainter float-right text-xs leading-none">#{data.index}</span>
 			{#if editingId === data.id}
 				<form
@@ -316,5 +316,25 @@
 	}
 	textarea {
 		field-sizing: content;
+	}
+	@media (hover: none) {
+		div.comment .comment-actions {
+			opacity: 1;
+		}
+	}
+	@media (max-width: 639px) {
+		div.reply-main {
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+		div.reply-actions {
+			width: 100%;
+			justify-content: flex-end;
+			flex-wrap: wrap;
+		}
+		div.reply-actions :is(button, input[type='submit']) {
+			height: auto;
+			padding: 0.4rem 0.75rem;
+		}
 	}
 </style>

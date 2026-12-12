@@ -122,53 +122,55 @@
 	{#if data.sources.items.length === 0}
 		<p>{m.proud_orange_parrot_amuse()}</p>
 	{:else}
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th>{m.extra_brave_tapir_skip()}</th>
-					<th>{m.grand_merry_fly_succeed()}</th>
-					<th>{m.each_born_quail_gleam()}</th>
-					<th>{m.super_agent_pigeon_aim()}</th>
-					<th>{m.mild_full_sloth_work()}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.sources.items as source (source.id)}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<thead>
 					<tr>
-						<td>
-							<a href="/upload/{source.id}">
-								{source.title || source.url}
-							</a>
-						</td>
-						<td>
-							{#if source.media}
-								<a href="/work/{source.media}"
-									>{source.media_title || `${m.grand_merry_fly_succeed()} #${source.media}`}</a
-								>
-							{:else}
-								-
-							{/if}
-						</td>
-						<td><a href="/user/{source.added_by.username}">{source.added_by.username}</a></td>
-						<td>{source.published_date ?? '-'}</td>
-						<td class="flex gap-2">
-							<button
-								class="border px-2 py-0.5"
-								{@attach dirtyClick(() => approveSource(source.id))}
-							>
-								{m.lucky_bold_hornet_push()}
-							</button>
-							<button
-								class="border px-2 py-0.5"
-								{@attach dirtyClick(() => rejectSource(source.id))}
-							>
-								{m.alive_blue_marlin_push()}
-							</button>
-						</td>
+						<th>{m.extra_brave_tapir_skip()}</th>
+						<th>{m.grand_merry_fly_succeed()}</th>
+						<th>{m.each_born_quail_gleam()}</th>
+						<th>{m.super_agent_pigeon_aim()}</th>
+						<th>{m.mild_full_sloth_work()}</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each data.sources.items as source (source.id)}
+						<tr>
+							<td>
+								<a href="/upload/{source.id}">
+									{source.title || source.url}
+								</a>
+							</td>
+							<td>
+								{#if source.media}
+									<a href="/work/{source.media}"
+										>{source.media_title || `${m.grand_merry_fly_succeed()} #${source.media}`}</a
+									>
+								{:else}
+									-
+								{/if}
+							</td>
+							<td><a href="/user/{source.added_by.username}">{source.added_by.username}</a></td>
+							<td>{source.published_date ?? '-'}</td>
+							<td class="flex gap-2">
+								<button
+									class="border px-2 py-0.5"
+									{@attach dirtyClick(() => approveSource(source.id))}
+								>
+									{m.lucky_bold_hornet_push()}
+								</button>
+								<button
+									class="border px-2 py-0.5"
+									{@attach dirtyClick(() => rejectSource(source.id))}
+								>
+									{m.alive_blue_marlin_push()}
+								</button>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 		{#if data.sources.count}
 			<Pager
 				n_count={data.sources.count}

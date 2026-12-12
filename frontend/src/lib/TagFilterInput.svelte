@@ -254,7 +254,7 @@
 
 	{#if suggestions.length}
 		<ul
-			class="bg-otodb-bg-primary absolute z-10 mt-0.5 max-h-64 list-none overflow-y-auto p-0 shadow-md"
+			class="bg-otodb-bg-primary absolute left-0 z-10 mt-0.5 max-h-64 max-w-full min-w-full list-none overflow-y-auto p-0 shadow-md"
 		>
 			<TagSuggestionResults
 				{suggestions}
@@ -277,7 +277,7 @@
 	.tag-chip-remove {
 		border: none;
 		background: transparent;
-		padding: 0;
+		padding: 0 0.2rem;
 		line-height: 1;
 		opacity: 0.7;
 	}

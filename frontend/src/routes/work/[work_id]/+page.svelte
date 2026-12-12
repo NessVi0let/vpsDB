@@ -346,7 +346,7 @@
 	{/if}
 	<div class="@container">
 		<div class="flex w-full flex-col @[720px]:flex-row">
-			<div class="shrink-0">
+			<div class="w-full shrink-0 @[720px]:w-[480px]">
 				<SourcesViewer
 					bind:this={sourcesViewerRef}
 					bind:activeSource
@@ -357,13 +357,13 @@
 					thumbnailAlt={getDisplayText(data.title)}
 				/>
 			</div>
-			<div class="ml-2 grow">
+			<div class="mt-2 min-w-0 grow @[720px]:mt-0 @[720px]:ml-2">
 				<div>
 					<table class="w-full">
 						<tbody>
 							<tr>
 								<th class="w-24">{m.large_factual_octopus_exhale()}</th>
-								<td><DisplayText value={data.title} /></td>
+								<td class="wrap-anywhere"><DisplayText value={data.title} /></td>
 							</tr>
 							<tr>
 								<th class="w-24">{m.clear_lucky_peacock_pick()}</th>
@@ -541,12 +541,12 @@
 							<tbody>
 								<tr>
 									<th class="w-24">{m.stale_loose_squid_cut()}</th>
-									<td>
+									<td class="relative">
 										<button onclick={showLists}>
 											{m.proud_every_goat_affirm()}
 										</button>
 										{#if userListsShown}
-											<table class="bg-otodb-bg-primary absolute border">
+											<table class="bg-otodb-bg-primary absolute left-0 z-20 max-w-full border">
 												<tbody>
 													{#each userLists as list, i (i)}
 														<tr>
@@ -691,28 +691,30 @@
 					{ 'outline-4 outline-sky-600': src.is_pending }
 				]}
 			>
-				{#if data.user}
-					<span class="float-right mt-2">
-						<RefreshButton source={src} />
-					</span>
-				{/if}
-				<div class="text-lg">
-					<strong>
-						<a
-							href={src.url}
-							target="_blank"
-							rel="noopener noreferrer"
-							class={[src.work_status !== 0 ? 'text-otodb-content-fainter' : '']}
-						>
-							{PlatformNames[src.platform]}
-							{src.work_origin === WorkOrigin.Author
-								? ''
-								: ' ' + WorkOriginNames[src.work_origin]()}
-							-
-							{src.title || src.url}
-						</a>
-					</strong>
-					<a href="/upload/{src.id}" class="ml-2 text-sm">»</a>
+				<div class="flex items-start justify-between gap-2">
+					<div class="min-w-0 text-lg wrap-anywhere">
+						<strong>
+							<a
+								href={src.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								class={[src.work_status !== 0 ? 'text-otodb-content-fainter' : '']}
+							>
+								{PlatformNames[src.platform]}
+								{src.work_origin === WorkOrigin.Author
+									? ''
+									: ' ' + WorkOriginNames[src.work_origin]()}
+								-
+								{src.title || src.url}
+							</a>
+						</strong>
+						<a href="/upload/{src.id}" class="ml-2 text-sm">»</a>
+					</div>
+					{#if data.user}
+						<span class="shrink-0">
+							<RefreshButton source={src} />
+						</span>
+					{/if}
 				</div>
 
 				<div class="mt-2 flex flex-wrap gap-x-2">
@@ -773,7 +775,7 @@
 				<div class="my-2">
 					<details>
 						<summary>{m.clear_lucky_peacock_pick()}</summary>
-						<div class="external-link-icon whitespace-pre-wrap">
+						<div class="external-link-icon wrap-anywhere whitespace-pre-wrap">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 							{@html autolinkDescription(src.description ?? '')}
 						</div>
@@ -818,7 +820,7 @@
 		white-space: nowrap;
 	}
 	.chapter-play-btn {
-		padding: 0 0.35rem;
+		padding: 0.1rem 0.45rem;
 		font-size: 0.75rem;
 		border: 1px solid var(--otodb-color-content-faint);
 		background-color: var(--otodb-color-bg-primary);

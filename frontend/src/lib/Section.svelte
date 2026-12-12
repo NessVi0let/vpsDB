@@ -19,14 +19,14 @@
 	{/if}
 {/snippet}
 
-<div class="relative mb-4">
-	{#if menuLinks}
-		<menu class="absolute right-0 bottom-[calc(100%-1px)] z-1">
-			<ul class="flex list-none gap-2">
+<div class="relative mb-4 min-w-0">
+	{#if menuLinks && menuLinks.length > 0}
+		<menu class="section-menu relative z-1 mb-[-1px] max-w-full overflow-x-auto">
+			<ul class="flex w-max min-w-full list-none justify-end gap-1.5 sm:gap-2">
 				{#each menuLinks as { pathname, title, current }, i (i)}
 					<li
 						aria-current={current ?? page.url.pathname.endsWith(encodeURI(pathname))}
-						class="bg-otodb-bg-faint/75 border-otodb-content-faint group relative border px-2"
+						class="bg-otodb-bg-faint/75 border-otodb-content-faint group relative shrink-0 border px-2 py-0.5 whitespace-nowrap"
 					>
 						<a href="/{pathname}" class="no-underline group-aria-current:pointer-events-none"
 							>{title}</a
@@ -38,9 +38,9 @@
 	{/if}
 
 	<section
-		class="bg-otodb-bg-faint/75 border-otodb-content-faint relative w-fit min-w-full border px-5 pt-3 pb-6"
+		class="bg-otodb-bg-faint/75 border-otodb-content-faint relative w-full min-w-0 border px-3 pt-3 pb-5 sm:px-5 sm:pb-6"
 	>
-		<h1 class="mb-2 text-2xl font-bold">
+		<h1 class="mb-2 text-xl font-bold wrap-anywhere sm:text-2xl">
 			{#if href}
 				<a {href}>
 					{#if type}{m.mild_loud_shad_enchant({
@@ -58,18 +58,12 @@
 </div>
 
 <style>
-	li[aria-current='true'] {
-		border-bottom: 0;
-		background-color: var(--otodb-color-bg-faint);
+	.section-menu {
+		scrollbar-width: thin;
+	}
 
-		&::after {
-			content: '';
-			position: absolute;
-			bottom: -1px;
-			left: -1px;
-			right: -1px;
-			height: 1px;
-			background-color: var(--otodb-color-bg-faint);
-		}
+	li[aria-current='true'] {
+		border-bottom-color: var(--otodb-color-bg-faint);
+		background-color: var(--otodb-color-bg-faint);
 	}
 </style>

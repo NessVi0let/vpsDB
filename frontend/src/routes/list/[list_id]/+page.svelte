@@ -104,13 +104,13 @@
 {/if}
 <Section title={m.bald_clear_marlin_grasp()}>
 	{#if data.entries?.items.length}
-		<div class="flex w-full">
+		<div class="w-full">
 			<ol
-				class="mr-5 w-full list-outside list-decimal"
+				class="w-full list-outside list-decimal pl-7"
 				start={1 + data.batch_size * (data.page - 1)}
 			>
 				{#each data.entries.items as entry, i (i)}
-					<li class="mx-5 w-full p-1">
+					<li class="w-full py-1">
 						<label class="grid gap-5 md:grid-cols-[15rem_1fr]">
 							<input class="hidden" type="radio" value={i} bind:group={current} />
 							<WorkCard work={entry.work} />
@@ -138,9 +138,9 @@
 	<Section title={m.front_smart_hound_fold()}>
 		<ul>
 			{#each pending_items as src, i (i)}
-				<li>
-					<span>
-						<h3>
+				<li class="flex flex-col gap-3 sm:flex-row sm:justify-between">
+					<span class="min-w-0">
+						<h3 class="wrap-anywhere">
 							<a href="/upload/{src.id}">{src.title || src.url}</a>
 						</h3>
 						<h4>{PlatformNames[src.platform]} {src.published_date}</h4>
@@ -148,12 +148,12 @@
 							<p class="text-sky-600">{m.such_actual_okapi_dare()}</p>
 						{/if}
 					</span>
-					<span>
+					<span class="shrink-0">
 						<a href={src.url} target="_blank" rel="noopener noreferrer"
 							><WorkThumbnail
 								thumbnail={src.thumbnail}
 								alt={src.title || src.url}
-								class="float-right clear-both aspect-video w-50"
+								class="aspect-video w-full sm:w-50"
 							/></a
 						>
 					</span>
@@ -189,8 +189,6 @@
 
 <style>
 	ul > li {
-		display: flex;
-		justify-content: space-between;
 		margin: 1rem 0;
 	}
 	ul > li,

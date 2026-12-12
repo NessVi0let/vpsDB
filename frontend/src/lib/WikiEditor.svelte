@@ -29,11 +29,20 @@
 </script>
 
 {#if withTitle}
-	<table class="mb-3">
+	<table class="mb-3 w-full sm:w-auto">
 		<tbody>
 			<tr>
 				<th><label for="wiki-title">{m.large_factual_octopus_exhale()}</label></th>
-				<td><input id="wiki-title" type="text" name="title" bind:value={title} required /></td>
+				<td
+					><input
+						id="wiki-title"
+						type="text"
+						name="title"
+						class="w-full"
+						bind:value={title}
+						required
+					/></td
+				>
 			</tr>
 		</tbody>
 	</table>
@@ -61,14 +70,15 @@
 	)}
 />
 
-<div class="grid grid-cols-2 gap-3">
+<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 	<textarea
+		class="min-h-40 w-full"
 		onchange={() => {
 			edited_md[wikiView] = true;
 		}}
 		bind:value={mds[wikiView]}
 	></textarea>
-	<div class="prose prose-neutral prose-sm dark:prose-invert">
+	<div class="prose prose-neutral prose-sm dark:prose-invert max-w-none">
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 		{@html previewHtml}
 	</div>

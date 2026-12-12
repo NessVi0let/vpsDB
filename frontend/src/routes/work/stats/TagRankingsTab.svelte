@@ -240,7 +240,7 @@
 	<div class="flex flex-wrap items-end gap-4">
 		<div class="flex flex-col">
 			<span>{m.work_stats_period_mode()}</span>
-			<span class="mt-1 inline-flex">
+			<span class="mt-1 inline-flex flex-wrap">
 				<button
 					type="button"
 					class={['mode-btn', { active: periodMode === 'year' }]}
@@ -350,7 +350,7 @@
 
 		<div class="flex flex-col">
 			<span>{m.work_stats_sort_label()}</span>
-			<span class="mt-1 inline-flex">
+			<span class="mt-1 inline-flex flex-wrap">
 				<button
 					type="button"
 					class={['mode-btn', { active: sort === 'count' || periodMode === 'all' }]}
@@ -425,7 +425,7 @@
 	<div class="mt-3 flex flex-col">
 		<label for="ranking-parent-tag">{m.work_stats_parent_tag_label()}</label>
 		<div class="mt-1 flex flex-wrap items-center gap-2">
-			<div class="relative min-w-64 flex-1 sm:max-w-md">
+			<div class="relative w-full min-w-0 flex-1 sm:w-auto sm:max-w-md sm:min-w-64">
 				<TagField
 					bind:value={parentTag}
 					type="work"

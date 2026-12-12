@@ -32,35 +32,39 @@
 	]}
 >
 	<form target="_self" method="get">
-		<input
-			type="text"
-			name="query"
-			placeholder="{m.mean_top_antelope_love()}..."
-			value={data.query}
-		/>
-		<select name="category" bind:value={category}>
-			<option value={-1}>{m.keen_soft_crow_relish()}</option>
-			{#each enumValues(WorkTagCategory) as cat, i (i)}
-				<option value={cat}>{WorkTagCategoryMap[cat].nameFn()}</option>
-			{/each}
-		</select>
-		{#if category === WorkTagCategory.Media}
-			<select name="media_type" multiple value={data.media_type ?? []}>
-				{#each allMediaTypes as t (t)}
-					<option value={mediaTypes[t].id}>{mediaTypes[t].nameFn()}</option>
+		<div class="flex flex-wrap items-center gap-2">
+			<input
+				type="text"
+				name="query"
+				placeholder="{m.mean_top_antelope_love()}..."
+				value={data.query}
+			/>
+			<select name="category" bind:value={category}>
+				<option value={-1}>{m.keen_soft_crow_relish()}</option>
+				{#each enumValues(WorkTagCategory) as cat, i (i)}
+					<option value={cat}>{WorkTagCategoryMap[cat].nameFn()}</option>
 				{/each}
 			</select>
-		{/if}
-		<h4>{m.good_heavy_mayfly_spin()}</h4>
-		<select name="order" value={data.order ?? 'newest'}>
-			<option value="newest">{m.shy_quiet_anaconda_enrich()}</option>
-			<option value="count">{m.low_icy_lizard_commend()}</option>
-			<option value="name">{m.livid_dull_parakeet_devour()}</option>
-		</select>
-		<select name="dir" value={data.dir ?? 'desc'} aria-label={m.good_heavy_mayfly_spin()}>
-			<option value="desc">{m.sort_dir_desc()}</option>
-			<option value="asc">{m.sort_dir_asc()}</option>
-		</select>
+			{#if category === WorkTagCategory.Media}
+				<select name="media_type" multiple value={data.media_type ?? []}>
+					{#each allMediaTypes as t (t)}
+						<option value={mediaTypes[t].id}>{mediaTypes[t].nameFn()}</option>
+					{/each}
+				</select>
+			{/if}
+		</div>
+		<h4 class="mt-2">{m.good_heavy_mayfly_spin()}</h4>
+		<div class="flex flex-wrap items-center gap-1">
+			<select name="order" value={data.order ?? 'newest'}>
+				<option value="newest">{m.shy_quiet_anaconda_enrich()}</option>
+				<option value="count">{m.low_icy_lizard_commend()}</option>
+				<option value="name">{m.livid_dull_parakeet_devour()}</option>
+			</select>
+			<select name="dir" value={data.dir ?? 'desc'} aria-label={m.good_heavy_mayfly_spin()}>
+				<option value="desc">{m.sort_dir_desc()}</option>
+				<option value="asc">{m.sort_dir_asc()}</option>
+			</select>
+		</div>
 		<div class="mt-2 flex flex-wrap items-start gap-4">
 			<label class="flex flex-col">
 				{m.loose_trite_bat_roam()}

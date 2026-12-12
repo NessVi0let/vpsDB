@@ -783,5 +783,8 @@
 	"work_stats_limit_label": "Limit",
 	"work_stats_limit_option": "{n}",
 	"terms_of_service": "Terms of Service",
-	"privacy_policy": "Privacy Policy"
+	"privacy_policy": "Privacy Policy",
+	"mobile_menu_close": "Close menu",
+	"pager_prev": "Previous page",
+	"pager_next": "Next page"
 }

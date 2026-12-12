@@ -56,11 +56,11 @@
 	};
 </script>
 
-<span role="none">
+<span role="none" class="relative inline-block max-w-full">
 	<input type="text" oninput={debounce(search, 100)} bind:value {...props} />
 	{#if suggestions.length}
 		<ul
-			class="absolute z-1 list-none"
+			class="absolute left-0 z-20 max-w-full list-none"
 			use:clickOutside
 			onoutclick={() => {
 				suggestions = [];

@@ -34,7 +34,7 @@
 				href={map[s.site].linkFn(s.content_id)}
 				target="_blank"
 				rel="noopener noreferrer"
-				class={{ 'line-through': s.dead }}
+				class={['break-all', { 'line-through': s.dead }]}
 			>
 				{map[s.site].linkFn(s.content_id)}
 			</a>

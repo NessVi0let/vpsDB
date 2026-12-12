@@ -416,7 +416,11 @@
 				<div class="flex flex-col gap-3">
 					<label class="flex flex-col gap-1">
 						<span class="font-bold">{m.bulk_builder_action()}</span>
-						<select bind:value={selectedAction} onchange={handleActionChange} class="max-w-xl">
+						<select
+							bind:value={selectedAction}
+							onchange={handleActionChange}
+							class="w-full max-w-xl"
+						>
 							<optgroup label={m.bulk_group_mass_works()}>
 								<option value={RequestActions.Tagwork_Mass_Attach}>
 									{m.bulk_action_mass_attach()}

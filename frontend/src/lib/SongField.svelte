@@ -78,7 +78,7 @@
 	});
 </script>
 
-<span role="none" bind:this={self}>
+<span role="none" class="relative inline-block max-w-full" bind:this={self}>
 	<input type="text" hidden value={value?.id ?? '-1'} {...props} />
 	{#if locked_in}
 		<button
@@ -103,7 +103,7 @@
 	{/if}
 	{#if suggestions.length}
 		<table
-			class="absolute z-1 px-1"
+			class="absolute left-0 z-20 max-w-full px-1"
 			use:clickOutside
 			onoutclick={() => {
 				suggestions = [];

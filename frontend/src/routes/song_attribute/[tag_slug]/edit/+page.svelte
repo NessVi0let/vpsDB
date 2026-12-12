@@ -117,68 +117,70 @@
 		}}
 	>
 		{#if data.aliases.length}
-			<table>
-				<thead>
-					<tr
-						><th>{m.alive_lofty_opossum_laugh()}</th>
-						{#each locales as locale, i (i)}
-							<th>{languages[locale].name} {m.mellow_upper_finch_drip()}</th>
-						{/each}
-						<th>{m.that_true_owl_embrace()}</th><th>{m.even_such_wallaby_fond()}</th></tr
-					>
-				</thead>
-				<tbody>
-					<tr
-						><td><input type="text" bind:value={tagNames[data.tag.slug]} /></td>
-						{#each locales as locale, i (i)}
-							<td
-								><input
-									type="radio"
-									bind:group={tagLangPrefs[locale]}
-									value={data.tag.slug}
-								/>{#if tagLangPrefs[locale] === null}{m.factual_house_antelope_arise()}{/if}</td
-							>
-						{/each}<td
-							><input
-								type="checkbox"
-								bind:group={to_delete}
-								value={data.tag.slug}
-								disabled={base === data.tag.slug}
-							/></td
-						><td
-							><input
-								type="radio"
-								bind:group={base}
-								value={data.tag.slug}
-								disabled={to_delete.includes(data.tag.slug)}
-							/></td
-						></tr
-					>
-					{#each data.aliases as a, i (i)}
+			<div class="overflow-x-auto">
+				<table>
+					<thead>
 						<tr
-							><td><input type="text" bind:value={tagNames[a.slug]} /></td>
+							><th>{m.alive_lofty_opossum_laugh()}</th>
 							{#each locales as locale, i (i)}
-								<td><input type="radio" bind:group={tagLangPrefs[locale]} value={a.slug} /></td>
+								<th>{languages[locale].name} {m.mellow_upper_finch_drip()}</th>
 							{/each}
-							<td
+							<th>{m.that_true_owl_embrace()}</th><th>{m.even_such_wallaby_fond()}</th></tr
+						>
+					</thead>
+					<tbody>
+						<tr
+							><td><input type="text" bind:value={tagNames[data.tag.slug]} /></td>
+							{#each locales as locale, i (i)}
+								<td
+									><input
+										type="radio"
+										bind:group={tagLangPrefs[locale]}
+										value={data.tag.slug}
+									/>{#if tagLangPrefs[locale] === null}{m.factual_house_antelope_arise()}{/if}</td
+								>
+							{/each}<td
 								><input
 									type="checkbox"
 									bind:group={to_delete}
-									value={a.slug}
-									disabled={base === a.slug}
+									value={data.tag.slug}
+									disabled={base === data.tag.slug}
 								/></td
 							><td
 								><input
 									type="radio"
 									bind:group={base}
-									value={a.slug}
-									disabled={to_delete.includes(a.slug)}
+									value={data.tag.slug}
+									disabled={to_delete.includes(data.tag.slug)}
 								/></td
 							></tr
 						>
-					{/each}
-				</tbody>
-			</table>
+						{#each data.aliases as a, i (i)}
+							<tr
+								><td><input type="text" bind:value={tagNames[a.slug]} /></td>
+								{#each locales as locale, i (i)}
+									<td><input type="radio" bind:group={tagLangPrefs[locale]} value={a.slug} /></td>
+								{/each}
+								<td
+									><input
+										type="checkbox"
+										bind:group={to_delete}
+										value={a.slug}
+										disabled={base === a.slug}
+									/></td
+								><td
+									><input
+										type="radio"
+										bind:group={base}
+										value={a.slug}
+										disabled={to_delete.includes(a.slug)}
+									/></td
+								></tr
+							>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		{:else}
 			<table>
 				<thead>

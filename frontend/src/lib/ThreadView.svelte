@@ -190,7 +190,7 @@
 			id="p{p.num}"
 		>
 			<div
-				class="text-otodb-content-fainter flex flex-col gap-1 text-xs max-sm:flex-row max-sm:items-center max-sm:gap-2"
+				class="text-otodb-content-fainter flex flex-col gap-1 text-xs max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-2"
 			>
 				<a href="/user/{p.user.username}">{p.user.username}</a>
 				<a href="/thread/{thread.id}.{p.num}"
@@ -203,7 +203,7 @@
 					/>
 				{/if}
 			</div>
-			<div>
+			<div class="min-w-0">
 				<span class="text-otodb-content-fainter float-right text-xs leading-none">#{p.num}</span>
 				{#if editingNum === p.num}
 					{#if p.num === 1}
@@ -220,11 +220,19 @@
 									}
 							}}
 						>
-							<table>
+							<table class="w-full">
 								<tbody>
 									<tr>
 										<th>{m.large_factual_octopus_exhale()}</th>
-										<td><input type="text" name="title" required bind:value={editTitle} /></td>
+										<td
+											><input
+												type="text"
+												name="title"
+												required
+												class="w-full"
+												bind:value={editTitle}
+											/></td
+										>
 									</tr>
 								</tbody>
 							</table>
@@ -399,5 +407,25 @@
 	}
 	textarea {
 		field-sizing: content;
+	}
+	@media (hover: none) {
+		div.post .post-actions {
+			opacity: 1;
+		}
+	}
+	@media (max-width: 639px) {
+		div.reply-main {
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+		div.reply-actions {
+			width: 100%;
+			justify-content: flex-end;
+			flex-wrap: wrap;
+		}
+		div.reply-actions :is(button, input[type='submit']) {
+			height: auto;
+			padding: 0.4rem 0.75rem;
+		}
 	}
 </style>

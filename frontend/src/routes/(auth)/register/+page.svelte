@@ -22,50 +22,59 @@
 
 <Section title={m.blue_whole_camel_type()}>
 	<form method="POST" action="?/register" use:dirtyEnhance>
-		<table>
-			<tbody>
-				<tr>
-					<th><label for="username">{m.careful_cozy_elk_dare()}</label></th>
-					<td
-						><input
-							id="username"
-							required
-							type="text"
-							name="username"
-							maxlength="32"
-							value={form?.username ?? ''}
-						/></td
-					>
-				</tr>
-				{#if data.inviteRequired}
+		<div class="overflow-x-auto">
+			<table class="w-full sm:w-auto">
+				<tbody>
 					<tr>
-						<th
-							><label for="invite"
-								>{m.tiny_great_robin_commend()} (<a href="/wiki/about">?</a>)</label
-							></th
+						<th><label for="username">{m.careful_cozy_elk_dare()}</label></th>
+						<td
+							><input
+								id="username"
+								required
+								type="text"
+								name="username"
+								class="w-full"
+								maxlength="32"
+								value={form?.username ?? ''}
+							/></td
 						>
-						<td><input id="invite" required type="text" name="invite" /></td>
 					</tr>
-				{/if}
-				<tr>
-					<th><label for="email">{m.register_email_optional()}</label></th>
-					<td>
-						<input id="email" type="email" name="email" value={form?.email ?? ''} />
-						<p class="text-otodb-content-fainter mt-1 text-xs">
-							{m.register_email_optional_hint()}
-						</p>
-					</td>
-				</tr>
-				<tr>
-					<th><label for="password">{m.vexed_merry_niklas_greet()}</label></th>
-					<td><input id="password" required type="password" name="password" /></td>
-				</tr>
-				<tr>
-					<th><label for="confirm">{m.lofty_pretty_maggot_hope()}</label></th>
-					<td><input id="confirm" required type="password" name="confirm" /></td>
-				</tr>
-			</tbody>
-		</table>
+					{#if data.inviteRequired}
+						<tr>
+							<th
+								><label for="invite"
+									>{m.tiny_great_robin_commend()} (<a href="/wiki/about">?</a>)</label
+								></th
+							>
+							<td><input id="invite" required type="text" name="invite" class="w-full" /></td>
+						</tr>
+					{/if}
+					<tr>
+						<th><label for="email">{m.register_email_optional()}</label></th>
+						<td>
+							<input
+								id="email"
+								type="email"
+								name="email"
+								class="w-full"
+								value={form?.email ?? ''}
+							/>
+							<p class="text-otodb-content-fainter mt-1 text-xs">
+								{m.register_email_optional_hint()}
+							</p>
+						</td>
+					</tr>
+					<tr>
+						<th><label for="password">{m.vexed_merry_niklas_greet()}</label></th>
+						<td><input id="password" required type="password" name="password" class="w-full" /></td>
+					</tr>
+					<tr>
+						<th><label for="confirm">{m.lofty_pretty_maggot_hope()}</label></th>
+						<td><input id="confirm" required type="password" name="confirm" class="w-full" /></td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
 		<Turnstile action="register" />
 		<div class="mt-2">
 			<input type="submit" value={m.blue_whole_camel_type()} />

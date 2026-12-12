@@ -44,7 +44,7 @@
 	<!-- Caller can choose to not supply tags -->
 	{#if work.tags}
 		<div
-			class="bg-otodb-bg-primary absolute top-full z-1 hidden w-full flex-wrap px-4 py-2 group-hover:block"
+			class="work-card-tags bg-otodb-bg-primary absolute top-full z-1 hidden w-full flex-wrap px-4 py-2 group-hover:block"
 		>
 			{#if work.tags.length > 0}
 				<div class="flex flex-wrap items-center gap-1">
@@ -63,3 +63,11 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	@media (hover: none) {
+		.work-card-tags {
+			display: none !important;
+		}
+	}
+</style>

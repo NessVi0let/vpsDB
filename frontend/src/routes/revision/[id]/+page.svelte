@@ -80,7 +80,7 @@
 
 	{#if data.routes.length}
 		<menu
-			class="my-2 flex list-none justify-start gap-2"
+			class="my-2 flex list-none flex-wrap justify-start gap-2"
 			aria-label={m.fluffy_icy_bobcat_believe()}
 		>
 			<li>
@@ -188,28 +188,30 @@
 										{buildEntityRoutes(ent_type, ent_id)}
 									</a>
 								</summary>
-								<table class="changes">
-									<colgroup>
-										<col class="c-ind" />
-										<col class="c-field" />
-										<col />
-									</colgroup>
-									<tbody>
-										{#each rows as row (row.target_type + ':' + row.target_id)}
-											<RowChange
-												{...row}
-												{ent_type}
-												{ent_id}
-												layout={diffLayout}
-												windowed={windowedDiffs}
-												deletedRows={data.changes.deleted_rows}
-												rowContext={data.changes.row_context}
-												works={worksById}
-												labels={data.changes.labels}
-											/>
-										{/each}
-									</tbody>
-								</table>
+								<div class="overflow-x-auto">
+									<table class="changes">
+										<colgroup>
+											<col class="c-ind" />
+											<col class="c-field" />
+											<col />
+										</colgroup>
+										<tbody>
+											{#each rows as row (row.target_type + ':' + row.target_id)}
+												<RowChange
+													{...row}
+													{ent_type}
+													{ent_id}
+													layout={diffLayout}
+													windowed={windowedDiffs}
+													deletedRows={data.changes.deleted_rows}
+													rowContext={data.changes.row_context}
+													works={worksById}
+													labels={data.changes.labels}
+												/>
+											{/each}
+										</tbody>
+									</table>
+								</div>
 							</details>
 						</li>
 					{/each}
@@ -245,7 +247,13 @@
 	}
 
 	table.changes > colgroup > .c-field {
-		width: 10rem;
+		width: 6.5rem;
+	}
+
+	@media (min-width: 640px) {
+		table.changes > colgroup > .c-field {
+			width: 10rem;
+		}
 	}
 
 	/* Center the +/- indicator */

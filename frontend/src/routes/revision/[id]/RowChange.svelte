@@ -101,7 +101,7 @@
 		<tr>
 			<td class="ind">−</td>
 			<td colspan="2">
-				<del class="flex items-center gap-2 p-1 opacity-70">
+				<del class="flex flex-wrap items-center gap-2 p-1 opacity-70">
 					<Value
 						targetType={target_type}
 						column="A"
@@ -156,7 +156,7 @@
 		<tr>
 			<td class="ind">+</td>
 			<td colspan="2">
-				<ins class="flex items-center gap-2 p-1">
+				<ins class="flex flex-wrap items-center gap-2 p-1">
 					<Value
 						targetType={target_type}
 						column="A"
@@ -185,7 +185,7 @@
 		<tr>
 			<td class="ind">±</td>
 			<td colspan="2">
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2">
 					{@render relationSlot('A')}
 					<div class="flex flex-col items-center">
 						{#if byColumn.has('relation')}

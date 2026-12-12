@@ -180,8 +180,8 @@
 </script>
 
 {#if selected === -1}
-	<div class="relative h-[270px] w-[480px] max-w-full">
-		<WorkThumbnail {thumbnail} alt={thumbnailAlt} class="h-[270px] w-[480px] object-cover" />
+	<div class="relative aspect-video w-full max-w-[480px]">
+		<WorkThumbnail {thumbnail} alt={thumbnailAlt} class="size-full object-cover" />
 		{#if preferredIndex !== -1}
 			<button
 				type="button"
@@ -234,7 +234,7 @@
 		</div>
 	{/if}
 {/if}
-<div class="my-2 max-w-[480px]">
+<div class="my-2 flex max-w-[480px] flex-wrap">
 	<a
 		href={thumbnail}
 		target="_blank"

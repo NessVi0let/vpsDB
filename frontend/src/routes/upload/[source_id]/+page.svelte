@@ -300,7 +300,7 @@
 	{/if}
 	<div class="@container">
 		<div class="flex w-full flex-col @[720px]:flex-row">
-			<div class="shrink-0">
+			<div class="w-full shrink-0 @[720px]:w-[480px]">
 				<SourcesViewer
 					user={data.user}
 					sources={sourceArray}
@@ -308,12 +308,12 @@
 					thumbnailAlt={data.source.title ?? ''}
 				/>
 			</div>
-			<div class="ml-2 grow">
+			<div class="mt-2 min-w-0 grow @[720px]:mt-0 @[720px]:ml-2">
 				<table class="w-full">
 					<tbody>
 						<tr>
 							<th class="w-24">{m.large_factual_octopus_exhale()}</th>
-							<td><DisplayText value={data.source.title} /></td>
+							<td class="wrap-anywhere"><DisplayText value={data.source.title} /></td>
 						</tr>
 						<tr>
 							<th class="w-24">{m.clear_lucky_peacock_pick()}</th>
@@ -367,7 +367,8 @@
 						</tr>
 						<tr>
 							<th class="w-24">URL</th>
-							<td><a href={data.source.url} target="_blank" rel="noopener">{data.source.url}</a></td
+							<td class="break-all"
+								><a href={data.source.url} target="_blank" rel="noopener">{data.source.url}</a></td
 							>
 						</tr>
 						{#if data.isBound}
@@ -388,7 +389,7 @@
 	</div>
 
 	{#if !data.isBound}
-		<div class="mt-4 mb-4 flex gap-2">
+		<div class="mt-4 mb-4 flex flex-wrap gap-2">
 			<label
 				class={[
 					'cursor-pointer border px-4 py-1',
@@ -437,260 +438,267 @@
 				}}
 				use:dirtyEnhance
 			>
-				<table class="w-full">
-					<tbody>
-						<tr>
-							<th><label for="title">{m.large_factual_octopus_exhale()}</label></th>
-							<td>
-								<input id="title" name="title" type="text" class="w-full" bind:value={title} />
-							</td>
-						</tr>
-						<tr>
-							<th><label for="description">{m.clear_lucky_peacock_pick()}</label></th>
-							<td>
-								<textarea
-									id="description"
-									name="description"
-									class="h-32 w-full"
-									bind:value={description}
-								></textarea>
-							</td>
-						</tr>
-						<tr>
-							<th><label>{m.good_dark_bumblebee_spur()}</label></th>
-							<td>
-								<div class="flex gap-2">
-									{#each enumValues(Rating) as r, i (i)}
-										<label
-											class={[
-												'relative cursor-pointer border px-3 py-1',
-												rating === r && 'bg-otodb-content-primary text-otodb-bg-primary'
-											]}
-										>
-											<input
-												type="radio"
-												name="rating"
-												value={r}
-												bind:group={rating}
-												class="absolute inset-0 cursor-pointer opacity-0"
-												required
-											/>
-											{RatingNames[r]()}
-										</label>
-									{/each}
-								</div>
-							</td>
-						</tr>
-						<tr>
-							<th>{m.chapter_chapters()}</th>
-							<td>
-								{#if detectedYtChapters.length > 0}
-									<div class="text-otodb-content-fainter mb-1.5">
-										{m.chapter_youtube_detected({ count: detectedYtChapters.length })}
+				<div class="overflow-x-auto">
+					<table class="w-full">
+						<tbody>
+							<tr>
+								<th><label for="title">{m.large_factual_octopus_exhale()}</label></th>
+								<td>
+									<input id="title" name="title" type="text" class="w-full" bind:value={title} />
+								</td>
+							</tr>
+							<tr>
+								<th><label for="description">{m.clear_lucky_peacock_pick()}</label></th>
+								<td>
+									<textarea
+										id="description"
+										name="description"
+										class="h-32 w-full"
+										bind:value={description}
+									></textarea>
+								</td>
+							</tr>
+							<tr>
+								<th><label>{m.good_dark_bumblebee_spur()}</label></th>
+								<td>
+									<div class="flex flex-wrap gap-2">
+										{#each enumValues(Rating) as r, i (i)}
+											<label
+												class={[
+													'relative cursor-pointer border px-3 py-1',
+													rating === r && 'bg-otodb-content-primary text-otodb-bg-primary'
+												]}
+											>
+												<input
+													type="radio"
+													name="rating"
+													value={r}
+													bind:group={rating}
+													class="absolute inset-0 cursor-pointer opacity-0"
+													required
+												/>
+												{RatingNames[r]()}
+											</label>
+										{/each}
 									</div>
-								{/if}
-								<div class="mb-2 flex items-center gap-2">
-									<label class="inline-flex items-center gap-1">
-										<span>{m.chapter_chapters()}:</span>
-										<input
-											type="number"
-											min="0"
-											max="20"
-											class="chapter-count-input"
-											value={draftChapters.length}
-											oninput={(e) => {
-												const raw = e.currentTarget.value.trim();
-												if (raw !== '') setChapterCount(Number(raw));
-											}}
-											onchange={(e) => {
-												const raw = e.currentTarget.value.trim();
-												setChapterCount(raw === '' ? 0 : Number(raw));
-												e.currentTarget.value = String(draftChapters.length);
-											}}
-										/>
-									</label>
-								</div>
-								{#if chapterValidationError}
-									<p class="mb-2 text-red-500">{chapterValidationError}</p>
-								{/if}
-								{#if draftChapters.length > 0}
-									<table class="chapter-table w-full">
-										<thead>
-											<tr>
-												<th class="w-px whitespace-nowrap">
-													<input
-														type="checkbox"
-														checked={all_ch_selected}
-														indeterminate={!all_ch_selected && any_ch_selected}
-														onchange={(e) => {
-															e.stopPropagation();
-															const v = e.currentTarget.checked;
-															draftChapters.forEach((c) => (c.selected = v));
-														}}
-													/>
-												</th>
-												<th class="w-px whitespace-nowrap">#</th>
-												<th class="w-px whitespace-nowrap">
-													{m.segment_col()}<span class="required-mark">*</span>
-												</th>
-												<th class="w-full">{m.segment_label()}</th>
-												<th class="w-px whitespace-nowrap">{m.chapter_standalone()}</th>
-												<th class="w-px whitespace-nowrap">
-													<button
-														type="button"
-														disabled={!any_ch_selected}
-														onclick={removeSelectedDraftChapters}
-													>
-														{m.even_alert_grebe_taste()}
-													</button>
-												</th>
-											</tr>
-										</thead>
-										<tbody>
-											{#each draftChapters as ch, ci (ch.uid)}
-												<tr bind:this={ch.tr}>
-													<td
-														class="w-px whitespace-nowrap"
-														onmousedown={(e) => {
-															if (e.button !== 0) return;
-															e.preventDefault();
-															if (e.shiftKey) {
-																const lo = draftChapters.findIndex((c) => c.selected);
-																const hi = draftChapters.findLastIndex((c) => c.selected);
-																if (lo !== -1 && hi !== -1) {
-																	if (ci < lo)
-																		for (let k = ci; k < lo; k++) draftChapters[k].selected = true;
-																	else if (ci > hi)
-																		for (let k = hi + 1; k <= ci; k++)
-																			draftChapters[k].selected = true;
-																	else ch.selected = !ch.selected;
-																}
-															} else {
-																ch.selected = !ch.selected;
-															}
-															ch_last_entered_index = ch_last_clicked_index = ci;
-														}}
-													>
-														<input
-															type="checkbox"
-															checked={ch_last_clicked_index !== null &&
-															ch_last_lo! <= ci &&
-															ci <= ch_last_hi!
-																? draftChapters[ch_last_clicked_index].selected
-																: ch.selected}
-															onclick={(e) => e.preventDefault()}
-															onkeydown={(e) => {
-																if (e.key === ' ') {
+								</td>
+							</tr>
+							<tr>
+								<th>{m.chapter_chapters()}</th>
+								<td>
+									{#if detectedYtChapters.length > 0}
+										<div class="text-otodb-content-fainter mb-1.5">
+											{m.chapter_youtube_detected({ count: detectedYtChapters.length })}
+										</div>
+									{/if}
+									<div class="mb-2 flex items-center gap-2">
+										<label class="inline-flex items-center gap-1">
+											<span>{m.chapter_chapters()}:</span>
+											<input
+												type="number"
+												min="0"
+												max="20"
+												class="chapter-count-input"
+												value={draftChapters.length}
+												oninput={(e) => {
+													const raw = e.currentTarget.value.trim();
+													if (raw !== '') setChapterCount(Number(raw));
+												}}
+												onchange={(e) => {
+													const raw = e.currentTarget.value.trim();
+													setChapterCount(raw === '' ? 0 : Number(raw));
+													e.currentTarget.value = String(draftChapters.length);
+												}}
+											/>
+										</label>
+									</div>
+									{#if chapterValidationError}
+										<p class="mb-2 text-red-500">{chapterValidationError}</p>
+									{/if}
+									{#if draftChapters.length > 0}
+										<div class="overflow-x-auto">
+											<table class="chapter-table w-full">
+												<thead>
+													<tr>
+														<th class="w-px whitespace-nowrap">
+															<input
+																type="checkbox"
+																checked={all_ch_selected}
+																indeterminate={!all_ch_selected && any_ch_selected}
+																onchange={(e) => {
+																	e.stopPropagation();
+																	const v = e.currentTarget.checked;
+																	draftChapters.forEach((c) => (c.selected = v));
+																}}
+															/>
+														</th>
+														<th class="w-px whitespace-nowrap">#</th>
+														<th class="w-px whitespace-nowrap">
+															{m.segment_col()}<span class="required-mark">*</span>
+														</th>
+														<th class="w-full">{m.segment_label()}</th>
+														<th class="w-px whitespace-nowrap">{m.chapter_standalone()}</th>
+														<th class="w-px whitespace-nowrap">
+															<button
+																type="button"
+																disabled={!any_ch_selected}
+																onclick={removeSelectedDraftChapters}
+															>
+																{m.even_alert_grebe_taste()}
+															</button>
+														</th>
+													</tr>
+												</thead>
+												<tbody>
+													{#each draftChapters as ch, ci (ch.uid)}
+														<tr bind:this={ch.tr}>
+															<td
+																class="w-px whitespace-nowrap"
+																onmousedown={(e) => {
+																	if (e.button !== 0) return;
 																	e.preventDefault();
-																	ch.selected = !ch.selected;
-																}
-															}}
-														/>
-													</td>
-													<td class="w-px whitespace-nowrap">
-														<span class="inline-block w-5 text-right tabular-nums">{ci + 1}</span>
-														<button
-															type="button"
-															disabled={ci === 0}
-															onclick={() => moveDraftChapter(ci, -1)}>↑</button
-														><button
-															type="button"
-															disabled={ci === draftChapters.length - 1}
-															onclick={() => moveDraftChapter(ci, 1)}>↓</button
-														>
-													</td>
-													<td class="w-px whitespace-nowrap">
-														<TimeRangeInput bind:value={ch.range} required={true} />
-													</td>
-													<td class="w-full">
-														<input
-															type="text"
-															class="w-full"
-															placeholder={m.chapter_name_placeholder()}
-															bind:value={ch.name}
-														/>
-													</td>
-													<td class="w-px">
-														{#if ch.linkedWork}
-															<div class="flex max-w-48 items-center justify-between gap-1">
-																<a
-																	href="/work/{ch.linkedWork.id}"
-																	target="_blank"
-																	class="min-w-0 truncate"
-																>
-																	#{ch.linkedWork.id}{ch.linkedWork.title
-																		? ` - ${ch.linkedWork.title}`
-																		: ''}
-																</a>
-																<button
-																	type="button"
-																	class="shrink-0"
-																	onclick={() => (ch.linkedWork = null)}
-																>
-																	×
-																</button>
-															</div>
-														{:else}
-															<div class="standalone-field relative w-fit">
-																<WorkField
-																	bind:value={ch.linkPick}
-																	oninput={(_el, w) => {
-																		if (w) {
-																			ch.linkedWork = w;
-																			if (!ch.name.trim() && w.title) {
-																				ch.name = w.title;
-																			}
-																			ensureWorkDetails(w.id);
+																	if (e.shiftKey) {
+																		const lo = draftChapters.findIndex((c) => c.selected);
+																		const hi = draftChapters.findLastIndex((c) => c.selected);
+																		if (lo !== -1 && hi !== -1) {
+																			if (ci < lo)
+																				for (let k = ci; k < lo; k++)
+																					draftChapters[k].selected = true;
+																			else if (ci > hi)
+																				for (let k = hi + 1; k <= ci; k++)
+																					draftChapters[k].selected = true;
+																			else ch.selected = !ch.selected;
 																		}
-																		ch.linkPick = null;
+																	} else {
+																		ch.selected = !ch.selected;
+																	}
+																	ch_last_entered_index = ch_last_clicked_index = ci;
+																}}
+															>
+																<input
+																	type="checkbox"
+																	checked={ch_last_clicked_index !== null &&
+																	ch_last_lo! <= ci &&
+																	ci <= ch_last_hi!
+																		? draftChapters[ch_last_clicked_index].selected
+																		: ch.selected}
+																	onclick={(e) => e.preventDefault()}
+																	onkeydown={(e) => {
+																		if (e.key === ' ') {
+																			e.preventDefault();
+																			ch.selected = !ch.selected;
+																		}
 																	}}
 																/>
-															</div>
-														{/if}
-													</td>
-													<td class="w-px whitespace-nowrap">
-														<button type="button" onclick={() => removeDraftChapter(ci)}>
-															{m.even_alert_grebe_taste()}
-														</button>
-													</td>
-												</tr>
-											{/each}
-										</tbody>
-									</table>
-								{/if}
-								<input type="hidden" name="chapters_json" value={chaptersJson} />
-								<input type="hidden" name="segments_json" value={segmentsJson} />
-							</td>
-						</tr>
-						<tr>
-							<th><label>{m.empty_legal_chicken_taste()}</label></th>
-							<td>
-								<TagsEditor
-									bind:tags
-									bind:cache
-									suggestions={data.suggestions}
-									{extraSuggestions}
-									chapters={chapterOptions}
-								/>
-								<input type="hidden" name="tags_json" value={tagsJson} />
-							</td>
-						</tr>
-						<tr>
-							<th>{m.alive_these_jay_pick()}</th>
-							<td>
-								<DraftRelationEditor
-									bind:relations={draftRelations}
-									{draftChapters}
-									{relatedWorkDetails}
-									onAddWork={(w) => ensureWorkDetails(w.id)}
-									onSelectChapterForWork={autoFillChapterFromWork}
-								/>
-								<input type="hidden" name="relations_json" value={relationsJson} />
-							</td>
-						</tr>
-					</tbody>
-				</table>
-				<input type="submit" />
+															</td>
+															<td class="w-px whitespace-nowrap">
+																<span class="inline-block w-5 text-right tabular-nums"
+																	>{ci + 1}</span
+																>
+																<button
+																	type="button"
+																	disabled={ci === 0}
+																	onclick={() => moveDraftChapter(ci, -1)}>↑</button
+																><button
+																	type="button"
+																	disabled={ci === draftChapters.length - 1}
+																	onclick={() => moveDraftChapter(ci, 1)}>↓</button
+																>
+															</td>
+															<td class="w-px whitespace-nowrap">
+																<TimeRangeInput bind:value={ch.range} required={true} />
+															</td>
+															<td class="w-full">
+																<input
+																	type="text"
+																	class="w-full"
+																	placeholder={m.chapter_name_placeholder()}
+																	bind:value={ch.name}
+																/>
+															</td>
+															<td class="w-px">
+																{#if ch.linkedWork}
+																	<div class="flex max-w-48 items-center justify-between gap-1">
+																		<a
+																			href="/work/{ch.linkedWork.id}"
+																			target="_blank"
+																			class="min-w-0 truncate"
+																		>
+																			#{ch.linkedWork.id}{ch.linkedWork.title
+																				? ` - ${ch.linkedWork.title}`
+																				: ''}
+																		</a>
+																		<button
+																			type="button"
+																			class="shrink-0"
+																			onclick={() => (ch.linkedWork = null)}
+																		>
+																			×
+																		</button>
+																	</div>
+																{:else}
+																	<div class="standalone-field relative w-fit">
+																		<WorkField
+																			bind:value={ch.linkPick}
+																			oninput={(_el, w) => {
+																				if (w) {
+																					ch.linkedWork = w;
+																					if (!ch.name.trim() && w.title) {
+																						ch.name = w.title;
+																					}
+																					ensureWorkDetails(w.id);
+																				}
+																				ch.linkPick = null;
+																			}}
+																		/>
+																	</div>
+																{/if}
+															</td>
+															<td class="w-px whitespace-nowrap">
+																<button type="button" onclick={() => removeDraftChapter(ci)}>
+																	{m.even_alert_grebe_taste()}
+																</button>
+															</td>
+														</tr>
+													{/each}
+												</tbody>
+											</table>
+										</div>
+									{/if}
+									<input type="hidden" name="chapters_json" value={chaptersJson} />
+									<input type="hidden" name="segments_json" value={segmentsJson} />
+								</td>
+							</tr>
+							<tr>
+								<th><label>{m.empty_legal_chicken_taste()}</label></th>
+								<td>
+									<TagsEditor
+										bind:tags
+										bind:cache
+										suggestions={data.suggestions}
+										{extraSuggestions}
+										chapters={chapterOptions}
+									/>
+									<input type="hidden" name="tags_json" value={tagsJson} />
+								</td>
+							</tr>
+							<tr>
+								<th>{m.alive_these_jay_pick()}</th>
+								<td>
+									<DraftRelationEditor
+										bind:relations={draftRelations}
+										{draftChapters}
+										{relatedWorkDetails}
+										onAddWork={(w) => ensureWorkDetails(w.id)}
+										onSelectChapterForWork={autoFillChapterFromWork}
+									/>
+									<input type="hidden" name="relations_json" value={relationsJson} />
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<input type="submit" class="mt-2" />
 			</form>
 		{:else}
 			<form method="POST" action="?/bind" use:dirtyEnhance>
@@ -703,7 +711,7 @@
 						</tr>
 					</tbody>
 				</table>
-				<input type="submit" />
+				<input type="submit" class="mt-2" />
 			</form>
 		{/if}
 	{/if}

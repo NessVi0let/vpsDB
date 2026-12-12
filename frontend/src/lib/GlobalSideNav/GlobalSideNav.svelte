@@ -7,7 +7,8 @@
 
 	let {
 		user,
-		stats
+		stats,
+		isOpen = $bindable(false)
 	}: {
 		user: {
 			level: Levels;
@@ -21,17 +22,26 @@
 			songs: number;
 			lists: number;
 		};
+		isOpen?: boolean;
 	} = $props();
 
 	let search_type = $state<'work' | 'tag' | 'list'>('work');
 
-	let isSidebarOpen = $state(false);
 	let navEl: HTMLElement | undefined = $state();
-	// If JS is unavailable, gets collapsed on navigation (above)
-	// If JS is available, gets collapsed (below)
 	const closeSidebar = () => {
-		isSidebarOpen = false;
+		isOpen = false;
 	};
+
+	$effect(() => {
+		if (!isOpen) return;
+		const isMobile = window.matchMedia('(max-width: 767px)').matches;
+		if (!isMobile) return;
+		const prevOverflow = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		return () => {
+			document.body.style.overflow = prevOverflow;
+		};
+	});
 
 	$effect(() => {
 		const el = navEl;
@@ -68,26 +78,56 @@
 	<li>
 		<a
 			href={pathname}
-			class="aria-[current=page]:text-otodb-content-fainter text-xl no-underline md:text-sm"
+			class="aria-[current=page]:text-otodb-content-fainter block py-0.5 text-base no-underline md:inline md:py-0 md:text-sm"
 			aria-current={page.url.pathname === pathname ? 'page' : undefined}
 			onclick={closeSidebar}>{title}</a
 		>
 	</li>
 {/snippet}
 
-<input type="checkbox" class="peer hidden" bind:checked={isSidebarOpen} id="sidebar-open" />
-<label
-	for="sidebar-open"
-	class="border-otodb-content-faint/90 bg-otodb-bg-primary/90 fixed bottom-[32px] left-[32px] z-2 flex h-12 w-12 cursor-pointer border peer-checked:top-0 peer-checked:left-0 peer-checked:h-full peer-checked:w-full peer-checked:cursor-auto peer-checked:border-none md:hidden"
-	aria-label={m.clean_kind_stork_affirm()}
->
-	<span class="icon-[gravity-ui--bars] m-auto size-6" aria-hidden="true"></span>
-</label>
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape' && isOpen) closeSidebar();
+	}}
+/>
+
+{#if isOpen}
+	<button
+		type="button"
+		class="bg-otodb-bg-primary/70 fixed inset-0 z-40 border-none md:hidden"
+		aria-label={m.mobile_menu_close()}
+		onclick={closeSidebar}
+	></button>
+{/if}
 <nav
+	id="global-side-nav"
 	bind:this={navEl}
-	class="bg-otodb-bg-faint/90 fixed top-0 left-0 z-3 m-0 hidden h-full max-w-[85vw] flex-col gap-y-2 overflow-y-auto p-8 peer-checked:flex md:visible md:sticky md:top-4 md:z-auto md:flex md:h-auto md:w-[16.5rem] md:min-w-[16.5rem] md:shrink-0 md:overscroll-contain md:bg-transparent md:py-0 md:pr-2 md:pl-0 md:after:content-none"
+	class={[
+		'bg-otodb-bg-faint border-otodb-content-faint fixed top-0 left-0 z-50 m-0 h-dvh w-72 max-w-[85vw] flex-col gap-y-2 overflow-y-auto overscroll-contain border-r p-5 md:visible md:sticky md:top-4 md:z-auto md:flex md:h-auto md:w-[16.5rem] md:min-w-[16.5rem] md:shrink-0 md:border-r-0 md:bg-transparent md:py-0 md:pr-2 md:pl-0 md:after:content-none',
+		isOpen ? 'flex' : 'hidden'
+	]}
 >
-	<form target="_self" method="get" action="/{search_type}" class="flex w-full">
+	<div
+		class="border-otodb-content-faint mb-1 flex items-center justify-between border-b pb-2 md:hidden"
+	>
+		<span class="font-bold">{m.clean_kind_stork_affirm()}</span>
+		<button
+			type="button"
+			class="flex h-9 w-9 items-center justify-center"
+			aria-label={m.mobile_menu_close()}
+			onclick={closeSidebar}
+		>
+			<span class="icon-[gravity-ui--xmark] size-5" aria-hidden="true"></span>
+		</button>
+	</div>
+
+	<form
+		target="_self"
+		method="get"
+		action="/{search_type}"
+		class="flex w-full"
+		onsubmit={closeSidebar}
+	>
 		<select bind:value={search_type} class="bg-otodb-bg-faint/75 shrink-0 pl-1">
 			<option value="work">{m.grand_merry_fly_succeed()}</option>
 			<option value="tag">{m.empty_legal_chicken_taste()}</option>
@@ -109,12 +149,12 @@
 	</form>
 
 	<div
-		class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-8 md:mt-0 md:border md:px-3 md:py-2"
+		class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-4 md:mt-0 md:border md:px-3 md:py-2"
 	>
 		<div class="border-otodb-content-faint mb-2 border-b text-xs">
 			{m.clean_kind_stork_affirm()}
 		</div>
-		<ul class="mt-4 list-none space-y-4 md:mt-0 md:space-y-0.5">
+		<ul class="mt-2 list-none space-y-2 md:mt-0 md:space-y-0.5">
 			{@render link('/', m.fine_late_chicken_quiz())}
 			{@render link('/wiki/about', m.noble_fine_iguana_pull())}
 			{@render link('/work', m.grand_merry_fly_succeed())}
@@ -132,7 +172,7 @@
 		</ul>
 	</div>
 	<div
-		class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-8 md:mt-0 md:border md:px-3 md:py-2"
+		class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-4 md:mt-0 md:border md:px-3 md:py-2"
 	>
 		<div class="border-otodb-content-faint mb-2 flex items-center justify-between border-b text-xs">
 			<span>{m.maroon_least_pony_evoke()}</span>
@@ -140,7 +180,7 @@
 				<a
 					href="/notifications"
 					title={m.free_keen_wren_exhale()}
-					class="relative -top-0.5 inline-flex no-underline"
+					class="relative inline-flex items-center px-1.5 py-1 no-underline md:-top-0.5 md:p-0"
 					onclick={closeSidebar}
 				>
 					{#if user.notifs_nonsub_count > 0}({user.notifs_nonsub_count}){/if}
@@ -152,7 +192,7 @@
 				</a>
 			{/if}
 		</div>
-		<ul class="mt-4 list-none space-y-4 md:mt-0 md:space-y-0.5">
+		<ul class="mt-2 list-none space-y-2 md:mt-0 md:space-y-0.5">
 			{#if !user}
 				{@render link('/login', m.inner_stale_anteater_walk())}
 				{@render link('/register', m.blue_whole_camel_type())}
@@ -168,7 +208,7 @@
 					<form method="POST" action="/logout">
 						<button
 							type="submit"
-							class="w-full cursor-pointer border-none bg-transparent p-0 text-left text-xl text-[inherit] no-underline md:text-sm"
+							class="w-full cursor-pointer border-none bg-transparent py-0.5 text-left text-base text-[inherit] no-underline md:p-0 md:text-sm"
 							onclick={closeSidebar}
 						>
 							{m.best_front_swallow_play()}
@@ -180,12 +220,12 @@
 	</div>
 	{#if hasUserLevel(user?.level, Levels.Editor)}
 		<div
-			class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-8 md:mt-0 md:border md:px-3 md:py-2"
+			class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-4 md:mt-0 md:border md:px-3 md:py-2"
 		>
 			<div class="border-otodb-content-faint mb-2 border-b text-xs">
 				{m.these_bold_gorilla_flip()}
 			</div>
-			<ul class="mt-4 list-none space-y-4 md:mt-0 md:space-y-0.5">
+			<ul class="mt-2 list-none space-y-2 md:mt-0 md:space-y-0.5">
 				{@render link('/moderation', m.minor_inner_lynx_adapt())}
 				{@render link('/tag/alias', m.front_maroon_hamster_urge())}
 				{@render link('/work/merge', m.heroic_same_wasp_conquer())}
@@ -195,14 +235,18 @@
 	{/if}
 	{#if hasUserLevel(user?.level, Levels.Admin)}
 		<div
-			class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-8 md:mt-0 md:border md:px-3 md:py-2"
+			class="md:border-otodb-content-faint md:bg-otodb-bg-faint/75 mt-4 md:mt-0 md:border md:px-3 md:py-2"
 		>
 			<div class="border-otodb-content-faint mb-2 border-b text-xs">
 				{m.mellow_pink_starfish_cuddle()}
 			</div>
-			<ul class="mt-4 list-none space-y-4 md:mt-0 md:space-y-0.5">
+			<ul class="mt-2 list-none space-y-2 md:mt-0 md:space-y-0.5">
 				<li>
-					<a href="/admin" data-sveltekit-reload class="no-underline">{m.simple_few_sheep_lend()}</a
+					<a
+						href="/admin"
+						data-sveltekit-reload
+						class="block py-0.5 text-base no-underline md:inline md:py-0 md:text-sm"
+						onclick={closeSidebar}>{m.simple_few_sheep_lend()}</a
 					>
 				</li>
 			</ul>
@@ -230,9 +274,6 @@
 </nav>
 
 <style>
-	input[type='checkbox']:checked ~ label > span {
-		display: none;
-	}
 	@media (min-width: 768px) {
 		nav {
 			max-height: calc(100dvh - var(--nav-top, 1rem) - 1rem);

@@ -277,215 +277,219 @@
 			{/each}
 		</select>
 	{/snippet}
-	<table>
-		{#if relations.length > 0}
-			<thead>
-				<tr>
-					<th
-						><input
-							type="checkbox"
-							checked={all_selected}
-							indeterminate={!all_selected && any_selected}
-							onchange={(e) => {
-								e.stopPropagation();
-								const v = e.currentTarget.checked;
-								relations.forEach((r) => (r.selected = v));
-							}}
-						/></th
-					>
-					<th></th>
-					{#if isSOV(getLocale())}
+	<div class="overflow-x-auto">
+		<table>
+			{#if relations.length > 0}
+				<thead>
+					<tr>
+						<th
+							><input
+								type="checkbox"
+								checked={all_selected}
+								indeterminate={!all_selected && any_selected}
+								onchange={(e) => {
+									e.stopPropagation();
+									const v = e.currentTarget.checked;
+									relations.forEach((r) => (r.selected = v));
+								}}
+							/></th
+						>
 						<th></th>
-						<th></th>
-						<th>{@render batch_select()}</th>
-					{:else}
-						<th>{@render batch_select()}</th>
-						<th></th>
-					{/if}
-					{#if obj_type === 'work'}
-						<th></th>
-					{/if}
-					<th
-						><button
-							type="button"
-							disabled={!any_selected}
-							onclick={(e) => {
-								e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
-								relations.forEach((r) => {
-									if (r.selected) {
-										r.swapped = !r.swapped;
-										if (obj_type === 'work' && r.relation === WorkRelationTypes.Collab_Part) {
-											r.other_chapter_id = null;
-											r.this_chapter_id = null;
+						{#if isSOV(getLocale())}
+							<th></th>
+							<th></th>
+							<th>{@render batch_select()}</th>
+						{:else}
+							<th>{@render batch_select()}</th>
+							<th></th>
+						{/if}
+						{#if obj_type === 'work'}
+							<th></th>
+						{/if}
+						<th
+							><button
+								type="button"
+								disabled={!any_selected}
+								onclick={(e) => {
+									e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+									relations.forEach((r) => {
+										if (r.selected) {
+											r.swapped = !r.swapped;
+											if (obj_type === 'work' && r.relation === WorkRelationTypes.Collab_Part) {
+												r.other_chapter_id = null;
+												r.this_chapter_id = null;
+											}
 										}
+									});
+								}}>{m.less_green_angelfish_hunt()}</button
+							></th
+						>
+						<th
+							><button
+								type="button"
+								disabled={!any_selected}
+								onclick={(e) => {
+									e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+									relations = relations.filter((r) => !r.selected);
+								}}>{m.even_alert_grebe_taste()}</button
+							></th
+						>
+					</tr>
+				</thead>
+			{/if}
+			<tbody>
+				{#each relations as relation, i (i)}
+					<tr bind:this={relation.tr}>
+						<td
+							onmousedown={(e) => {
+								if (e.button !== 0) return;
+								e.preventDefault();
+								if (e.shiftKey) {
+									const lo = relations.findIndex((r) => r.selected);
+									const hi = relations.findLastIndex((r) => r.selected);
+									if (lo !== -1 && hi !== -1) {
+										if (i < lo) for (let k = i; k < lo; k++) relations[k].selected = true;
+										else if (i > hi) for (let k = hi + 1; k <= i; k++) relations[k].selected = true;
+										else relation.selected = !relation.selected;
 									}
-								});
-							}}>{m.less_green_angelfish_hunt()}</button
-						></th
-					>
-					<th
-						><button
-							type="button"
-							disabled={!any_selected}
-							onclick={(e) => {
-								e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
-								relations = relations.filter((r) => !r.selected);
-							}}>{m.even_alert_grebe_taste()}</button
-						></th
-					>
-				</tr>
-			</thead>
-		{/if}
-		<tbody>
-			{#each relations as relation, i (i)}
-				<tr bind:this={relation.tr}>
-					<td
-						onmousedown={(e) => {
-							if (e.button !== 0) return;
-							e.preventDefault();
-							if (e.shiftKey) {
-								const lo = relations.findIndex((r) => r.selected);
-								const hi = relations.findLastIndex((r) => r.selected);
-								if (lo !== -1 && hi !== -1) {
-									if (i < lo) for (let k = i; k < lo; k++) relations[k].selected = true;
-									else if (i > hi) for (let k = hi + 1; k <= i; k++) relations[k].selected = true;
-									else relation.selected = !relation.selected;
-								}
-							} else {
-								relation.selected = !relation.selected;
-							}
-							last_entered_index = last_clicked_index = i;
-						}}
-						><input
-							type="checkbox"
-							checked={last_clicked_index !== null && last_lo! <= i && i <= last_hi!
-								? relations[last_clicked_index].selected
-								: relation.selected}
-							onclick={(e) => e.preventDefault()}
-							onkeydown={(e) => {
-								if (e.key === ' ') {
-									e.preventDefault();
+								} else {
 									relation.selected = !relation.selected;
 								}
+								last_entered_index = last_clicked_index = i;
 							}}
-						/></td
-					>
-					<td class="w-64">{@render work(relation, !relation.swapped)}</td>
-					{#if isSOV(getLocale())}
-						<td>{m.grand_vexed_snail_ripple()}</td>
-						<td class="w-64">{@render work(relation, relation.swapped)}</td>
-						<td
-							><select
-								name="relation"
-								bind:value={relation.relation}
-								onchange={() => normalizeRowChapters(relation)}
-							>
-								{#each enumValues(RelationType) as rel, j (j)}
-									<option value={rel}>{Predicates[rel]()}</option>
-								{/each}
-							</select></td
+							><input
+								type="checkbox"
+								checked={last_clicked_index !== null && last_lo! <= i && i <= last_hi!
+									? relations[last_clicked_index].selected
+									: relation.selected}
+								onclick={(e) => e.preventDefault()}
+								onkeydown={(e) => {
+									if (e.key === ' ') {
+										e.preventDefault();
+										relation.selected = !relation.selected;
+									}
+								}}
+							/></td
 						>
-					{:else}
-						<td
-							><select
-								name="relation"
-								bind:value={relation.relation}
-								onchange={() => normalizeRowChapters(relation)}
+						<td class="w-64">{@render work(relation, !relation.swapped)}</td>
+						{#if isSOV(getLocale())}
+							<td>{m.grand_vexed_snail_ripple()}</td>
+							<td class="w-64">{@render work(relation, relation.swapped)}</td>
+							<td
+								><select
+									name="relation"
+									bind:value={relation.relation}
+									onchange={() => normalizeRowChapters(relation)}
+								>
+									{#each enumValues(RelationType) as rel, j (j)}
+										<option value={rel}>{Predicates[rel]()}</option>
+									{/each}
+								</select></td
 							>
-								{#each enumValues(RelationType) as rel, j (j)}
-									<option value={rel}>{Predicates[rel]()}</option>
-								{/each}
-							</select></td
+						{:else}
+							<td
+								><select
+									name="relation"
+									bind:value={relation.relation}
+									onchange={() => normalizeRowChapters(relation)}
+								>
+									{#each enumValues(RelationType) as rel, j (j)}
+										<option value={rel}>{Predicates[rel]()}</option>
+									{/each}
+								</select></td
+							>
+							<td class="w-64">{@render work(relation, relation.swapped)}</td>
+						{/if}
+						{#if obj_type === 'work'}
+							{@const otherChapters = otherChaptersMap[relation.item.id] ?? []}
+							{@const isCollab = relation.relation === WorkRelationTypes.Collab_Part}
+							{@const showOtherChapter =
+								otherChapters.length > 0 && (!isCollab || relation.swapped)}
+							{@const showSelfChapter =
+								this_chapters.length > 0 && (!isCollab || !relation.swapped)}
+							{@const showBothChapters = showOtherChapter && showSelfChapter}
+							<td>
+								{#if showOtherChapter || showSelfChapter}
+									<div class="flex flex-col gap-1">
+										{#if showOtherChapter}
+											<label class="text-xs">
+												{showBothChapters ? m.chapter_other_chapter() : m.chapter_target_chapter()}:
+												<select
+													value={relation.other_chapter_id ?? ''}
+													onchange={(e) => {
+														relation.other_chapter_id = e.currentTarget.value || null;
+														e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+													}}
+												>
+													<option value="">{m.chapter_none()}</option>
+													{#each otherChapters as ch, ci (ch.id)}
+														<option
+															value={ch.id}
+															disabled={isCollab &&
+																!!ch.linked_work_id &&
+																ch.linked_work_id !== this_id}
+														>
+															#{ci + 1}
+															{ch.name || ch.linked_work_title || ''}
+														</option>
+													{/each}
+												</select>
+											</label>
+										{/if}
+										{#if showSelfChapter}
+											<label class="text-xs">
+												{showBothChapters ? m.chapter_this_chapter() : m.chapter_target_chapter()}:
+												<select
+													value={relation.this_chapter_id ?? ''}
+													onchange={(e) => {
+														relation.this_chapter_id = e.currentTarget.value || null;
+														e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+													}}
+												>
+													<option value="">{m.chapter_none()}</option>
+													{#each this_chapters as ch, ci (ch.id)}
+														<option value={ch.id}>
+															#{ci + 1}
+															{ch.name || ch.linked_work_title || ''}
+														</option>
+													{/each}
+												</select>
+											</label>
+										{/if}
+									</div>
+								{/if}
+							</td>
+						{/if}
+						<td
+							><button
+								type="button"
+								onclick={(e) => {
+									e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+									relations[i].swapped = !relations[i].swapped;
+									if (
+										obj_type === 'work' &&
+										relations[i].relation === WorkRelationTypes.Collab_Part
+									) {
+										relations[i].other_chapter_id = null;
+										relations[i].this_chapter_id = null;
+									}
+								}}>{m.less_green_angelfish_hunt()}</button
+							></td
 						>
-						<td class="w-64">{@render work(relation, relation.swapped)}</td>
-					{/if}
-					{#if obj_type === 'work'}
-						{@const otherChapters = otherChaptersMap[relation.item.id] ?? []}
-						{@const isCollab = relation.relation === WorkRelationTypes.Collab_Part}
-						{@const showOtherChapter = otherChapters.length > 0 && (!isCollab || relation.swapped)}
-						{@const showSelfChapter = this_chapters.length > 0 && (!isCollab || !relation.swapped)}
-						{@const showBothChapters = showOtherChapter && showSelfChapter}
-						<td>
-							{#if showOtherChapter || showSelfChapter}
-								<div class="flex flex-col gap-1">
-									{#if showOtherChapter}
-										<label class="text-xs">
-											{showBothChapters ? m.chapter_other_chapter() : m.chapter_target_chapter()}:
-											<select
-												value={relation.other_chapter_id ?? ''}
-												onchange={(e) => {
-													relation.other_chapter_id = e.currentTarget.value || null;
-													e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
-												}}
-											>
-												<option value="">{m.chapter_none()}</option>
-												{#each otherChapters as ch, ci (ch.id)}
-													<option
-														value={ch.id}
-														disabled={isCollab &&
-															!!ch.linked_work_id &&
-															ch.linked_work_id !== this_id}
-													>
-														#{ci + 1}
-														{ch.name || ch.linked_work_title || ''}
-													</option>
-												{/each}
-											</select>
-										</label>
-									{/if}
-									{#if showSelfChapter}
-										<label class="text-xs">
-											{showBothChapters ? m.chapter_this_chapter() : m.chapter_target_chapter()}:
-											<select
-												value={relation.this_chapter_id ?? ''}
-												onchange={(e) => {
-													relation.this_chapter_id = e.currentTarget.value || null;
-													e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
-												}}
-											>
-												<option value="">{m.chapter_none()}</option>
-												{#each this_chapters as ch, ci (ch.id)}
-													<option value={ch.id}>
-														#{ci + 1}
-														{ch.name || ch.linked_work_title || ''}
-													</option>
-												{/each}
-											</select>
-										</label>
-									{/if}
-								</div>
-							{/if}
-						</td>
-					{/if}
-					<td
-						><button
-							type="button"
-							onclick={(e) => {
-								e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
-								relations[i].swapped = !relations[i].swapped;
-								if (
-									obj_type === 'work' &&
-									relations[i].relation === WorkRelationTypes.Collab_Part
-								) {
-									relations[i].other_chapter_id = null;
-									relations[i].this_chapter_id = null;
-								}
-							}}>{m.less_green_angelfish_hunt()}</button
-						></td
-					>
-					<td
-						><button
-							type="button"
-							onclick={(e) => {
-								e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
-								relations.splice(i, 1);
-							}}>{m.even_alert_grebe_taste()}</button
-						></td
-					>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+						<td
+							><button
+								type="button"
+								onclick={(e) => {
+									e.currentTarget.dispatchEvent(new Event('change', { bubbles: true }));
+									relations.splice(i, 1);
+								}}>{m.even_alert_grebe_taste()}</button
+							></td
+						>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 	{@render after_table?.()}
 	{#if submit_position === 'bottom-left'}
 		<input type="submit" class="mt-2" />

@@ -40,7 +40,7 @@
 	{#if value == null}
 		<span>{m.pale_blunt_moth_lack()}</span>
 	{:else if card && work}
-		<div class="grid w-44 grid-rows-[auto_auto]">
+		<div class="grid w-44 max-w-full grid-rows-[auto_auto]">
 			<WorkCard {work} />
 		</div>
 	{:else if href}

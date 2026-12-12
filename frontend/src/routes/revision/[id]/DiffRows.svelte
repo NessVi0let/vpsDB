@@ -41,8 +41,8 @@
 		<td class="ind">±</td>
 		<td class="font-mono">{label}</td>
 		<td class="split">
-			<div class="grid grid-cols-2">
-				<div class="py-[0.1rem] pr-3 whitespace-pre-wrap">
+			<div class="grid grid-cols-1 sm:grid-cols-2">
+				<div class="py-[0.1rem] whitespace-pre-wrap sm:pr-3">
 					{#if change.diff}
 						{#each segments as segment, i (i)}{#if segment.op === -1}<del>{segment.text}</del
 								>{:else if segment.op === 2}{@render gap(
@@ -52,7 +52,9 @@
 						<del>{@render valueOf(change.old_value)}</del>
 					{/if}
 				</div>
-				<div class="py-[0.1rem] pl-3 whitespace-pre-wrap">
+				<div
+					class="border-otodb-content-faint border-t py-[0.1rem] whitespace-pre-wrap sm:border-t-0 sm:pl-3"
+				>
 					{#if change.diff}
 						{#each segments as segment, i (i)}{#if segment.op === 1}<ins>{segment.text}</ins
 								>{:else if segment.op === 2}{@render gap(
@@ -143,11 +145,13 @@
 		padding-block: 0;
 	}
 
-	td.split::after {
-		content: '';
-		position: absolute;
-		inset-block: -1px;
-		left: 50%;
-		border-left: 1px solid var(--otodb-color-content-faint);
+	@media (min-width: 640px) {
+		td.split::after {
+			content: '';
+			position: absolute;
+			inset-block: -1px;
+			left: 50%;
+			border-left: 1px solid var(--otodb-color-content-faint);
+		}
 	}
 </style>

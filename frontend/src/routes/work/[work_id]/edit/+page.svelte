@@ -55,153 +55,166 @@
 
 <Section title={data.title} type={m.grand_merry_fly_succeed()} menuLinks={data.links}>
 	<GuidelineWarning />
-	<div class="flex text-xs">
-		<form method="POST" use:dirtyEnhance={{ barrier: form_barrier, priority: 0 }} action="?/edit">
+	<div class="flex flex-col gap-4 text-xs xl:flex-row xl:items-start">
+		<form
+			method="POST"
+			class="min-w-0 shrink-0"
+			use:dirtyEnhance={{ barrier: form_barrier, priority: 0 }}
+			action="?/edit"
+		>
+			<div class="overflow-x-auto">
+				<table class="w-full sm:w-auto">
+					<tbody>
+						<tr
+							><th><label for="title">{m.large_factual_octopus_exhale()}</label></th><td
+								><input type="text" name="title" bind:value={title} autocomplete="off" /></td
+							></tr
+						>
+						<tr
+							><th><label for="description">{m.clear_lucky_peacock_pick()}</label></th><td
+								><textarea name="description" bind:value={description}></textarea></td
+							></tr
+						>
+						<tr
+							><th>{m.good_dark_bumblebee_spur()}</th><td
+								><div class="flex flex-wrap gap-2">
+									{#each enumValues(Rating) as r, i (i)}
+										<label
+											class={[
+												'cursor-pointer border px-3 py-1',
+												rating === r ? 'bg-otodb-content-primary text-otodb-bg-primary' : ''
+											]}
+										>
+											<input
+												type="radio"
+												name="rating"
+												value={r}
+												bind:group={rating}
+												class="hidden"
+											/>
+											{RatingNames[r]()}
+										</label>
+									{/each}
+								</div></td
+							></tr
+						>
+						<tr
+							><th><label for="thumbnail_source">{m.heroic_ideal_orangutan_aid()}</label></th><td
+								><select
+									name="thumbnail_source"
+									class="max-w-full"
+									bind:value={thumbnail_source_id}
+								>
+									{#each data.sources! as src (src.id)}
+										<option value={src.id}
+											>{PlatformNames[src.platform]}
+											{src.work_origin === WorkOrigin.Author
+												? ''
+												: ' ' + WorkOriginNames[src.work_origin]()}
+											-
+											{src.title || src.url}</option
+										>
+									{/each}
+								</select>
+								{#if thumbnail_source_id}
+									{@const selectedSource = data.sources!.find((s) => s.id === thumbnail_source_id)}
+									<WorkThumbnail
+										class="mt-2 aspect-video w-20"
+										thumbnail={selectedSource?.thumbnail}
+										alt={selectedSource?.title ?? ''}
+									/>
+								{/if}</td
+							></tr
+						>
+						<tr
+							><th><label for="reason">{m.wide_just_gull_glow()}</label></th><td
+								><input type="text" name="reason" value={form?.reason ?? ''} /></td
+							></tr
+						>
+					</tbody>
+				</table>
+			</div>
+			<input type="submit" class="mt-2" />
+		</form>
+		<div class="min-w-0 flex-1 overflow-x-auto">
 			<table>
+				<thead
+					><tr>
+						<th></th>
+						<th>{m.large_factual_octopus_exhale()}</th>
+						<th>{m.clear_lucky_peacock_pick()}</th>
+						<th>{m.sour_swift_sparrow_spin()}</th>
+						<th>{m.large_polite_otter_thrive()}</th>
+						<th>{m.super_agent_pigeon_aim()}</th>
+						<th>{m.noisy_moving_newt_belong()}</th>
+						<th>{m.heroic_ideal_orangutan_aid()}</th>
+						<th>{m.sour_lime_shad_edit()}</th>
+						<th>{m.mushy_proof_hornet_dig()} / {m.minor_crisp_cobra_list()}</th>
+					</tr></thead
+				>
 				<tbody>
-					<tr
-						><th><label for="title">{m.large_factual_octopus_exhale()}</label></th><td
-							><input type="text" name="title" bind:value={title} autocomplete="off" /></td
-						></tr
-					>
-					<tr
-						><th><label for="description">{m.clear_lucky_peacock_pick()}</label></th><td
-							><textarea name="description" bind:value={description}></textarea></td
-						></tr
-					>
-					<tr
-						><th>{m.good_dark_bumblebee_spur()}</th><td
-							><div class="flex gap-2">
-								{#each enumValues(Rating) as r, i (i)}
-									<label
-										class={[
-											'cursor-pointer border px-3 py-1',
-											rating === r ? 'bg-otodb-content-primary text-otodb-bg-primary' : ''
-										]}
+					{#each data.sources as src, i (i)}
+						<tr>
+							<td
+								><button
+									onclick={() => {
+										title = src.title ?? '';
+										description = src.description ?? '';
+										thumbnail_source_id = src.id;
+									}}
+									type="button">&lt;&lt;</button
+								></td
+							>
+							<td class="whitespace-nowrap">{src.title || src.url}</td>
+							<td
+								><details>
+									<summary>[{m.tough_early_sparrow_bask()}]</summary><span
+										class="whitespace-pre-wrap">{src.description}</span
 									>
-										<input
-											type="radio"
-											name="rating"
-											value={r}
-											bind:group={rating}
-											class="hidden"
-										/>
-										{RatingNames[r]()}
-									</label>
-								{/each}
-							</div></td
-						></tr
-					>
-					<tr
-						><th><label for="thumbnail_source">{m.heroic_ideal_orangutan_aid()}</label></th><td
-							><select name="thumbnail_source" bind:value={thumbnail_source_id}>
-								{#each data.sources! as src (src.id)}
-									<option value={src.id}
-										>{PlatformNames[src.platform]}
-										{src.work_origin === WorkOrigin.Author
-											? ''
-											: ' ' + WorkOriginNames[src.work_origin]()}
-										-
-										{src.title || src.url}</option
-									>
-								{/each}
-							</select>
-							{#if thumbnail_source_id}
-								{@const selectedSource = data.sources!.find((s) => s.id === thumbnail_source_id)}
-								<WorkThumbnail
-									class="mt-2 aspect-video w-20"
-									thumbnail={selectedSource?.thumbnail}
-									alt={selectedSource?.title ?? ''}
-								/>
-							{/if}</td
-						></tr
-					>
-					<tr
-						><th><label for="reason">{m.wide_just_gull_glow()}</label></th><td
-							><input type="text" name="reason" value={form?.reason ?? ''} /></td
-						></tr
-					>
+								</details></td
+							>
+							<td>{PlatformNames[src.platform]}</td>
+							<td class="whitespace-nowrap"
+								><select
+									bind:value={src.work_origin}
+									onchange={() => updateStatus(src.id, src.work_origin)}
+									disabled={data.status !== Status.Pending &&
+										!src.is_pending &&
+										!hasUserLevel(data.user?.level, Levels.Editor)}
+									>{#each enumValues(WorkOrigin) as w, i (i)}
+										<option value={w}>{WorkOriginNames[w]()}</option>
+									{/each}</select
+								></td
+							>
+							<td>{src.published_date}</td>
+							<td class="whitespace-nowrap"
+								><a href={src.url} target="_blank" rel="noopener noreferrer"
+									>{m.noisy_moving_newt_belong()}</a
+								></td
+							>
+							<td>
+								{src.thumbnail ? m.full_best_canary_view() : m.simple_less_marlin_enchant()}
+							</td>
+							<td
+								><button type="button" {@attach dirtyClick(() => unbind(src.id))}
+									>{m.sour_lime_shad_edit()}</button
+								></td
+							><td>
+								{#if src.work_status === WorkStatus.Available}
+									<RefreshButton source={src} />
+								{:else if src.work_status === WorkStatus.Down}
+									{#if hasUserLevel(data.user?.level, Levels.Editor)}
+										<a href="/upload/add?for_source={src.id}">{m.minor_crisp_cobra_list()}</a>
+									{:else}
+										{m.simple_less_marlin_enchant()}
+									{/if}
+								{/if}
+							</td>
+						</tr>
+					{/each}
 				</tbody>
 			</table>
-			<input type="submit" />
-		</form>
-		<table class="inline-block">
-			<thead
-				><tr>
-					<th></th>
-					<th>{m.large_factual_octopus_exhale()}</th>
-					<th>{m.clear_lucky_peacock_pick()}</th>
-					<th>{m.sour_swift_sparrow_spin()}</th>
-					<th>{m.large_polite_otter_thrive()}</th>
-					<th>{m.super_agent_pigeon_aim()}</th>
-					<th>{m.noisy_moving_newt_belong()}</th>
-					<th>{m.heroic_ideal_orangutan_aid()}</th>
-					<th>{m.sour_lime_shad_edit()}</th>
-					<th>{m.mushy_proof_hornet_dig()} / {m.minor_crisp_cobra_list()}</th>
-				</tr></thead
-			>
-			<tbody>
-				{#each data.sources as src, i (i)}
-					<tr>
-						<td
-							><button
-								onclick={() => {
-									title = src.title ?? '';
-									description = src.description ?? '';
-									thumbnail_source_id = src.id;
-								}}
-								type="button">&lt;&lt;</button
-							></td
-						>
-						<td class="whitespace-nowrap">{src.title || src.url}</td>
-						<td
-							><details>
-								<summary>[{m.tough_early_sparrow_bask()}]</summary><span class="whitespace-pre-wrap"
-									>{src.description}</span
-								>
-							</details></td
-						>
-						<td>{PlatformNames[src.platform]}</td>
-						<td class="whitespace-nowrap"
-							><select
-								bind:value={src.work_origin}
-								onchange={() => updateStatus(src.id, src.work_origin)}
-								disabled={data.status !== Status.Pending &&
-									!src.is_pending &&
-									!hasUserLevel(data.user?.level, Levels.Editor)}
-								>{#each enumValues(WorkOrigin) as w, i (i)}
-									<option value={w}>{WorkOriginNames[w]()}</option>
-								{/each}</select
-							></td
-						>
-						<td>{src.published_date}</td>
-						<td class="whitespace-nowrap"
-							><a href={src.url} target="_blank" rel="noopener noreferrer"
-								>{m.noisy_moving_newt_belong()}</a
-							></td
-						>
-						<td>
-							{src.thumbnail ? m.full_best_canary_view() : m.simple_less_marlin_enchant()}
-						</td>
-						<td
-							><button type="button" {@attach dirtyClick(() => unbind(src.id))}
-								>{m.sour_lime_shad_edit()}</button
-							></td
-						><td>
-							{#if src.work_status === WorkStatus.Available}
-								<RefreshButton source={src} />
-							{:else if src.work_status === WorkStatus.Down}
-								{#if hasUserLevel(data.user?.level, Levels.Editor)}
-									<a href="/upload/add?for_source={src.id}">{m.minor_crisp_cobra_list()}</a>
-								{:else}
-									{m.simple_less_marlin_enchant()}
-								{/if}
-							{/if}
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+		</div>
 	</div>
 	{#if hasUserLevel(data.user?.level, Levels.Mod)}
 		<button {@attach dirtyClick(del)}>{m.suave_less_deer_grip()}</button>

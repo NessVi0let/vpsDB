@@ -68,8 +68,10 @@
 			<Banner variant="info" title={m.any_fair_gull_treat()} />
 		{/if}
 
-		<div class="text-otodb-content-fainter mb-6 flex items-center gap-4 text-xs">
-			<div class="flex grow items-center space-x-2">
+		<div
+			class="text-otodb-content-fainter mb-6 flex flex-wrap items-center justify-between gap-3 text-xs"
+		>
+			<div class="flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-1">
 				<p>
 					<a href="/thread?category={data.thread.category}"
 						>{postCategoryNames[data.thread.category]()}</a

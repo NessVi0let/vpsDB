@@ -86,22 +86,24 @@
 
 <Section title={data.list.name} type={m.stale_loose_squid_cut()} menuLinks={data.links}>
 	<form use:dirtyEnhance method="POST">
-		<table>
-			<tbody>
-				<tr
-					><th><label for="name">{m.large_factual_octopus_exhale()}</label></th><td
-						><input type="text" name="name" value={form?.name ?? data.list?.name} /></td
-					></tr
-				>
-				<tr
-					><th><label for="description">{m.clear_lucky_peacock_pick()}</label></th><td
-						><textarea name="description" value={form?.description ?? data.list?.description}
-						></textarea></td
-					></tr
-				>
-			</tbody>
-		</table>
-		<input type="submit" />
+		<div class="overflow-x-auto">
+			<table class="w-full sm:w-auto">
+				<tbody>
+					<tr
+						><th><label for="name">{m.large_factual_octopus_exhale()}</label></th><td
+							><input type="text" name="name" value={form?.name ?? data.list?.name} /></td
+						></tr
+					>
+					<tr
+						><th><label for="description">{m.clear_lucky_peacock_pick()}</label></th><td
+							><textarea name="description" value={form?.description ?? data.list?.description}
+							></textarea></td
+						></tr
+					>
+				</tbody>
+			</table>
+		</div>
+		<input type="submit" class="mt-2" />
 	</form>
 	<form action="/list/{data.list.id}/delete">
 		<button data-sveltekit-preload-data="tap">{m.key_sea_chicken_boost()}</button>
@@ -112,58 +114,60 @@
 </Section>
 <Section title={m.bald_clear_marlin_grasp()}>
 	{#if entries.length}
-		<table class="w-full">
-			<tbody>
-				{#each entries as entry, i (entry.work.id)}
-					<tr
-						class="svelte-dnd-touch-feedback"
-						use:droppable={{
-							container: i.toString(),
-							callbacks: { onDrop: handleDrop }
-						}}
-						><th>{i + 1}</th><td class="w-10"
-							><div
-								class="svelte-dnd-touch-feedback w-10 cursor-move border text-center select-none"
-								use:draggable={{
-									container: i.toString(),
-									dragData: [i, entry]
-								}}
-							>
-								=
-							</div></td
-						><td class="w-56">
-							<a target="_blank" href="/work/{entry.work.id}"
-								><WorkThumbnail
-									class="aspect-video w-56"
-									thumbnail={entry.work.thumbnail}
-									alt={getDisplayText(entry.work.title)}
-								/></a
-							>
-							<h3>
-								<a target="_blank" href="/work/{entry.work.id}"
-									><DisplayText value={entry.work.title} /></a
+		<div class="overflow-x-auto">
+			<table class="w-full min-w-[540px]">
+				<tbody>
+					{#each entries as entry, i (entry.work.id)}
+						<tr
+							class="svelte-dnd-touch-feedback"
+							use:droppable={{
+								container: i.toString(),
+								callbacks: { onDrop: handleDrop }
+							}}
+							><th>{i + 1}</th><td class="w-10"
+								><div
+									class="svelte-dnd-touch-feedback w-10 cursor-move border text-center select-none"
+									use:draggable={{
+										container: i.toString(),
+										dragData: [i, entry]
+									}}
 								>
-							</h3>
-						</td>
-						<td>
-							<textarea
-								class="min-h-30 w-full"
-								value={entry.description}
-								oninput={debounce(
-									(el) => update_description(i, (el.target as HTMLTextAreaElement).value),
-									1000
-								)}
-							></textarea>
-						</td>
-						<td>
-							<button type="button" {@attach dirtyClick(() => delete_item(i))}>
-								{m.even_alert_grebe_taste()}
-							</button>
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+									=
+								</div></td
+							><td class="w-56">
+								<a target="_blank" href="/work/{entry.work.id}"
+									><WorkThumbnail
+										class="aspect-video w-56"
+										thumbnail={entry.work.thumbnail}
+										alt={getDisplayText(entry.work.title)}
+									/></a
+								>
+								<h3>
+									<a target="_blank" href="/work/{entry.work.id}"
+										><DisplayText value={entry.work.title} /></a
+									>
+								</h3>
+							</td>
+							<td>
+								<textarea
+									class="min-h-30 w-full"
+									value={entry.description}
+									oninput={debounce(
+										(el) => update_description(i, (el.target as HTMLTextAreaElement).value),
+										1000
+									)}
+								></textarea>
+							</td>
+							<td>
+								<button type="button" {@attach dirtyClick(() => delete_item(i))}>
+									{m.even_alert_grebe_taste()}
+								</button>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 		{#if data.entries?.count}
 			<LoadMoreButton
 				fetchNextBatch={() =>

@@ -26,26 +26,29 @@
 		</Banner>
 	{/if}
 	<form method="POST" action="?/login" use:dirtyEnhance>
-		<table>
-			<tbody>
-				<tr>
-					<th><label for="username">{m.careful_cozy_elk_dare()}</label></th>
-					<td
-						><input
-							id="username"
-							required
-							type="text"
-							name="username"
-							value={form?.username ?? ''}
-						/></td
-					>
-				</tr>
-				<tr>
-					<th><label for="password">{m.vexed_merry_niklas_greet()}</label></th>
-					<td><input id="password" required type="password" name="password" /></td>
-				</tr>
-			</tbody>
-		</table>
+		<div class="overflow-x-auto">
+			<table class="w-full sm:w-auto">
+				<tbody>
+					<tr>
+						<th><label for="username">{m.careful_cozy_elk_dare()}</label></th>
+						<td
+							><input
+								id="username"
+								required
+								type="text"
+								name="username"
+								class="w-full"
+								value={form?.username ?? ''}
+							/></td
+						>
+					</tr>
+					<tr>
+						<th><label for="password">{m.vexed_merry_niklas_greet()}</label></th>
+						<td><input id="password" required type="password" name="password" class="w-full" /></td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
 		<address class="mt-2">
 			<a href="/reset_password">{m.zippy_tense_raven_favor()}</a>
 		</address>

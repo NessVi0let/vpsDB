@@ -23,6 +23,12 @@
 		background-color: var(--otodb-color-bg-primary);
 	}
 
+	input,
+	select,
+	textarea {
+		max-width: 100%;
+	}
+
 	input {
 		accent-color: var(--otodb-color-highlight-primary);
 	}
@@ -170,8 +176,19 @@
 
 /* Typography overrides */
 .prose {
+	overflow-wrap: anywhere;
 	table {
+		display: block;
 		width: fit-content;
+		max-width: 100%;
+		overflow-x: auto;
+	}
+	:is(th, td) {
+		padding: 0.25rem 0.5rem;
+	}
+	pre {
+		overflow-x: auto;
+		max-width: 100%;
 	}
 	@apply external-link-icon;
 }

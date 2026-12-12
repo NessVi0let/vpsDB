@@ -24,25 +24,34 @@
 
 <Section title={m.antsy_aloof_horse_grace()} menuLinks={data.links}>
 	<form method="POST" use:dirtyEnhance>
-		<table>
-			<tbody
-				><tr
-					><th>{m.large_factual_octopus_exhale()}</th><td
-						><input type="text" name="title" required autocomplete="off" value={data.title} /></td
-					></tr
-				><tr
-					><th>{m.plane_awful_bobcat_spark()}</th><td
-						><select name="category" bind:value={category}>
-							{#each enumValues(PostCategory) as c, i (i)}
-								{#if c !== PostCategory.Announcement || hasUserLevel(data.user?.level, Levels.Admin)}
-									<option value={c}>{postCategoryNames[c]()}</option>
-								{/if}
-							{/each}
-						</select></td
-					></tr
-				></tbody
-			>
-		</table>
+		<div class="overflow-x-auto">
+			<table class="w-full sm:w-auto">
+				<tbody
+					><tr
+						><th>{m.large_factual_octopus_exhale()}</th><td
+							><input
+								type="text"
+								name="title"
+								class="w-full"
+								required
+								autocomplete="off"
+								value={data.title}
+							/></td
+						></tr
+					><tr
+						><th>{m.plane_awful_bobcat_spark()}</th><td
+							><select name="category" bind:value={category}>
+								{#each enumValues(PostCategory) as c, i (i)}
+									{#if c !== PostCategory.Announcement || hasUserLevel(data.user?.level, Levels.Admin)}
+										<option value={c}>{postCategoryNames[c]()}</option>
+									{/if}
+								{/each}
+							</select></td
+						></tr
+					></tbody
+				>
+			</table>
+		</div>
 		{#if category === PostCategory.Gardening}
 			<h4>{m.fine_zany_octopus_trim()}</h4>
 			<textarea name="entities" bind:value={entities_raw}></textarea>
@@ -55,13 +64,13 @@
 				{/each}
 			</ul>
 		{/if}
-		<div class="grid grid-cols-2 gap-3">
+		<div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
 			<textarea rows="10" bind:value={md} class="w-full" name="post" required></textarea>
-			<div class="prose prose-neutral prose-sm dark:prose-invert">
+			<div class="prose prose-neutral prose-sm dark:prose-invert max-w-none">
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 				{@html previewHtml}
 			</div>
 		</div>
-		<input type="submit" />
+		<input type="submit" class="mt-2" />
 	</form>
 </Section>

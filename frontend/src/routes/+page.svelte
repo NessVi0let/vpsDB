@@ -47,57 +47,66 @@
 	</Section>
 
 	<Section title={m.sea_cute_beaver_file()} href="/revision">
-		<table class="w-full">
-			<tbody>
-				{#each data.changes.items as r, i (i)}
-					<tr
-						><td><a href="/revision/{r.id}">#{r.id}</a> </td><td
-							>{typeof r.route === 'number' ? routeNames[r.route]() : ''}</td
-						><td
-							>{#if r.first_entity}<a
-									href={buildEntityRoutes(r.first_entity.entity, r.first_entity.id)}
-									>{r.first_entity.id}</a
-								>{#if r.n_ent > 1}{m.mellow_brave_marten_gather({
-										count: r.n_ent - 1
-									})}{/if}{/if}</td
-						><td
-							><Time format="relative" date={r.date} />
-							<ParaglideMessage message={m.noble_tidy_boar_lock} inputs={{}}
-								>{#snippet content()}{#if r.user}<a href="/user/{r.user}">{r.user}</a
-										>{:else}{m.this_late_gadfly_sail()}{/if}{/snippet}</ParaglideMessage
-							></td
-						></tr
-					>
-				{/each}
-			</tbody>
-		</table>
-		<a href="/revision" class="float-right">{m.fresh_deft_warbler_edit()}</a>
+		<div class="overflow-x-auto">
+			<table class="w-full min-w-[420px]">
+				<tbody>
+					{#each data.changes.items as r, i (i)}
+						<tr
+							><td class="whitespace-nowrap"><a href="/revision/{r.id}">#{r.id}</a> </td><td
+								class="whitespace-nowrap"
+								>{typeof r.route === 'number' ? routeNames[r.route]() : ''}</td
+							><td class="wrap-anywhere"
+								>{#if r.first_entity}<a
+										href={buildEntityRoutes(r.first_entity.entity, r.first_entity.id)}
+										>{r.first_entity.id}</a
+									>{#if r.n_ent > 1}{m.mellow_brave_marten_gather({
+											count: r.n_ent - 1
+										})}{/if}{/if}</td
+							><td class="whitespace-nowrap"
+								><Time format="relative" date={r.date} />
+								<ParaglideMessage message={m.noble_tidy_boar_lock} inputs={{}}
+									>{#snippet content()}{#if r.user}<a href="/user/{r.user}">{r.user}</a
+											>{:else}{m.this_late_gadfly_sail()}{/if}{/snippet}</ParaglideMessage
+								></td
+							></tr
+						>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		<div class="mt-2 text-right">
+			<a href="/revision">{m.fresh_deft_warbler_edit()}</a>
+		</div>
 	</Section>
 
 	<Section title={m.curly_fuzzy_turkey_launch()} href="/thread/overview">
-		<table class="w-full">
-			<tbody>
-				{#each data.posts.items as p, i (i)}
-					<tr>
-						<td class="w-6 text-center">
-							{#if p.closed_at}
-								<Icon key="thread-closed" class="mx-auto block size-4" />
-							{:else}
-								<Icon key="thread-opened" class="mx-auto block size-4" />
-							{/if}
-						</td>
-						<td><a href="/thread/{p.id}">{p.title}</a></td>
-						<td
-							><Time format="relative" date={p.modified} />
-							<ParaglideMessage message={m.noble_tidy_boar_lock} inputs={{}}
-								>{#snippet content()}<a href="/user/{p.last_post_by}">{p.last_post_by}</a
-									>{/snippet}</ParaglideMessage
-							></td
-						>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-		<a href="/thread/overview" class="float-right">{m.fresh_deft_warbler_edit()}</a>
+		<div class="overflow-x-auto">
+			<table class="w-full min-w-[360px]">
+				<tbody>
+					{#each data.posts.items as p, i (i)}
+						<tr>
+							<td class="w-6 text-center">
+								{#if p.closed_at}
+									<Icon key="thread-closed" class="mx-auto block size-4" />
+								{:else}
+									<Icon key="thread-opened" class="mx-auto block size-4" />
+								{/if}
+							</td>
+							<td class="wrap-anywhere"><a href="/thread/{p.id}">{p.title}</a></td>
+							<td class="whitespace-nowrap"
+								><Time format="relative" date={p.modified} />
+								<ParaglideMessage message={m.noble_tidy_boar_lock} inputs={{}}
+									>{#snippet content()}<a href="/user/{p.last_post_by}">{p.last_post_by}</a
+										>{/snippet}</ParaglideMessage
+								></td
+							>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		<div class="mt-2 text-right">
+			<a href="/thread/overview">{m.fresh_deft_warbler_edit()}</a>
+		</div>
 	</Section>
 </div>

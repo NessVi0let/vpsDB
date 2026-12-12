@@ -150,151 +150,153 @@
 	};
 </script>
 
-<table>
-	<thead>
-		<tr>
-			<th>{m.empty_legal_chicken_taste()}</th>
-			<th>{m.acidic_brave_halibut_heart()}</th>
-			<th>{m.broad_wide_lemming_hint()}</th>
-			{#if chapters.length > 0}
-				<th>{m.chapter_chapters()}</th>
-			{/if}
-		</tr>
-	</thead>
-	<tbody>
-		{#each tags as slug, i (i)}
-			{#if cache[slug]}
-				{@const tag = cache[slug]}
-				{@const canOverridePerChapter =
-					chapters.length > 0 &&
-					(tag.chapter_assignments?.length ?? 0) > 0 &&
-					(tag.category === WorkTagCategory.Creator ||
-						WorkTagCategoryMap[tag.category].canSetAsSource)}
-				<tr>
-					<td><WorkTag {tag} /></td>
-					<td>
-						{#if WorkTagCategoryMap[tag.category].canSetAsSource}
-							<input type="checkbox" onclick={() => toggle_sample(slug)} checked={tag.sample} />
-						{:else}{m.simple_less_marlin_enchant()}{/if}
-					</td>
-					<td>
-						{#if tag.category === WorkTagCategory.Creator}
-							{#each allCreatorRoles as k (k)}
-								<label class="role-label">
-									<input
-										class="hidden"
-										type="checkbox"
-										checked={tag.creator_roles?.includes(creatorRole[k].id) || false}
-										onchange={() => toggle_creator_role(slug, creatorRole[k].id)}
-									/>{creatorRole[k].nameFn()}
-								</label>
-							{/each}
-						{:else}
-							{m.simple_less_marlin_enchant()}
-						{/if}
-					</td>
-					{#if chapters.length > 0}
+<div class="overflow-x-auto">
+	<table>
+		<thead>
+			<tr>
+				<th>{m.empty_legal_chicken_taste()}</th>
+				<th>{m.acidic_brave_halibut_heart()}</th>
+				<th>{m.broad_wide_lemming_hint()}</th>
+				{#if chapters.length > 0}
+					<th>{m.chapter_chapters()}</th>
+				{/if}
+			</tr>
+		</thead>
+		<tbody>
+			{#each tags as slug, i (i)}
+				{#if cache[slug]}
+					{@const tag = cache[slug]}
+					{@const canOverridePerChapter =
+						chapters.length > 0 &&
+						(tag.chapter_assignments?.length ?? 0) > 0 &&
+						(tag.category === WorkTagCategory.Creator ||
+							WorkTagCategoryMap[tag.category].canSetAsSource)}
+					<tr>
+						<td><WorkTag {tag} /></td>
 						<td>
-							<div class="flex flex-wrap items-center gap-0.5">
-								<button
-									type="button"
-									class="chapter-btn"
-									class:active={chapters.every((c) => hasChapter(tag, c.key))}
-									onclick={() => toggle_all_chapters(slug)}
-								>
-									{m.chapter_select_all()}
-								</button>
-								{#each chapters as ch, ci (ch.key)}
-									<label class="role-label" title={ch.name || `#${ci + 1}`}>
+							{#if WorkTagCategoryMap[tag.category].canSetAsSource}
+								<input type="checkbox" onclick={() => toggle_sample(slug)} checked={tag.sample} />
+							{:else}{m.simple_less_marlin_enchant()}{/if}
+						</td>
+						<td>
+							{#if tag.category === WorkTagCategory.Creator}
+								{#each allCreatorRoles as k (k)}
+									<label class="role-label">
 										<input
 											class="hidden"
 											type="checkbox"
-											checked={hasChapter(tag, ch.key)}
-											onchange={() => toggle_chapter(slug, ch.key)}
-										/>{ci + 1}
+											checked={tag.creator_roles?.includes(creatorRole[k].id) || false}
+											onchange={() => toggle_creator_role(slug, creatorRole[k].id)}
+										/>{creatorRole[k].nameFn()}
 									</label>
 								{/each}
-								{#if canOverridePerChapter}
+							{:else}
+								{m.simple_less_marlin_enchant()}
+							{/if}
+						</td>
+						{#if chapters.length > 0}
+							<td>
+								<div class="flex flex-wrap items-center gap-0.5">
 									<button
 										type="button"
-										class="chapter-btn ml-1"
-										class:active={expandedDetails[slug] || hasAnyChapterOverride(tag)}
-										onclick={() => (expandedDetails[slug] = !expandedDetails[slug])}
+										class="chapter-btn"
+										class:active={chapters.every((c) => hasChapter(tag, c.key))}
+										onclick={() => toggle_all_chapters(slug)}
 									>
-										{m.chapter_per_chapter_details()}
+										{m.chapter_select_all()}
 									</button>
-								{/if}
-							</div>
-						</td>
-					{/if}
-				</tr>
-				{#if canOverridePerChapter && expandedDetails[slug]}
-					<tr class="bg-otodb-bg-fainter">
-						<td colspan="4" class="px-3 py-1.5 text-xs">
-							<div class="flex flex-col gap-1">
-								{#each chapters as ch, ci (ch.key)}
-									{@const assignment = (tag.chapter_assignments ?? []).find(
-										(a) => a.chapter_id === ch.key
-									)}
-									{#if assignment}
-										<div class="flex flex-wrap items-center gap-2">
-											<span class="min-w-24 font-bold">
-												#{ci + 1}{ch.name ? ` ${ch.name}` : ''}
-											</span>
-											{#if WorkTagCategoryMap[tag.category].canSetAsSource}
-												<label class="inline-flex items-center gap-1">
-													<span>{m.acidic_brave_halibut_heart()}:</span>
-													<select
-														class="text-xs"
-														value={assignment.sample == null
-															? 'inherit'
-															: assignment.sample
-																? 'true'
-																: 'false'}
-														onchange={(e) =>
-															set_chapter_sample(slug, ch.key, e.currentTarget.value)}
-													>
-														<option value="inherit">{m.chapter_inherit()}</option>
-														<option value="false">{m.great_lucky_goldfish_sail()}</option>
-														<option value="true">{m.broad_large_squid_zoom()}</option>
-													</select>
-												</label>
-											{/if}
-											{#if tag.category === WorkTagCategory.Creator}
-												<div class="inline-flex flex-wrap items-center gap-0.5">
-													<button
-														type="button"
-														class="chapter-btn"
-														class:active={!assignment.creator_roles?.length}
-														onclick={() => clear_chapter_roles(slug, ch.key)}
-													>
-														{m.chapter_inherit()}
-													</button>
-													{#each allCreatorRoles as k (k)}
-														<label class="role-label">
-															<input
-																class="hidden"
-																type="checkbox"
-																checked={assignment.creator_roles?.includes(creatorRole[k].id) ||
-																	false}
-																onchange={() =>
-																	toggle_chapter_role(slug, ch.key, creatorRole[k].id)}
-															/>{creatorRole[k].nameFn()}
-														</label>
-													{/each}
-												</div>
-											{/if}
-										</div>
+									{#each chapters as ch, ci (ch.key)}
+										<label class="role-label" title={ch.name || `#${ci + 1}`}>
+											<input
+												class="hidden"
+												type="checkbox"
+												checked={hasChapter(tag, ch.key)}
+												onchange={() => toggle_chapter(slug, ch.key)}
+											/>{ci + 1}
+										</label>
+									{/each}
+									{#if canOverridePerChapter}
+										<button
+											type="button"
+											class="chapter-btn ml-1"
+											class:active={expandedDetails[slug] || hasAnyChapterOverride(tag)}
+											onclick={() => (expandedDetails[slug] = !expandedDetails[slug])}
+										>
+											{m.chapter_per_chapter_details()}
+										</button>
 									{/if}
-								{/each}
-							</div>
-						</td>
+								</div>
+							</td>
+						{/if}
 					</tr>
+					{#if canOverridePerChapter && expandedDetails[slug]}
+						<tr class="bg-otodb-bg-fainter">
+							<td colspan="4" class="px-3 py-1.5 text-xs">
+								<div class="flex flex-col gap-1">
+									{#each chapters as ch, ci (ch.key)}
+										{@const assignment = (tag.chapter_assignments ?? []).find(
+											(a) => a.chapter_id === ch.key
+										)}
+										{#if assignment}
+											<div class="flex flex-wrap items-center gap-2">
+												<span class="min-w-24 font-bold">
+													#{ci + 1}{ch.name ? ` ${ch.name}` : ''}
+												</span>
+												{#if WorkTagCategoryMap[tag.category].canSetAsSource}
+													<label class="inline-flex items-center gap-1">
+														<span>{m.acidic_brave_halibut_heart()}:</span>
+														<select
+															class="text-xs"
+															value={assignment.sample == null
+																? 'inherit'
+																: assignment.sample
+																	? 'true'
+																	: 'false'}
+															onchange={(e) =>
+																set_chapter_sample(slug, ch.key, e.currentTarget.value)}
+														>
+															<option value="inherit">{m.chapter_inherit()}</option>
+															<option value="false">{m.great_lucky_goldfish_sail()}</option>
+															<option value="true">{m.broad_large_squid_zoom()}</option>
+														</select>
+													</label>
+												{/if}
+												{#if tag.category === WorkTagCategory.Creator}
+													<div class="inline-flex flex-wrap items-center gap-0.5">
+														<button
+															type="button"
+															class="chapter-btn"
+															class:active={!assignment.creator_roles?.length}
+															onclick={() => clear_chapter_roles(slug, ch.key)}
+														>
+															{m.chapter_inherit()}
+														</button>
+														{#each allCreatorRoles as k (k)}
+															<label class="role-label">
+																<input
+																	class="hidden"
+																	type="checkbox"
+																	checked={assignment.creator_roles?.includes(creatorRole[k].id) ||
+																		false}
+																	onchange={() =>
+																		toggle_chapter_role(slug, ch.key, creatorRole[k].id)}
+																/>{creatorRole[k].nameFn()}
+															</label>
+														{/each}
+													</div>
+												{/if}
+											</div>
+										{/if}
+									{/each}
+								</div>
+							</td>
+						</tr>
+					{/if}
 				{/if}
-			{/if}
-		{/each}
-	</tbody>
-</table>
+			{/each}
+		</tbody>
+	</table>
+</div>
 
 <style>
 	label.role-label {

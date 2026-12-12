@@ -15,29 +15,31 @@
 	let { revisions, batch_size, page_param }: Props = $props();
 </script>
 
-<table class="w-full table-auto text-center">
-	<tbody>
-		<tr>
-			<th>{m.history_version()}</th><th>{m.arable_direct_swan_glow()}</th><th
-				>{m.mild_full_sloth_work()}</th
-			><th>{m.fuzzy_crazy_cobra_lead()}</th><th>{m.super_agent_pigeon_aim()}</th><th
-				>{m.weary_spicy_fly_attend()}</th
-			>
-		</tr>
-		{#each revisions.items as rev, i (i)}
-			<tr
-				><td>{rev.index}</td><td><a href="/revision/{rev.id}">#{rev.id}</a></td><td
-					>{rev.route !== null && rev.route !== undefined ? routeNames[rev.route]() : ''}</td
-				><td>
-					{#if rev.user}<a href="/user/{rev.user}">{rev.user}</a
-						>{:else}{m.this_late_gadfly_sail()}{/if}
-				</td><td>
-					<Time format="relative" date={rev.date} />
-				</td><td>
-					{rev.message}
-				</td>
+<div class="overflow-x-auto">
+	<table class="w-full min-w-[480px] table-auto text-center">
+		<tbody>
+			<tr>
+				<th>{m.history_version()}</th><th>{m.arable_direct_swan_glow()}</th><th
+					>{m.mild_full_sloth_work()}</th
+				><th>{m.fuzzy_crazy_cobra_lead()}</th><th>{m.super_agent_pigeon_aim()}</th><th
+					>{m.weary_spicy_fly_attend()}</th
+				>
 			</tr>
-		{/each}
-	</tbody>
-</table>
+			{#each revisions.items as rev, i (i)}
+				<tr
+					><td>{rev.index}</td><td><a href="/revision/{rev.id}">#{rev.id}</a></td><td
+						>{rev.route !== null && rev.route !== undefined ? routeNames[rev.route]() : ''}</td
+					><td>
+						{#if rev.user}<a href="/user/{rev.user}">{rev.user}</a
+							>{:else}{m.this_late_gadfly_sail()}{/if}
+					</td><td>
+						<Time format="relative" date={rev.date} />
+					</td><td>
+						{rev.message}
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</div>
 <Pager page_size={batch_size} n_count={revisions.count} param_name={page_param} />

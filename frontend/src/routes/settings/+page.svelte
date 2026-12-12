@@ -118,7 +118,7 @@
 
 		<div>
 			<label for="video_platform" class="font-bold">{m.merry_bold_finch_soar()}</label>
-			<div class="mt-1 flex items-center gap-2">
+			<div class="mt-1 flex flex-wrap items-center gap-2">
 				<select id="video_platform" bind:value={video_platform} onchange={savePrefs}>
 					{#each enumValues(VideoPlatformPref) as platform (platform)}
 						<option value={platform}>{VideoPlatformPrefNames[platform]()}</option>
@@ -171,61 +171,63 @@
 					</Banner>
 				{/if}
 
-				<table class="mt-2">
-					<tbody>
-						{#each visibleOAuthProviders as provider (provider)}
-							{@const isConnected = oauthConnections.connected_providers.includes(provider)}
-							{@const isEnabled = oauthConnections.enabled_providers.includes(provider)}
-							<tr>
-								<th class="whitespace-nowrap">{getOAuthProviderName(provider)}</th>
-								<td class="whitespace-nowrap">
-									{isConnected
-										? m.settings_oauth_status_connected()
-										: m.settings_oauth_status_not_connected()}
-								</td>
-								<td>
-									{#if isConnected}
-										<form
-											method="POST"
-											action="?/oauth_disconnect"
-											use:enhance={({ cancel }) => {
-												if (
-													!confirm(
-														m.settings_oauth_disconnect_confirm({
-															provider: getOAuthProviderName(provider)
-														})
-													)
-												) {
-													cancel();
-												}
-											}}
-										>
-											<input type="hidden" name="provider" value={provider} />
-											<button
-												type="submit"
-												class="px-3 py-1"
-												disabled={!oauthConnections.can_disconnect}
+				<div class="mt-2 overflow-x-auto">
+					<table>
+						<tbody>
+							{#each visibleOAuthProviders as provider (provider)}
+								{@const isConnected = oauthConnections.connected_providers.includes(provider)}
+								{@const isEnabled = oauthConnections.enabled_providers.includes(provider)}
+								<tr>
+									<th class="whitespace-nowrap">{getOAuthProviderName(provider)}</th>
+									<td class="whitespace-nowrap">
+										{isConnected
+											? m.settings_oauth_status_connected()
+											: m.settings_oauth_status_not_connected()}
+									</td>
+									<td>
+										{#if isConnected}
+											<form
+												method="POST"
+												action="?/oauth_disconnect"
+												use:enhance={({ cancel }) => {
+													if (
+														!confirm(
+															m.settings_oauth_disconnect_confirm({
+																provider: getOAuthProviderName(provider)
+															})
+														)
+													) {
+														cancel();
+													}
+												}}
 											>
-												{m.settings_oauth_disconnect()}
-											</button>
-										</form>
-									{:else if isEnabled}
-										<form method="POST" action="?/oauth_connect">
-											<input type="hidden" name="provider" value={provider} />
-											<button
-												type="submit"
-												class="px-3 py-1"
-												disabled={oauthConnections.is_restricted}
-											>
-												{m.settings_oauth_connect()}
-											</button>
-										</form>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+												<input type="hidden" name="provider" value={provider} />
+												<button
+													type="submit"
+													class="px-3 py-1"
+													disabled={!oauthConnections.can_disconnect}
+												>
+													{m.settings_oauth_disconnect()}
+												</button>
+											</form>
+										{:else if isEnabled}
+											<form method="POST" action="?/oauth_connect">
+												<input type="hidden" name="provider" value={provider} />
+												<button
+													type="submit"
+													class="px-3 py-1"
+													disabled={oauthConnections.is_restricted}
+												>
+													{m.settings_oauth_connect()}
+												</button>
+											</form>
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 
 				<div class="mt-3 space-y-1">
 					<p class="text-otodb-content-fainter text-xs">

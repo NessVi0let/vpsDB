@@ -48,40 +48,42 @@
 	{#if data.results.items.length === 0}
 		<p>{m.tame_dirty_goldfish_flow()}</p>
 	{:else}
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th>{m.large_factual_octopus_exhale()}</th>
-					<th>{m.hour_loud_squirrel_ascend()}</th>
-					<th>{m.lower_full_opossum_bless()}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.results.items as row, i (i)}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<thead>
 					<tr>
-						<td>
-							<a href={hrefFor(row)}>
-								{#if row.tag}
-									{getTagDisplayName(row.tag)}
-								{:else if row.work}
-									{row.work.title ?? `#${row.work.id}`}
-								{:else if row.docs}
-									{row.docs.title ?? row.docs.slug}
-								{/if}
-							</a>
-						</td>
-						<td>{row.langs.map(langDisplay).join(', ')}</td>
-						<td>
-							{#if row.last_edited_at}
-								<Time date={row.last_edited_at} format="relative" />
-							{:else}
-								—
-							{/if}
-						</td>
+						<th>{m.large_factual_octopus_exhale()}</th>
+						<th>{m.hour_loud_squirrel_ascend()}</th>
+						<th>{m.lower_full_opossum_bless()}</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each data.results.items as row, i (i)}
+						<tr>
+							<td>
+								<a href={hrefFor(row)}>
+									{#if row.tag}
+										{getTagDisplayName(row.tag)}
+									{:else if row.work}
+										{row.work.title ?? `#${row.work.id}`}
+									{:else if row.docs}
+										{row.docs.title ?? row.docs.slug}
+									{/if}
+								</a>
+							</td>
+							<td>{row.langs.map(langDisplay).join(', ')}</td>
+							<td class="whitespace-nowrap">
+								{#if row.last_edited_at}
+									<Time date={row.last_edited_at} format="relative" />
+								{:else}
+									—
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 		{#if data.results.count}
 			<Pager
 				n_count={data.results.count}

@@ -4,6 +4,7 @@
 	import Banner from '$lib/Banner.svelte';
 	import Footer from '$lib/Footer/Footer.svelte';
 	import GlobalSideNav from '$lib/GlobalSideNav/GlobalSideNav.svelte';
+	import Icon from '$lib/Icon/Icon.svelte';
 	import LoadingIndicator from '$lib/LoadingIndicator/LoadingIndicator.svelte';
 	import Section from '$lib/Section.svelte';
 	import { languages, resolveLanguageKeyById } from '$lib/enums/language';
@@ -69,6 +70,7 @@
 
 	let boundaryError: unknown = $state(null);
 	let boundaryReset: () => void = $state(() => {});
+	let isMobileNavOpen = $state(false);
 
 	function handleBoundaryError(e: unknown, reset: () => void) {
 		console.error(e);
@@ -164,7 +166,46 @@
 			}
 		}}
 	/>
-	<header class="relative col-span-2 px-6 py-16 md:px-48">
+	<header
+		class="border-otodb-content-faint bg-otodb-bg-primary/95 sticky top-0 z-30 flex items-center justify-between gap-2 border-b px-3 py-2 md:hidden"
+	>
+		<div class="flex min-w-0 items-center gap-2">
+			<button
+				type="button"
+				class="flex h-9 w-9 shrink-0 items-center justify-center"
+				aria-label={m.clean_kind_stork_affirm()}
+				aria-expanded={isMobileNavOpen}
+				aria-controls="global-side-nav"
+				onclick={() => (isMobileNavOpen = !isMobileNavOpen)}
+			>
+				<span class="icon-[gravity-ui--bars] size-5" aria-hidden="true"></span>
+			</button>
+			<address class="min-w-0 truncate font-mono text-lg italic">
+				<a href="/" class="no-underline!">
+					{m.mild_loud_shad_enchant({ type: 'vpsDB', name: m.glad_born_mouse_taste() })}
+				</a>
+			</address>
+		</div>
+		{#if data.user}
+			<a
+				href="/notifications"
+				title={m.free_keen_wren_exhale()}
+				aria-label={m.free_keen_wren_exhale()}
+				class="border-otodb-content-faint bg-otodb-bg-faint flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 border px-2 no-underline!"
+			>
+				{#if data.user.notifs_nonsub_count > 0}
+					<span class="text-xs font-bold tabular-nums">{data.user.notifs_nonsub_count}</span>
+				{/if}
+				<Icon
+					key={data.user.notifs_count > 0 ? 'notifications-unread' : 'notifications'}
+					class="size-4"
+					decorative
+				/>
+			</a>
+		{/if}
+	</header>
+
+	<header class="relative col-span-2 hidden px-6 py-16 md:block md:px-48">
 		<address class="font-mono text-2xl italic">
 			<a href="/" class="no-underline!">
 				{m.mild_loud_shad_enchant({ type: 'vpsDB', name: m.glad_born_mouse_taste() })}
@@ -172,8 +213,8 @@
 		</address>
 	</header>
 
-	<div class="relative mx-auto w-full gap-x-4 px-4 md:flex md:items-start">
-		<GlobalSideNav user={data.user} stats={data.stats} />
+	<div class="relative mx-auto mt-3 w-full gap-x-4 px-2 sm:px-4 md:mt-0 md:flex md:items-start">
+		<GlobalSideNav bind:isOpen={isMobileNavOpen} user={data.user} stats={data.stats} />
 		<div class="min-w-0 grow">
 			<main id="content">
 				<svelte:boundary onerror={handleBoundaryError}>

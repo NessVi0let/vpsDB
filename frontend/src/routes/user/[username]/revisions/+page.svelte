@@ -33,7 +33,7 @@
 
 <Section title={data.profile.username} type={m.fuzzy_crazy_cobra_lead()} menuLinks={data.links}>
 	{#if is_mod}
-		<div class="my-4 flex items-center gap-2">
+		<div class="my-4 flex flex-wrap items-center gap-2">
 			<label>
 				<input type="date" bind:value={rollbackDate} />
 			</label>
@@ -43,28 +43,30 @@
 		</div>
 	{/if}
 	{#if data.revisions?.items.length}
-		<table class="w-full">
-			<tbody>
-				{#each data.revisions?.items as r, i (i)}
-					<tr>
-						<td>
-							<a href="/revision/{r.id}">#{r.id}</a>
-						</td>
-						<td>{r.route ? routeNames[r.route]() : ''}</td>
-						<td>
-							<Time format="relative" date={r.date} />
-						</td>
-						{#if is_mod}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<tbody>
+					{#each data.revisions?.items as r, i (i)}
+						<tr>
 							<td>
-								<button {@attach dirtyClick(() => rollbackSince(r.date, `#${r.id}`))}>
-									{m.bold_keen_otter_vault()}
-								</button>
+								<a href="/revision/{r.id}">#{r.id}</a>
 							</td>
-						{/if}
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+							<td>{r.route ? routeNames[r.route]() : ''}</td>
+							<td>
+								<Time format="relative" date={r.date} />
+							</td>
+							{#if is_mod}
+								<td>
+									<button {@attach dirtyClick(() => rollbackSince(r.date, `#${r.id}`))}>
+										{m.bold_keen_otter_vault()}
+									</button>
+								</td>
+							{/if}
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	{:else}
 		<p>{m.spry_dizzy_mouse_roam()}</p>
 	{/if}

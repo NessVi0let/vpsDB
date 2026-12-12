@@ -85,223 +85,229 @@
 		</ul>
 	{/if}
 	<form method="POST" use:dirtyEnhance class="mt-4">
-		<table>
-			<tbody>
-				{#if !data.unavailable_source}
-					<tr>
-						<th class="w-min whitespace-nowrap">
-							<label for="url">URL</label>
-						</th>
-						<td class="w-full">
-							<input required type="text" name="url" bind:value={urlValue} class="w-full" />
-						</td>
-					</tr>
-					<tr>
-						<th class="w-min whitespace-nowrap">
-							<label>{m.watery_fuzzy_fireant_thrive()}</label>
-						</th>
-						<td class="flex w-full gap-4">
-							<label>
-								<input
-									type="radio"
-									name="origin"
-									value="true"
-									required
-									checked={form?.origin === true}
-								/>
-								{m.broad_large_squid_zoom()}
-							</label>
-							<label>
-								<input
-									type="radio"
-									name="origin"
-									value="false"
-									required
-									checked={form?.origin === false}
-								/>
-								{m.great_lucky_goldfish_sail()}
-							</label>
-						</td>
-					</tr>
-					{#if hasUserLevel(data.user?.level, Levels.Editor)}
+		<div class="overflow-x-auto">
+			<table class="w-full">
+				<tbody>
+					{#if !data.unavailable_source}
 						<tr>
 							<th class="w-min whitespace-nowrap">
-								{m.that_large_mare_ascend()}
+								<label for="url">URL</label>
+							</th>
+							<td class="w-full">
+								<input required type="text" name="url" bind:value={urlValue} class="w-full" />
+							</td>
+						</tr>
+						<tr>
+							<th class="w-min sm:whitespace-nowrap">
+								<label>{m.watery_fuzzy_fireant_thrive()}</label>
 							</th>
 							<td class="flex w-full gap-4">
 								<label>
 									<input
 										type="radio"
-										name="isUnavailable"
-										bind:group={isUnavailable}
-										value={true}
+										name="origin"
+										value="true"
+										required
+										checked={form?.origin === true}
 									/>
 									{m.broad_large_squid_zoom()}
 								</label>
 								<label>
 									<input
 										type="radio"
-										name="isUnavailable"
-										bind:group={isUnavailable}
-										value={false}
+										name="origin"
+										value="false"
+										required
+										checked={form?.origin === false}
 									/>
 									{m.great_lucky_goldfish_sail()}
 								</label>
 							</td>
 						</tr>
+						{#if hasUserLevel(data.user?.level, Levels.Editor)}
+							<tr>
+								<th class="w-min sm:whitespace-nowrap">
+									{m.that_large_mare_ascend()}
+								</th>
+								<td class="flex w-full gap-4">
+									<label>
+										<input
+											type="radio"
+											name="isUnavailable"
+											bind:group={isUnavailable}
+											value={true}
+										/>
+										{m.broad_large_squid_zoom()}
+									</label>
+									<label>
+										<input
+											type="radio"
+											name="isUnavailable"
+											bind:group={isUnavailable}
+											value={false}
+										/>
+										{m.great_lucky_goldfish_sail()}
+									</label>
+								</td>
+							</tr>
+						{/if}
 					{/if}
-				{/if}
-				{#if isUnavailable}
-					<tr>
-						<th><label for="manual_title">{m.large_factual_octopus_exhale()}</label></th>
-						<td>
-							<input
-								type="text"
-								id="manual_title"
-								name="manual_title"
-								class="w-full"
-								value={form?.manual_title ?? data.unavailable_source?.title ?? ''}
-							/>
-						</td>
-					</tr>
-					<tr>
-						<th><label for="manual_description">{m.clear_lucky_peacock_pick()}</label></th>
-						<td
-							><textarea
-								id="manual_description"
-								name="manual_description"
-								class="w-full"
-								rows="3"
-								value={form?.manual_description ?? data.unavailable_source?.description ?? ''}
-							></textarea></td
-						>
-					</tr>
-					<tr>
-						<th><label for="manual_uploader_id">{m.vivid_still_bumblebee_explore()}</label></th>
-						<td
-							><input
-								type="text"
-								id="manual_uploader_id"
-								name="manual_uploader_id"
-								class="w-full"
-								value={form?.manual_uploader_id ?? data.unavailable_source?.uploader_id ?? ''}
-							/></td
-						>
-					</tr>
-					<tr>
-						<th><label for="manual_thumbnail_url">{m.heroic_ideal_orangutan_aid()}</label></th>
-						<td
-							><input
-								type="url"
-								id="manual_thumbnail_url"
-								name="manual_thumbnail_url"
-								class="w-full"
-								value={form?.manual_thumbnail_url ?? data.unavailable_source?.thumbnail ?? ''}
-							/></td
-						>
-					</tr>
-					<tr>
-						<th><label for="manual_width">{m.big_dry_seahorse_succeed()}</label></th>
-						<td>
-							<input
-								type="number"
-								id="manual_width"
-								name="manual_width"
-								min="0"
-								placeholder={m.home_yummy_eel_scold()}
-								value={form?.manual_width ?? data.unavailable_source?.work_width ?? ''}
-							/>
-							x
-							<input
-								type="number"
-								id="manual_height"
-								name="manual_height"
-								min="0"
-								placeholder={m.legal_strong_ladybug_fade()}
-								value={form?.manual_height ?? data.unavailable_source?.work_height ?? ''}
-							/>
-						</td>
-					</tr>
-					<tr>
-						<th><label for="manual_duration">{m.nice_tense_mule_grasp()}</label></th>
-						<td>
-							<input
-								type="text"
-								id="manual_duration"
-								name="manual_duration"
-								inputmode="numeric"
-								placeholder="0:00"
-								value={form?.manual_duration ??
-									formatDuration(data.unavailable_source?.work_duration)}
-							/>
-							{#if form?.durationError}
-								<p class="mt-1 text-xs text-red-600">{form.durationError}</p>
-							{/if}
-						</td>
-					</tr>
-					<tr>
-						<th><label for="manual_date">{m.super_agent_pigeon_aim()}</label></th>
-						<td>
-							<div class="flex flex-wrap items-center gap-2">
+					{#if isUnavailable}
+						<tr>
+							<th><label for="manual_title">{m.large_factual_octopus_exhale()}</label></th>
+							<td>
 								<input
-									type="date"
-									id="manual_date"
-									name="manual_date"
-									bind:value={manualDateValue}
+									type="text"
+									id="manual_title"
+									name="manual_title"
+									class="w-full"
+									value={form?.manual_title ?? data.unavailable_source?.title ?? ''}
 								/>
-								{#if isBilibiliUrl}
-									<button
-										type="button"
-										class="px-2 py-1"
-										disabled={estimatingDate}
-										onclick={estimateBilibiliDate}
-									>
-										{estimatingDate
-											? m.bilibili_estimate_date_loading()
-											: m.bilibili_estimate_date_button()}
-									</button>
+							</td>
+						</tr>
+						<tr>
+							<th><label for="manual_description">{m.clear_lucky_peacock_pick()}</label></th>
+							<td
+								><textarea
+									id="manual_description"
+									name="manual_description"
+									class="w-full"
+									rows="3"
+									value={form?.manual_description ?? data.unavailable_source?.description ?? ''}
+								></textarea></td
+							>
+						</tr>
+						<tr>
+							<th><label for="manual_uploader_id">{m.vivid_still_bumblebee_explore()}</label></th>
+							<td
+								><input
+									type="text"
+									id="manual_uploader_id"
+									name="manual_uploader_id"
+									class="w-full"
+									value={form?.manual_uploader_id ?? data.unavailable_source?.uploader_id ?? ''}
+								/></td
+							>
+						</tr>
+						<tr>
+							<th><label for="manual_thumbnail_url">{m.heroic_ideal_orangutan_aid()}</label></th>
+							<td
+								><input
+									type="url"
+									id="manual_thumbnail_url"
+									name="manual_thumbnail_url"
+									class="w-full"
+									value={form?.manual_thumbnail_url ?? data.unavailable_source?.thumbnail ?? ''}
+								/></td
+							>
+						</tr>
+						<tr>
+							<th><label for="manual_width">{m.big_dry_seahorse_succeed()}</label></th>
+							<td>
+								<div class="flex flex-wrap items-center gap-1">
+									<input
+										type="number"
+										id="manual_width"
+										name="manual_width"
+										class="w-24"
+										min="0"
+										placeholder={m.home_yummy_eel_scold()}
+										value={form?.manual_width ?? data.unavailable_source?.work_width ?? ''}
+									/>
+									<span>x</span>
+									<input
+										type="number"
+										id="manual_height"
+										name="manual_height"
+										class="w-24"
+										min="0"
+										placeholder={m.legal_strong_ladybug_fade()}
+										value={form?.manual_height ?? data.unavailable_source?.work_height ?? ''}
+									/>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th><label for="manual_duration">{m.nice_tense_mule_grasp()}</label></th>
+							<td>
+								<input
+									type="text"
+									id="manual_duration"
+									name="manual_duration"
+									inputmode="numeric"
+									placeholder="0:00"
+									value={form?.manual_duration ??
+										formatDuration(data.unavailable_source?.work_duration)}
+								/>
+								{#if form?.durationError}
+									<p class="mt-1 text-xs text-red-600">{form.durationError}</p>
 								{/if}
-							</div>
-							{#if estimateResult?.status === 'ok' && estimateResult.estimated_date}
-								<p class="text-otodb-content-faint mt-1 text-xs">
-									{#if estimateResult.source_available}
-										{m.bilibili_estimate_date_live({ date: estimateResult.estimated_date })}
-									{:else if estimateResult.exact}
-										{m.bilibili_estimate_date_exact({ date: estimateResult.estimated_date })}
-									{:else}
-										{m.bilibili_estimate_date_interpolated({
-											date: estimateResult.estimated_date
-										})}
+							</td>
+						</tr>
+						<tr>
+							<th><label for="manual_date">{m.super_agent_pigeon_aim()}</label></th>
+							<td>
+								<div class="flex flex-wrap items-center gap-2">
+									<input
+										type="date"
+										id="manual_date"
+										name="manual_date"
+										bind:value={manualDateValue}
+									/>
+									{#if isBilibiliUrl}
+										<button
+											type="button"
+											class="px-2 py-1"
+											disabled={estimatingDate}
+											onclick={estimateBilibiliDate}
+										>
+											{estimatingDate
+												? m.bilibili_estimate_date_loading()
+												: m.bilibili_estimate_date_button()}
+										</button>
 									{/if}
-									{#if estimateResult.lower || estimateResult.upper}
-										<span>
-											（{#if estimateResult.lower}{m.bilibili_estimate_date_prev()}:
-												<a
-													href="https://www.bilibili.com/video/av{estimateResult.lower.aid}/"
-													target="_blank"
-													rel="noopener noreferrer">av{estimateResult.lower.aid}</a
-												>
-												[{estimateResult.lower
-													.published_date}]{/if}{#if estimateResult.lower && estimateResult.upper}
-												/
-											{/if}{#if estimateResult.upper}{m.bilibili_estimate_date_next()}:
-												<a
-													href="https://www.bilibili.com/video/av{estimateResult.upper.aid}/"
-													target="_blank"
-													rel="noopener noreferrer">av{estimateResult.upper.aid}</a
-												>
-												[{estimateResult.upper.published_date}]{/if}）
-										</span>
-									{/if}
-								</p>
-							{:else if estimateError}
-								<p class="mt-1 text-xs text-red-600">{estimateError}</p>
-							{/if}
-						</td>
-					</tr>
-				{/if}
-			</tbody>
-		</table>
+								</div>
+								{#if estimateResult?.status === 'ok' && estimateResult.estimated_date}
+									<p class="text-otodb-content-faint mt-1 text-xs">
+										{#if estimateResult.source_available}
+											{m.bilibili_estimate_date_live({ date: estimateResult.estimated_date })}
+										{:else if estimateResult.exact}
+											{m.bilibili_estimate_date_exact({ date: estimateResult.estimated_date })}
+										{:else}
+											{m.bilibili_estimate_date_interpolated({
+												date: estimateResult.estimated_date
+											})}
+										{/if}
+										{#if estimateResult.lower || estimateResult.upper}
+											<span>
+												（{#if estimateResult.lower}{m.bilibili_estimate_date_prev()}:
+													<a
+														href="https://www.bilibili.com/video/av{estimateResult.lower.aid}/"
+														target="_blank"
+														rel="noopener noreferrer">av{estimateResult.lower.aid}</a
+													>
+													[{estimateResult.lower
+														.published_date}]{/if}{#if estimateResult.lower && estimateResult.upper}
+													/
+												{/if}{#if estimateResult.upper}{m.bilibili_estimate_date_next()}:
+													<a
+														href="https://www.bilibili.com/video/av{estimateResult.upper.aid}/"
+														target="_blank"
+														rel="noopener noreferrer">av{estimateResult.upper.aid}</a
+													>
+													[{estimateResult.upper.published_date}]{/if}）
+											</span>
+										{/if}
+									</p>
+								{:else if estimateError}
+									<p class="mt-1 text-xs text-red-600">{estimateError}</p>
+								{/if}
+							</td>
+						</tr>
+					{/if}
+				</tbody>
+			</table>
+		</div>
 		<input class="mt-4" type="submit" />
 	</form>
 </Section>

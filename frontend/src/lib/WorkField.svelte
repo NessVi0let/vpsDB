@@ -82,7 +82,7 @@
 	});
 </script>
 
-<span role="none" bind:this={self}>
+<span role="none" class="relative inline-block max-w-full" bind:this={self}>
 	<input
 		type="text"
 		oninput={debounce(search)}
@@ -104,7 +104,7 @@
 		>
 		<a target="_blank" href="/work/{value?.id}"
 			><WorkThumbnail
-				class="aspect-video w-56"
+				class="aspect-video w-56 max-w-full"
 				thumbnail={value?.thumbnail}
 				alt={getDisplayText(value?.title)}
 			/></a
@@ -112,7 +112,7 @@
 	{/if}
 	{#if suggestions.length}
 		<table
-			class="absolute z-1 px-1"
+			class="absolute left-0 z-20 max-w-full px-1"
 			use:clickOutside
 			onoutclick={() => {
 				suggestions = [];

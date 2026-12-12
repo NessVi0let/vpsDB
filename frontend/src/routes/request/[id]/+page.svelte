@@ -113,7 +113,7 @@
 	<table class="mb-4 w-full max-w-2xl">
 		<tbody>
 			<tr>
-				<th class="w-36 whitespace-nowrap">{m.bulk_request_col_status()}</th>
+				<th class="w-28 whitespace-nowrap sm:w-36">{m.bulk_request_col_status()}</th>
 				<td>
 					<span class={statusBadgeClass(data.request.status)}>
 						{BulkRequestStatusNames[data.request.status]()}
@@ -153,7 +153,7 @@
 			{#if data.request.description}
 				<tr>
 					<th class="align-top whitespace-nowrap">{m.bulk_detail_description()}</th>
-					<td class="whitespace-pre-wrap">{data.request.description}</td>
+					<td class="wrap-anywhere whitespace-pre-wrap">{data.request.description}</td>
 				</tr>
 			{/if}
 		</tbody>

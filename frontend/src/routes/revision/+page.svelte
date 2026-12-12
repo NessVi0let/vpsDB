@@ -32,7 +32,7 @@
 		<details bind:open={filtersOpen}>
 			<summary>{m.mean_top_antelope_love()}</summary>
 			<div
-				class="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-2 md:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]"
+				class="grid grid-cols-1 items-center gap-x-3 gap-y-2 sm:grid-cols-[max-content_minmax(0,1fr)] md:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]"
 			>
 				<label for="filter-username" class="self-start">{m.fuzzy_crazy_cobra_lead()}</label>
 				<input
@@ -176,30 +176,33 @@
 		</details>
 	</form>
 
-	<table class="w-full">
-		<tbody>
-			{#each data.results?.items ?? [] as r (r.id)}
-				<tr
-					><td><a href="/revision/{r.id}">#{r.id}</a> </td><td
-						>{typeof r.route === 'number' ? routeNames[r.route]() : ''}</td
-					><td
-						>{#if r.first_entity}<a
-								href={buildEntityRoutes(r.first_entity.entity, r.first_entity.id)}
-								>{r.first_entity.id}</a
-							>{#if r.n_ent > 1}{m.mellow_brave_marten_gather({
-									count: r.n_ent - 1
-								})}{/if}{/if}</td
-					><td
-						><Time format="relative" date={r.date} />
-						<ParaglideMessage message={m.noble_tidy_boar_lock} inputs={{}}
-							>{#snippet content()}{#if r.user}<a href="/user/{r.user}">{r.user}</a
-									>{:else}{m.this_late_gadfly_sail()}{/if}{/snippet}</ParaglideMessage
-						></td
-					></tr
-				>
-			{/each}
-		</tbody>
-	</table>
+	<div class="overflow-x-auto">
+		<table class="w-full min-w-[420px]">
+			<tbody>
+				{#each data.results?.items ?? [] as r (r.id)}
+					<tr
+						><td class="whitespace-nowrap"><a href="/revision/{r.id}">#{r.id}</a> </td><td
+							class="whitespace-nowrap"
+							>{typeof r.route === 'number' ? routeNames[r.route]() : ''}</td
+						><td class="wrap-anywhere"
+							>{#if r.first_entity}<a
+									href={buildEntityRoutes(r.first_entity.entity, r.first_entity.id)}
+									>{r.first_entity.id}</a
+								>{#if r.n_ent > 1}{m.mellow_brave_marten_gather({
+										count: r.n_ent - 1
+									})}{/if}{/if}</td
+						><td class="whitespace-nowrap"
+							><Time format="relative" date={r.date} />
+							<ParaglideMessage message={m.noble_tidy_boar_lock} inputs={{}}
+								>{#snippet content()}{#if r.user}<a href="/user/{r.user}">{r.user}</a
+										>{:else}{m.this_late_gadfly_sail()}{/if}{/snippet}</ParaglideMessage
+							></td
+						></tr
+					>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 
 	{#if data.results?.count}
 		<Pager

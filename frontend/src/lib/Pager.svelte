@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page as page_state } from '$app/state';
+	import { m } from '$lib/paraglide/messages.js';
 	let {
 		page_size,
 		n_count,
@@ -34,41 +35,59 @@
 </script>
 
 {#snippet btn(p: number)}
-	<a class="bg-otodb-bg-fainter border-otodb-content-faint border p-2" href={buildUrl(p)}>{p}</a>
+	<a
+		class="bg-otodb-bg-fainter border-otodb-content-faint border px-2.5 py-2 no-underline"
+		href={buildUrl(p)}>{p}</a
+	>
 {/snippet}
 
 {#if n_pages > 1}
-	<div class="mt-3 grid grid-cols-[1fr_auto_1fr] gap-2 tabular-nums">
-		<div class="flex justify-end gap-2">
-			{#if page_min > 1}
-				{@render btn(1)}
-				{#if page_min > 2}
-					...
-				{/if}
+	<nav
+		class="mt-3 flex flex-wrap items-center justify-center gap-1.5 tabular-nums sm:gap-2"
+		aria-label="Pagination"
+	>
+		{#if page > 1}
+			<a
+				class="bg-otodb-bg-fainter border-otodb-content-faint border px-2.5 py-2 no-underline"
+				href={buildUrl(page - 1)}
+				aria-label={m.pager_prev()}
+				title={m.pager_prev()}>‹</a
+			>
+		{/if}
+		{#if page_min > 1}
+			{@render btn(1)}
+			{#if page_min > 2}
+				<span class="px-0.5">...</span>
 			{/if}
-			{#each range(page_min, page - 1) as p (p)}
-				{@render btn(p)}
-			{/each}
-		</div>
+		{/if}
+		{#each range(page_min, page - 1) as p (p)}
+			{@render btn(p)}
+		{/each}
 		<input
 			autocomplete="off"
-			class="p-2"
+			class="w-16 p-2 text-center"
 			type="number"
 			min="1"
 			max={n_pages}
 			bind:value={pp}
 			onchange={() => goto(buildUrl(pp))}
 		/>
-		<div class="flex gap-2">
-			{#each range(page + 1, page_max) as p (p)}
-				{@render btn(p)}
-			{/each}
-			{#if page_max < n_pages}
-				{#if page_max < n_pages - 1}
-					...
-				{/if}
-				{@render btn(n_pages)}
+		{#each range(page + 1, page_max) as p (p)}
+			{@render btn(p)}
+		{/each}
+		{#if page_max < n_pages}
+			{#if page_max < n_pages - 1}
+				<span class="px-0.5">...</span>
 			{/if}
-		</div>
-	</div>
+			{@render btn(n_pages)}
+		{/if}
+		{#if page < n_pages}
+			<a
+				class="bg-otodb-bg-fainter border-otodb-content-faint border px-2.5 py-2 no-underline"
+				href={buildUrl(page + 1)}
+				aria-label={m.pager_next()}
+				title={m.pager_next()}>›</a
+			>
+		{/if}
+	</nav>
 {/if}

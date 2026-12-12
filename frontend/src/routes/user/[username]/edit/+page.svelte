@@ -50,17 +50,19 @@
 <Section title={m.jumpy_spry_canary_scoop()}>
 	<details>
 		<summary>{m.fit_noble_niklas_build()}</summary>
-		<table>
-			<tbody>
-				{#each enumValues(ProfileConnectionTypes) as k (k)}
-					<tr
-						><td>{profileConnectionMap[k].name}</td><td
-							><code>{profileConnectionMap[k].linkFn('<code>')}</code></td
-						></tr
-					>
-				{/each}
-			</tbody>
-		</table>
+		<div class="overflow-x-auto">
+			<table>
+				<tbody>
+					{#each enumValues(ProfileConnectionTypes) as k (k)}
+						<tr
+							><td>{profileConnectionMap[k].name}</td><td class="break-all"
+								><code>{profileConnectionMap[k].linkFn('<code>')}</code></td
+							></tr
+						>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	</details>
 	<form action="?/connections" method="POST" use:dirtyEnhance>
 		<textarea bind:value={urls} name="urls" class="w-full" placeholder={m.close_any_racoon_cut()}
@@ -75,33 +77,35 @@
 			{m.sound_flaky_goose_pinch()}
 		</p>
 		{#if data.invites && data.invites?.invites.length > 0}
-			<table>
-				<tbody>
-					<tr
-						><th>{m.stale_early_squirrel_prosper()}</th><th>{m.tiny_great_robin_commend()}</th><th
-							>{m.basic_upper_racoon_type()}</th
-						><th>{m.suave_royal_jurgen_shine()}</th></tr
-					>
-					{#each data.invites.invites as inv, i (i)}
-						<tr>
-							<td>
-								<Time format="relative" date={inv.created_at} />
-							</td>
-							<td><pre>{inv.secret}</pre></td>
-							<td>{userLevelNames[inv.level]()}</td>
-							<td>
-								{#if inv.used_by}
-									<a href="/user/{inv.used_by.username}">
-										{inv.used_by.username}
-									</a>
-								{:else}
-									N/A
-								{/if}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+			<div class="overflow-x-auto">
+				<table>
+					<tbody>
+						<tr
+							><th>{m.stale_early_squirrel_prosper()}</th><th>{m.tiny_great_robin_commend()}</th><th
+								>{m.basic_upper_racoon_type()}</th
+							><th>{m.suave_royal_jurgen_shine()}</th></tr
+						>
+						{#each data.invites.invites as inv, i (i)}
+							<tr>
+								<td>
+									<Time format="relative" date={inv.created_at} />
+								</td>
+								<td><pre>{inv.secret}</pre></td>
+								<td>{userLevelNames[inv.level]()}</td>
+								<td>
+									{#if inv.used_by}
+										<a href="/user/{inv.used_by.username}">
+											{inv.used_by.username}
+										</a>
+									{:else}
+										N/A
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		{/if}
 		<form
 			method="POST"

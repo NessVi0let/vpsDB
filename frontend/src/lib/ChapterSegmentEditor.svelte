@@ -520,161 +520,164 @@
 	{/if}
 
 	{#if rows.length > 0}
-		<table class="chapter-table mb-3 w-full">
-			<thead>
-				<tr>
-					<th class="w-px whitespace-nowrap">
-						<input
-							type="checkbox"
-							checked={all_selected}
-							indeterminate={!all_selected && any_selected}
-							onchange={(e) => {
-								e.stopPropagation();
-								const v = e.currentTarget.checked;
-								rows.forEach((r) => (r.selected = v));
-							}}
-						/>
-					</th>
-					<th class="w-px whitespace-nowrap">#</th>
-					<th class="w-px whitespace-nowrap">
-						{m.segment_col()}<span class="required-mark">*</span>
-					</th>
-					<th class="w-full">{m.segment_label()}</th>
-					<th class="w-px whitespace-nowrap">{m.chapter_standalone()}</th>
-					<th class="w-px whitespace-nowrap">
-						<button
-							type="button"
-							disabled={!any_selected}
-							onclick={(e) => removeSelectedRows(e.currentTarget)}
-						>
-							{m.even_alert_grebe_taste()}
-						</button>
-					</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each rows as row, idx (row.uid)}
-					<tr bind:this={row.tr}>
-						<td
-							class="w-px whitespace-nowrap"
-							onmousedown={(e) => {
-								if (e.button !== 0) return;
-								e.preventDefault();
-								if (e.shiftKey) {
-									const lo = rows.findIndex((r) => r.selected);
-									const hi = rows.findLastIndex((r) => r.selected);
-									if (lo !== -1 && hi !== -1) {
-										if (idx < lo) for (let k = idx; k < lo; k++) rows[k].selected = true;
-										else if (idx > hi) for (let k = hi + 1; k <= idx; k++) rows[k].selected = true;
-										else row.selected = !row.selected;
-									}
-								} else {
-									row.selected = !row.selected;
-								}
-								last_entered_index = last_clicked_index = idx;
-							}}
-						>
+		<div class="overflow-x-auto">
+			<table class="chapter-table mb-3 w-full">
+				<thead>
+					<tr>
+						<th class="w-px whitespace-nowrap">
 							<input
 								type="checkbox"
-								checked={last_clicked_index !== null && last_lo! <= idx && idx <= last_hi!
-									? rows[last_clicked_index].selected
-									: row.selected}
-								onclick={(e) => e.preventDefault()}
-								onkeydown={(e) => {
-									if (e.key === ' ') {
-										e.preventDefault();
-										row.selected = !row.selected;
-									}
+								checked={all_selected}
+								indeterminate={!all_selected && any_selected}
+								onchange={(e) => {
+									e.stopPropagation();
+									const v = e.currentTarget.checked;
+									rows.forEach((r) => (r.selected = v));
 								}}
 							/>
-						</td>
-						<td class="w-px whitespace-nowrap">
-							<span class="inline-block w-5 text-right tabular-nums">{idx + 1}</span>
+						</th>
+						<th class="w-px whitespace-nowrap">#</th>
+						<th class="w-px whitespace-nowrap">
+							{m.segment_col()}<span class="required-mark">*</span>
+						</th>
+						<th class="w-full">{m.segment_label()}</th>
+						<th class="w-px whitespace-nowrap">{m.chapter_standalone()}</th>
+						<th class="w-px whitespace-nowrap">
 							<button
 								type="button"
-								disabled={idx === 0}
-								onclick={(e) => moveRow(idx, -1, e.currentTarget)}>↑</button
-							><button
-								type="button"
-								disabled={idx === rows.length - 1}
-								onclick={(e) => moveRow(idx, 1, e.currentTarget)}>↓</button
+								disabled={!any_selected}
+								onclick={(e) => removeSelectedRows(e.currentTarget)}
 							>
-						</td>
-						<td class="w-px whitespace-nowrap" oninput={() => (dirty = true)}>
-							<TimeRangeInput
-								bind:value={row.range}
-								required={!skipSegmentsForSource}
-								disabled={skipSegmentsForSource}
-							/>
-							{#if selectedSource}
-								<button
-									type="button"
-									class="ml-1"
-									disabled={!canSeekSource || skipSegmentsForSource}
-									title={m.segment_test_play()}
-									onclick={() => previewRow(row)}
-								>
-									▶
-								</button>
-							{/if}
-						</td>
-						<td class="w-full">
-							<input
-								type="text"
-								class="w-full"
-								placeholder={m.chapter_name_placeholder()}
-								bind:value={row.name}
-								oninput={() => (dirty = true)}
-							/>
-						</td>
-						<td class="w-px">
-							{#if row.linked_work_id}
-								<div class="flex max-w-48 items-center justify-between gap-1">
-									<a href="/work/{row.linked_work_id}" target="_blank" class="min-w-0 truncate">
-										#{row.linked_work_id}{row.linked_work_title
-											? ` - ${row.linked_work_title}`
-											: ''}
-									</a>
-									<button
-										type="button"
-										class="shrink-0"
-										onclick={(e) => {
-											row.linked_work_id = null;
-											row.linked_work_title = null;
-											markDirty(e.currentTarget);
-										}}
-									>
-										×
-									</button>
-								</div>
-							{:else}
-								<div class="standalone-field relative w-fit">
-									<WorkField
-										bind:value={row.linkPick}
-										oninput={(el, w) => {
-											if (w && w.id !== workId) {
-												row.linked_work_id = w.id;
-												row.linked_work_title = w.title ?? null;
-												if (!row.name.trim() && w.title) {
-													row.name = w.title;
-												}
-												markDirty(el);
-											}
-											row.linkPick = null;
-										}}
-									/>
-								</div>
-							{/if}
-						</td>
-						<td class="w-px whitespace-nowrap">
-							<button type="button" onclick={(e) => removeRow(idx, e.currentTarget)}>
 								{m.even_alert_grebe_taste()}
 							</button>
-						</td>
+						</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each rows as row, idx (row.uid)}
+						<tr bind:this={row.tr}>
+							<td
+								class="w-px whitespace-nowrap"
+								onmousedown={(e) => {
+									if (e.button !== 0) return;
+									e.preventDefault();
+									if (e.shiftKey) {
+										const lo = rows.findIndex((r) => r.selected);
+										const hi = rows.findLastIndex((r) => r.selected);
+										if (lo !== -1 && hi !== -1) {
+											if (idx < lo) for (let k = idx; k < lo; k++) rows[k].selected = true;
+											else if (idx > hi)
+												for (let k = hi + 1; k <= idx; k++) rows[k].selected = true;
+											else row.selected = !row.selected;
+										}
+									} else {
+										row.selected = !row.selected;
+									}
+									last_entered_index = last_clicked_index = idx;
+								}}
+							>
+								<input
+									type="checkbox"
+									checked={last_clicked_index !== null && last_lo! <= idx && idx <= last_hi!
+										? rows[last_clicked_index].selected
+										: row.selected}
+									onclick={(e) => e.preventDefault()}
+									onkeydown={(e) => {
+										if (e.key === ' ') {
+											e.preventDefault();
+											row.selected = !row.selected;
+										}
+									}}
+								/>
+							</td>
+							<td class="w-px whitespace-nowrap">
+								<span class="inline-block w-5 text-right tabular-nums">{idx + 1}</span>
+								<button
+									type="button"
+									disabled={idx === 0}
+									onclick={(e) => moveRow(idx, -1, e.currentTarget)}>↑</button
+								><button
+									type="button"
+									disabled={idx === rows.length - 1}
+									onclick={(e) => moveRow(idx, 1, e.currentTarget)}>↓</button
+								>
+							</td>
+							<td class="w-px whitespace-nowrap" oninput={() => (dirty = true)}>
+								<TimeRangeInput
+									bind:value={row.range}
+									required={!skipSegmentsForSource}
+									disabled={skipSegmentsForSource}
+								/>
+								{#if selectedSource}
+									<button
+										type="button"
+										class="ml-1"
+										disabled={!canSeekSource || skipSegmentsForSource}
+										title={m.segment_test_play()}
+										onclick={() => previewRow(row)}
+									>
+										▶
+									</button>
+								{/if}
+							</td>
+							<td class="w-full">
+								<input
+									type="text"
+									class="w-full"
+									placeholder={m.chapter_name_placeholder()}
+									bind:value={row.name}
+									oninput={() => (dirty = true)}
+								/>
+							</td>
+							<td class="w-px">
+								{#if row.linked_work_id}
+									<div class="flex max-w-48 items-center justify-between gap-1">
+										<a href="/work/{row.linked_work_id}" target="_blank" class="min-w-0 truncate">
+											#{row.linked_work_id}{row.linked_work_title
+												? ` - ${row.linked_work_title}`
+												: ''}
+										</a>
+										<button
+											type="button"
+											class="shrink-0"
+											onclick={(e) => {
+												row.linked_work_id = null;
+												row.linked_work_title = null;
+												markDirty(e.currentTarget);
+											}}
+										>
+											×
+										</button>
+									</div>
+								{:else}
+									<div class="standalone-field relative w-fit">
+										<WorkField
+											bind:value={row.linkPick}
+											oninput={(el, w) => {
+												if (w && w.id !== workId) {
+													row.linked_work_id = w.id;
+													row.linked_work_title = w.title ?? null;
+													if (!row.name.trim() && w.title) {
+														row.name = w.title;
+													}
+													markDirty(el);
+												}
+												row.linkPick = null;
+											}}
+										/>
+									</div>
+								{/if}
+							</td>
+							<td class="w-px whitespace-nowrap">
+								<button type="button" onclick={(e) => removeRow(idx, e.currentTarget)}>
+									{m.even_alert_grebe_taste()}
+								</button>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	{/if}
 </div>
 

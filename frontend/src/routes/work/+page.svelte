@@ -239,6 +239,7 @@
 			<input
 				type="text"
 				name="query"
+				class="min-w-0 flex-1 sm:flex-none"
 				placeholder="{m.mean_top_antelope_love()}..."
 				bind:value={query}
 			/>
@@ -281,7 +282,7 @@
 				</label>
 
 				<div class="flex flex-col">
-					<div class="flex items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2">
 						<span>{m.work_search_published_range()}</span>
 						<span class="inline-flex">
 							<button
@@ -302,7 +303,7 @@
 						</span>
 					</div>
 					{#if dateMode === 'range'}
-						<div class="flex items-center gap-1">
+						<div class="flex flex-wrap items-center gap-1">
 							<input
 								id="work-published-from"
 								type="date"
@@ -322,7 +323,7 @@
 							/>
 						</div>
 					{:else}
-						<div class="flex items-center gap-1">
+						<div class="flex flex-wrap items-center gap-1">
 							<select
 								id="work-published-year"
 								aria-label={m.work_search_date_year()}

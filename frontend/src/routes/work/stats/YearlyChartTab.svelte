@@ -205,7 +205,7 @@
 	<div class="mt-3 flex flex-col">
 		<label for="chart-parent-tag">{m.work_stats_parent_tag_label()}</label>
 		<div class="mt-1 flex flex-wrap items-center gap-2">
-			<div class="relative min-w-64 flex-1 sm:max-w-md">
+			<div class="relative w-full min-w-0 flex-1 sm:w-auto sm:max-w-md sm:min-w-64">
 				<TagField
 					bind:value={parentTag}
 					type="work"

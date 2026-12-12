@@ -37,51 +37,53 @@
 </script>
 
 {#if events?.items?.length}
-	<table class="w-full">
-		<thead>
-			<tr>
-				<th>{m.awake_aware_quail_bake()}</th>
-				{#if showTarget}
-					<th>{m.funny_muddy_skate_learn()}</th>
-				{/if}
-				<th>{m.weary_spicy_fly_attend()}</th>
-				<th>{m.last_sleek_butterfly_quiz()}</th>
-				<th>{m.super_agent_pigeon_aim()}</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each events.items as event (event.event_id)}
+	<div class="overflow-x-auto">
+		<table class="w-full min-w-[520px]">
+			<thead>
 				<tr>
-					<td>{getEventLabel(event)}</td>
+					<th>{m.awake_aware_quail_bake()}</th>
 					{#if showTarget}
+						<th>{m.funny_muddy_skate_learn()}</th>
+					{/if}
+					<th>{m.weary_spicy_fly_attend()}</th>
+					<th>{m.last_sleek_butterfly_quiz()}</th>
+					<th>{m.super_agent_pigeon_aim()}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each events.items as event (event.event_id)}
+					<tr>
+						<td>{getEventLabel(event)}</td>
+						{#if showTarget}
+							<td>
+								{#if event.work_id}
+									<a href="/work/{event.work_id}">{m.grand_merry_fly_succeed()} #{event.work_id}</a
+									>{#if event.source_id},{/if}
+								{/if}
+								{#if event.source_id}
+									<a href="/upload/{event.source_id}"
+										>{m.extra_brave_tapir_skip()} #{event.source_id}</a
+									>
+								{/if}
+								{#if !event.work_id && !event.source_id}
+									-
+								{/if}
+							</td>
+						{/if}
+						<td class="max-w-xs truncate">{event.reason || '-'}</td>
 						<td>
-							{#if event.work_id}
-								<a href="/work/{event.work_id}">{m.grand_merry_fly_succeed()} #{event.work_id}</a
-								>{#if event.source_id},{/if}
-							{/if}
-							{#if event.source_id}
-								<a href="/upload/{event.source_id}"
-									>{m.extra_brave_tapir_skip()} #{event.source_id}</a
-								>
-							{/if}
-							{#if !event.work_id && !event.source_id}
+							{#if event.by}
+								<a href="/user/{event.by.username}">{event.by.username}</a>
+							{:else}
 								-
 							{/if}
 						</td>
-					{/if}
-					<td class="max-w-xs truncate">{event.reason || '-'}</td>
-					<td>
-						{#if event.by}
-							<a href="/user/{event.by.username}">{event.by.username}</a>
-						{:else}
-							-
-						{/if}
-					</td>
-					<td><Time format="absolute" date={event.event_at} /></td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+						<td><Time format="absolute" date={event.event_at} /></td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 {:else}
 	<p>{m.gray_still_wolf_nurture()}</p>
 {/if}

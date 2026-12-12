@@ -66,26 +66,44 @@
 
 	.footer-left,
 	.footer-right {
-		flex: 1;
+		display: none;
 	}
 
 	.footer-center {
-		flex: 3;
+		flex: 1;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		text-align: center;
 		gap: 0.5rem;
+		padding: 0 0.5rem;
+	}
+
+	@media (min-width: 768px) {
+		.footer-left,
+		.footer-right {
+			display: flex;
+			flex: 1;
+		}
+		.footer-center {
+			flex: 3;
+			padding: 0;
+		}
 	}
 
 	.footer-right {
-		display: flex;
 		justify-content: flex-end;
+	}
+
+	.social-links {
+		overflow-wrap: break-word;
 	}
 
 	.social-links a {
 		border-bottom: 1px dotted var(--otodb-color-content-primary);
 		text-decoration: none;
 		color: inherit;
+		white-space: nowrap;
 	}
 
 	.social-links a:hover {

@@ -32,21 +32,25 @@
 	</form>
 	<hr class="my-5" />
 
-	<table class="w-full">
-		<thead>
-			<tr>
-				<th>{m.large_factual_octopus_exhale()}</th>
-				<th>{m.crisp_red_canary_tickle()}</th>
-			</tr>
-		</thead><tbody>
-			{#each data.results?.items as list, i (i)}
+	<div class="overflow-x-auto">
+		<table class="w-full">
+			<thead>
 				<tr>
-					<td><a href="/list/{list.id}">#{list.id} - {list.name}</a></td>
-					<td><a href="/user/{list.author.username}">{list.author.username}</a></td>
+					<th>{m.large_factual_octopus_exhale()}</th>
+					<th>{m.crisp_red_canary_tickle()}</th>
 				</tr>
-			{/each}
-		</tbody>
-	</table>
+			</thead><tbody>
+				{#each data.results?.items as list, i (i)}
+					<tr>
+						<td><a href="/list/{list.id}">#{list.id} - {list.name}</a></td>
+						<td class="whitespace-nowrap"
+							><a href="/user/{list.author.username}">{list.author.username}</a></td
+						>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 	{#if data.results?.count}
 		<Pager
 			n_count={data.results.count}

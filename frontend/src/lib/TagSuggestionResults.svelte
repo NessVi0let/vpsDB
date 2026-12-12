@@ -68,7 +68,7 @@
 	<li class:bg-otodb-bg-fainter={selectedIndex === i} class:bg-otodb-bg-faint={selectedIndex !== i}>
 		<a
 			href="/tag/{t.aliased_to?.slug || t.slug}"
-			class="flex w-full cursor-pointer justify-between gap-10 px-2 py-1 no-underline"
+			class="flex w-full cursor-pointer justify-between gap-4 px-2 py-1 no-underline sm:gap-10"
 			data-sveltekit-preload-data="off"
 			data-sveltekit-preload-code="off"
 			onmouseenter={() => (selectedIndex = i)}
@@ -79,7 +79,7 @@
 				}
 			}}
 		>
-			<span class="max-w-60">
+			<span class="max-w-60 min-w-0 wrap-anywhere">
 				{#if t.aliased_to}
 					{@const parts = highlightMatch(t.name, query)}
 					<span style={getTagStyle(t.aliased_to.category)}>

@@ -294,61 +294,69 @@
 {#if src.platform === Platform.YouTube}
 	{#if useApi}
 		{#key src.source_id}
-			<div class="embed-host" style="width: {width}px; height: {height}px;">
+			<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
 				<div bind:this={ytMountEl}></div>
 			</div>
 		{/key}
 	{:else}
+		<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
+			<iframe
+				{width}
+				{height}
+				src="https://www.youtube-nocookie.com/embed/{src.source_id}{autoplay ? '?autoplay=1' : ''}"
+				title="YouTube video player"
+				frameborder="0"
+				allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+				referrerpolicy="strict-origin-when-cross-origin"
+				allowfullscreen
+			></iframe>
+		</div>
+	{/if}
+{:else if src.platform === Platform.Niconico}
+	<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
 		<iframe
 			{width}
 			{height}
-			src="https://www.youtube-nocookie.com/embed/{src.source_id}{autoplay ? '?autoplay=1' : ''}"
-			title="YouTube video player"
-			frameborder="0"
-			allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-			referrerpolicy="strict-origin-when-cross-origin"
+			src="https://embed.nicovideo.jp/watch/{src.source_id}{autoplay ? '?autoplay=1' : ''}"
 			allowfullscreen
+			scrolling="no"
+			allow="encrypted-media;"
+			title="Niconico Player"
 		></iframe>
-	{/if}
-{:else if src.platform === Platform.Niconico}
-	<iframe
-		{width}
-		{height}
-		src="https://embed.nicovideo.jp/watch/{src.source_id}{autoplay ? '?autoplay=1' : ''}"
-		allowfullscreen
-		scrolling="no"
-		allow="encrypted-media;"
-		title="Niconico Player"
-	></iframe>
+	</div>
 {:else if src.platform === Platform.Bilibili}
 	{@const chapter = src.source_id?.match(/_p(\d+)$/)?.[1]}
 	{#key biliKey}
-		<iframe
-			{width}
-			{height}
-			src="//player.bilibili.com/player.html?isOutside=true&bvid={src.source_id?.slice(
-				0,
-				12
-			)}{chapter ? '&p=' + chapter : ''}&autoplay={autoplay ? 1 : 0}{biliStartMs > 0
-				? '&t=' + Math.floor(biliStartMs / 1000)
-				: ''}"
-			scrolling="no"
-			frameborder="no"
-			allowfullscreen
-			title="Bilibili Player"
-		></iframe>
+		<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
+			<iframe
+				{width}
+				{height}
+				src="//player.bilibili.com/player.html?isOutside=true&bvid={src.source_id?.slice(
+					0,
+					12
+				)}{chapter ? '&p=' + chapter : ''}&autoplay={autoplay ? 1 : 0}{biliStartMs > 0
+					? '&t=' + Math.floor(biliStartMs / 1000)
+					: ''}"
+				scrolling="no"
+				frameborder="no"
+				allowfullscreen
+				title="Bilibili Player"
+			></iframe>
+		</div>
 	{/key}
 {:else if src.platform === Platform.SoundCloud}
-	<iframe
-		bind:this={scIframe}
-		title="SoundCloud Player"
-		{width}
-		{height}
-		scrolling="no"
-		frameborder="no"
-		allow="autoplay"
-		src="https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/{src.source_id}&visual=true&auto_play={autoplay}"
-	></iframe>
+	<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
+		<iframe
+			bind:this={scIframe}
+			title="SoundCloud Player"
+			{width}
+			{height}
+			scrolling="no"
+			frameborder="no"
+			allow="autoplay"
+			src="https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/{src.source_id}&visual=true&auto_play={autoplay}"
+		></iframe>
+	</div>
 {:else if src.platform === Platform.Twitter}
 	<iframe
 		title="Twitter Embed"
@@ -362,40 +370,54 @@
 		scrolling="no"
 	></iframe>
 {:else if src.platform === Platform.AcFun}
-	<iframe
-		title="AcFun Player"
-		{width}
-		{height}
-		src="https://www.acfun.cn/player/{src.source_id}"
-		frameborder="no"
-		scrolling="no"
-		allowfullscreen
-	></iframe>
+	<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
+		<iframe
+			title="AcFun Player"
+			{width}
+			{height}
+			src="https://www.acfun.cn/player/{src.source_id}"
+			frameborder="no"
+			scrolling="no"
+			allowfullscreen
+		></iframe>
+	</div>
 {:else if src.platform === Platform.otomad_site}
-	<iframe
-		title="otomad.site Note"
-		{width}
-		{height}
-		src="https://otomad.site/embed/notes/{src.source_id}?rounded=false&border=false"
-		allowfullscreen
-	></iframe>
+	<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
+		<iframe
+			title="otomad.site Note"
+			{width}
+			{height}
+			src="https://otomad.site/embed/notes/{src.source_id}?rounded=false&border=false"
+			allowfullscreen
+		></iframe>
+	</div>
 {:else if src.platform === Platform.Tencent_Video}
-	<iframe
-		title="Tencent Video Player"
-		{width}
-		{height}
-		src="https://v.qq.com/txp/iframe/player.html?vid={src.source_id}&tiny=0&auto={autoplay ? 1 : 0}"
-		frameborder="0"
-		allowfullscreen
-	></iframe>
+	<div class="embed-host" style="max-width: {width}px; aspect-ratio: {width} / {height};">
+		<iframe
+			title="Tencent Video Player"
+			{width}
+			{height}
+			src="https://v.qq.com/txp/iframe/player.html?vid={src.source_id}&tiny=0&auto={autoplay
+				? 1
+				: 0}"
+			frameborder="0"
+			allowfullscreen
+		></iframe>
+	</div>
 {/if}
 
 <style>
-	iframe,
+	iframe {
+		max-width: 100%;
+	}
 	.embed-host {
+		width: 100%;
 		max-width: 100%;
 	}
 	.embed-host :global(iframe) {
+		display: block;
+		width: 100%;
+		height: 100%;
 		max-width: 100%;
 	}
 </style>

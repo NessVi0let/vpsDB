@@ -224,7 +224,7 @@
 			<div class="flex flex-wrap items-end gap-4">
 				<div class="flex flex-col">
 					<span>{m.work_stats_granularity()}</span>
-					<span class="mt-1 inline-flex">
+					<span class="mt-1 inline-flex flex-wrap">
 						<button
 							type="button"
 							class={['mode-btn', { active: granularity === 'yearly' }]}
@@ -289,7 +289,7 @@
 			<div class="mt-3 flex flex-col">
 				<label for="stats-tags-include">{m.work_stats_tags_label()}</label>
 				<div class="mt-1 flex flex-wrap items-start gap-2">
-					<div class="min-w-64 flex-1">
+					<div class="w-full min-w-0 flex-1 sm:w-auto sm:min-w-64">
 						<TagFilterInput
 							bind:this={tagInput}
 							id="stats-tags-include"
@@ -359,21 +359,29 @@
 						{m.work_stats_table_toggle({ count: points.length })}
 					</summary>
 					<div class="mt-2 w-0 min-w-full overflow-x-auto">
-						<table class="w-full max-w-2xl border-collapse tabular-nums">
+						<table class="w-full max-w-2xl min-w-[440px] border-collapse tabular-nums">
 							<thead>
 								<tr>
-									<th class="px-3 py-1 text-left">{m.work_stats_table_period()}</th>
-									<th class="px-3 py-1 text-right">{m.work_stats_table_count()}</th>
-									<th class="px-3 py-1 text-right">{m.work_stats_table_cumulative()}</th>
-									<th class="px-3 py-1 text-left">{m.work_stats_table_action()}</th>
+									<th class="px-3 py-1 text-left whitespace-nowrap"
+										>{m.work_stats_table_period()}</th
+									>
+									<th class="px-3 py-1 text-right whitespace-nowrap"
+										>{m.work_stats_table_count()}</th
+									>
+									<th class="px-3 py-1 text-right whitespace-nowrap"
+										>{m.work_stats_table_cumulative()}</th
+									>
+									<th class="px-3 py-1 text-left whitespace-nowrap"
+										>{m.work_stats_table_action()}</th
+									>
 								</tr>
 							</thead>
 							<tbody>
 								{#each tableRows as row (row.label)}
 									<tr>
-										<td class="px-3 py-1">{formatPointPeriod(row)}</td>
-										<td class="px-3 py-1 text-right">{row.count}</td>
-										<td class="px-3 py-1 text-right">{row.cumulative}</td>
+										<td class="px-3 py-1 whitespace-nowrap">{formatPointPeriod(row)}</td>
+										<td class="px-3 py-1 text-right whitespace-nowrap">{row.count}</td>
+										<td class="px-3 py-1 text-right whitespace-nowrap">{row.cumulative}</td>
 										<td class="px-3 py-1">
 											{#if row.count > 0}
 												<div class="flex items-center gap-3 whitespace-nowrap">

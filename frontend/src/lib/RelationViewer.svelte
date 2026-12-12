@@ -48,81 +48,83 @@
 </script>
 
 <form method="GET">
-	<table>
-		<tbody>
-			<tr>
-				<th><label for="rel_deg">{m.just_grassy_mantis_slurp()}</label></th>
-				<td>
-					<input
-						type="number"
-						id="rel_deg"
-						name="rel_deg"
-						value={Math.max(Math.min(degree ?? 1, max_distance), 1)}
-						min="1"
-						max={max_distance}
-					/>
-					/ {max_distance}
-				</td>
-			</tr>
-			<tr>
-				<th><label for="rel_dir">{m.fair_aware_salmon_twist()}</label></th>
-				<td>
-					<select id="rel_dir" name="rel_dir" value={direction}
-						><option value="LR">{m.top_front_ray_treasure()}</option><option value="TB"
-							>{m.stout_jumpy_ox_feel()}</option
-						></select
-					>
-				</td>
-			</tr>
-			{#if type === 'work'}
+	<div class="overflow-x-auto">
+		<table>
+			<tbody>
 				<tr>
-					<th><label for="rel_show_thumbs">{m.heroic_ideal_orangutan_aid()}</label></th>
+					<th><label for="rel_deg">{m.just_grassy_mantis_slurp()}</label></th>
 					<td>
 						<input
-							type="checkbox"
-							id="rel_show_thumbs"
-							name="rel_show_thumbs"
-							value="true"
-							checked={show_thumbs}
+							type="number"
+							id="rel_deg"
+							name="rel_deg"
+							value={Math.max(Math.min(degree ?? 1, max_distance), 1)}
+							min="1"
+							max={max_distance}
 						/>
-						<input type="hidden" name="rel_show_thumbs" value="false" />
+						/ {max_distance}
 					</td>
 				</tr>
 				<tr>
-					<th><label for="rel_show_chapters">{m.chapter_show_virtual()}</label></th>
+					<th><label for="rel_dir">{m.fair_aware_salmon_twist()}</label></th>
 					<td>
-						<input
-							type="checkbox"
-							id="rel_show_chapters"
-							name="rel_show_chapters"
-							value="true"
-							checked={show_chapters}
-						/>
-						<input type="hidden" name="rel_show_chapters" value="false" />
+						<select id="rel_dir" name="rel_dir" value={direction}
+							><option value="LR">{m.top_front_ray_treasure()}</option><option value="TB"
+								>{m.stout_jumpy_ox_feel()}</option
+							></select
+						>
 					</td>
 				</tr>
-			{/if}
-			<tr>
-				<th>
-					<label for="rel_allowed_types"
-						>{m.mild_loud_shad_enchant({ type: m.mellow_upper_finch_drip(), name: '' })}</label
-					>
-				</th>
-				<td>
-					<select multiple id="rel_allowed_types" name="rel_allowed_types" value={allowed_types}>
-						{#each enumValues(RelationTypes) as t, i (i)}
-							<option value={t} class="type-label">{RelationNames[t]()}</option>
-						{/each}
-					</select>
-				</td>
-			</tr>
-		</tbody>
-	</table>
-	<input type="submit" />
+				{#if type === 'work'}
+					<tr>
+						<th><label for="rel_show_thumbs">{m.heroic_ideal_orangutan_aid()}</label></th>
+						<td>
+							<input
+								type="checkbox"
+								id="rel_show_thumbs"
+								name="rel_show_thumbs"
+								value="true"
+								checked={show_thumbs}
+							/>
+							<input type="hidden" name="rel_show_thumbs" value="false" />
+						</td>
+					</tr>
+					<tr>
+						<th><label for="rel_show_chapters">{m.chapter_show_virtual()}</label></th>
+						<td>
+							<input
+								type="checkbox"
+								id="rel_show_chapters"
+								name="rel_show_chapters"
+								value="true"
+								checked={show_chapters}
+							/>
+							<input type="hidden" name="rel_show_chapters" value="false" />
+						</td>
+					</tr>
+				{/if}
+				<tr>
+					<th>
+						<label for="rel_allowed_types"
+							>{m.mild_loud_shad_enchant({ type: m.mellow_upper_finch_drip(), name: '' })}</label
+						>
+					</th>
+					<td>
+						<select multiple id="rel_allowed_types" name="rel_allowed_types" value={allowed_types}>
+							{#each enumValues(RelationTypes) as t, i (i)}
+								<option value={t} class="type-label">{RelationNames[t]()}</option>
+							{/each}
+						</select>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<input type="submit" class="mt-2" />
 </form>
 
 <div
-	class="gv-graph"
+	class="gv-graph mt-3 overflow-x-auto"
 	bind:this={svgContainer}
 	onmouseover={svgMouseOver}
 	onfocus={svgMouseOver}

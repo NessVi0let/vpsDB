@@ -115,7 +115,7 @@
 	});
 </script>
 
-<span role="none">
+<span role="none" class="relative block max-w-full">
 	<textarea
 		onkeyup={() => {
 			updateValue();
@@ -128,7 +128,7 @@
 	></textarea>
 	{#if suggestions.length}
 		<ul
-			class="absolute z-1 list-none"
+			class="absolute left-0 z-20 max-w-full list-none"
 			use:clickOutside
 			onoutclick={() => {
 				suggestions = [];
