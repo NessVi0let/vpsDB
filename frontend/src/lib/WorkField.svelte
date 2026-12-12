@@ -112,7 +112,7 @@
 	{/if}
 	{#if suggestions.length}
 		<table
-			class="absolute left-0 z-20 max-w-full px-1"
+			class="border-otodb-content-faint bg-otodb-bg-primary absolute left-0 z-20 w-max max-w-[min(36rem,calc(100vw-2rem))] border px-1 shadow-md"
 			use:clickOutside
 			onoutclick={() => {
 				suggestions = [];
@@ -124,14 +124,14 @@
 						class={['p-1', selectedIndex === i ? 'bg-otodb-bg-faint' : 'bg-otodb-bg-fainter']}
 						onmouseenter={() => (selectedIndex = i)}
 					>
-						<td
+						<td class="w-20 min-w-20"
 							><WorkThumbnail
-								class="aspect-video w-20"
+								class="aspect-video w-20 min-w-20 object-cover"
 								thumbnail={v.thumbnail}
 								alt={getDisplayText(v.title)}
 							/></td
 						>
-						<td
+						<td class="whitespace-normal"
 							><a
 								class="cursor-pointer"
 								href={`/work/${v.id}`}

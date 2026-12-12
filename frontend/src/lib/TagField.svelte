@@ -60,7 +60,7 @@
 	<input type="text" oninput={debounce(search, 100)} bind:value {...props} />
 	{#if suggestions.length}
 		<ul
-			class="absolute left-0 z-20 max-w-full list-none"
+			class="absolute left-0 z-20 w-max max-w-[calc(100vw-2rem)] list-none shadow-md"
 			use:clickOutside
 			onoutclick={() => {
 				suggestions = [];

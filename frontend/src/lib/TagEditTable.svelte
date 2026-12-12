@@ -150,7 +150,7 @@
 	};
 </script>
 
-<div class="overflow-x-auto">
+<div class="w-0 min-w-full overflow-x-auto">
 	<table>
 		<thead>
 			<tr>

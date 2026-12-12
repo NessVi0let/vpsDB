@@ -254,7 +254,7 @@
 
 	{#if suggestions.length}
 		<ul
-			class="bg-otodb-bg-primary absolute left-0 z-10 mt-0.5 max-h-64 max-w-full min-w-full list-none overflow-y-auto p-0 shadow-md"
+			class="bg-otodb-bg-primary absolute left-0 z-10 mt-0.5 max-h-64 w-max max-w-[calc(100vw-2rem)] min-w-full list-none overflow-y-auto p-0 shadow-md"
 		>
 			<TagSuggestionResults
 				{suggestions}

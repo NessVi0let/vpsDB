@@ -103,7 +103,7 @@
 	{/if}
 	{#if suggestions.length}
 		<table
-			class="absolute left-0 z-20 max-w-full px-1"
+			class="border-otodb-content-faint bg-otodb-bg-primary absolute left-0 z-20 w-max max-w-[min(32rem,calc(100vw-2rem))] border px-1 shadow-md"
 			use:clickOutside
 			onoutclick={() => {
 				suggestions = [];

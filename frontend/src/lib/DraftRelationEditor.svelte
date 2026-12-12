@@ -159,7 +159,7 @@
 {/snippet}
 
 {#if relations.length > 0}
-	<div class="mt-2 overflow-x-auto">
+	<div class="mt-2 w-0 min-w-full overflow-x-auto">
 		<table>
 			<thead>
 				<tr>
