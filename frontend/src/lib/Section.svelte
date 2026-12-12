@@ -19,14 +19,16 @@
 	{/if}
 {/snippet}
 
-<div class="relative mb-4 min-w-0">
+<div class="section-box relative mb-4 min-w-0">
 	{#if menuLinks && menuLinks.length > 0}
-		<menu class="section-menu relative z-1 mb-[-1px] max-w-full overflow-x-auto">
+		<menu
+			class="section-menu relative z-1 mb-[-1px] max-w-full overflow-x-auto md:absolute md:right-0 md:bottom-[calc(100%-1px)] md:mb-0"
+		>
 			<ul class="flex w-max min-w-full list-none justify-end gap-1.5 sm:gap-2">
 				{#each menuLinks as { pathname, title, current }, i (i)}
 					<li
 						aria-current={current ?? page.url.pathname.endsWith(encodeURI(pathname))}
-						class="bg-otodb-bg-faint/75 border-otodb-content-faint group relative shrink-0 border px-2 py-0.5 whitespace-nowrap"
+						class="bg-otodb-bg-faint/75 border-otodb-content-faint group relative shrink-0 border px-2 py-0.5 whitespace-nowrap md:py-0"
 					>
 						<a href="/{pathname}" class="no-underline group-aria-current:pointer-events-none"
 							>{title}</a
@@ -65,5 +67,11 @@
 	li[aria-current='true'] {
 		border-bottom-color: var(--otodb-color-bg-faint);
 		background-color: var(--otodb-color-bg-faint);
+	}
+
+	@media (min-width: 768px) {
+		.section-box:not(:first-child):has(> .section-menu) {
+			margin-top: 2.25rem;
+		}
 	}
 </style>
