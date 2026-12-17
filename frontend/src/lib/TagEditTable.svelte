@@ -230,64 +230,98 @@
 						{/if}
 					</tr>
 					{#if canOverridePerChapter && expandedDetails[slug]}
-						<tr class="bg-otodb-bg-fainter">
-							<td colspan="4" class="px-3 py-1.5 text-xs">
-								<div class="flex flex-col gap-1">
-									{#each chapters as ch, ci (ch.key)}
-										{@const assignment = (tag.chapter_assignments ?? []).find(
-											(a) => a.chapter_id === ch.key
-										)}
-										{#if assignment}
-											<div class="flex flex-wrap items-center gap-2">
-												<span class="min-w-24 font-bold">
-													#{ci + 1}{ch.name ? ` ${ch.name}` : ''}
-												</span>
+						<tr class="chapter-details-row">
+							<td colspan="4" class="chapter-details-cell">
+								<div class="w-0 min-w-full overflow-x-auto">
+									<table class="chapter-details-table w-full text-sm">
+										<thead>
+											<tr>
+												<th class="text-left">{m.chapter_virtual_edge()}</th>
 												{#if WorkTagCategoryMap[tag.category].canSetAsSource}
-													<label class="inline-flex items-center gap-1">
-														<span>{m.acidic_brave_halibut_heart()}:</span>
-														<select
-															class="text-xs"
-															value={assignment.sample == null
-																? 'inherit'
-																: assignment.sample
-																	? 'true'
-																	: 'false'}
-															onchange={(e) =>
-																set_chapter_sample(slug, ch.key, e.currentTarget.value)}
-														>
-															<option value="inherit">{m.chapter_inherit()}</option>
-															<option value="false">{m.great_lucky_goldfish_sail()}</option>
-															<option value="true">{m.broad_large_squid_zoom()}</option>
-														</select>
-													</label>
+													<th class="w-px whitespace-nowrap">
+														{m.acidic_brave_halibut_heart()}
+													</th>
 												{/if}
 												{#if tag.category === WorkTagCategory.Creator}
-													<div class="inline-flex flex-wrap items-center gap-0.5">
-														<button
-															type="button"
-															class="chapter-btn"
-															class:active={!assignment.creator_roles?.length}
-															onclick={() => clear_chapter_roles(slug, ch.key)}
-														>
-															{m.chapter_inherit()}
-														</button>
-														{#each allCreatorRoles as k (k)}
-															<label class="role-label">
-																<input
-																	class="hidden"
-																	type="checkbox"
-																	checked={assignment.creator_roles?.includes(creatorRole[k].id) ||
-																		false}
-																	onchange={() =>
-																		toggle_chapter_role(slug, ch.key, creatorRole[k].id)}
-																/>{creatorRole[k].nameFn()}
-															</label>
-														{/each}
-													</div>
+													<th class="w-px whitespace-nowrap">
+														{m.broad_wide_lemming_hint()}
+													</th>
 												{/if}
-											</div>
-										{/if}
-									{/each}
+											</tr>
+										</thead>
+										<tbody>
+											{#each chapters as ch, ci (ch.key)}
+												{@const assignment = (tag.chapter_assignments ?? []).find(
+													(a) => a.chapter_id === ch.key
+												)}
+												{#if assignment}
+													{@const chapterLabel = ch.name && ch.name !== `#${ci + 1}` ? ch.name : ''}
+													<tr>
+														<td class="chapter-name-cell">
+															<div class="flex items-baseline gap-1.5">
+																<span
+																	class={[
+																		'shrink-0 font-bold tabular-nums',
+																		chapters.length >= 10 ? 'min-w-7' : 'min-w-5'
+																	]}
+																>
+																	#{ci + 1}
+																</span>
+																{#if chapterLabel}
+																	<span>{chapterLabel}</span>
+																{/if}
+															</div>
+														</td>
+														{#if WorkTagCategoryMap[tag.category].canSetAsSource}
+															<td class="w-px text-center whitespace-nowrap">
+																<select
+																	aria-label={m.acidic_brave_halibut_heart()}
+																	value={assignment.sample == null
+																		? 'inherit'
+																		: assignment.sample
+																			? 'true'
+																			: 'false'}
+																	onchange={(e) =>
+																		set_chapter_sample(slug, ch.key, e.currentTarget.value)}
+																>
+																	<option value="inherit">{m.chapter_inherit()}</option>
+																	<option value="false">{m.great_lucky_goldfish_sail()}</option>
+																	<option value="true">{m.broad_large_squid_zoom()}</option>
+																</select>
+															</td>
+														{/if}
+														{#if tag.category === WorkTagCategory.Creator}
+															<td class="w-px whitespace-nowrap">
+																<div class="inline-flex flex-nowrap items-center">
+																	<button
+																		type="button"
+																		class="chapter-btn"
+																		class:active={!assignment.creator_roles?.length}
+																		onclick={() => clear_chapter_roles(slug, ch.key)}
+																	>
+																		{m.chapter_inherit()}
+																	</button>
+																	{#each allCreatorRoles as k (k)}
+																		<label class="role-label">
+																			<input
+																				class="hidden"
+																				type="checkbox"
+																				checked={assignment.creator_roles?.includes(
+																					creatorRole[k].id
+																				) || false}
+																				onchange={() =>
+																					toggle_chapter_role(slug, ch.key, creatorRole[k].id)}
+																			/>{creatorRole[k].nameFn()}
+																		</label>
+																	{/each}
+																</div>
+															</td>
+														{/if}
+													</tr>
+												{/if}
+											{/each}
+										</tbody>
+									</table>
 								</div>
 							</td>
 						</tr>
@@ -322,5 +356,30 @@
 			background-color: var(--otodb-color-content-primary);
 			color: var(--color-otodb-bg-primary);
 		}
+	}
+	tr.chapter-details-row,
+	tr.chapter-details-row:hover {
+		background-color: var(--otodb-color-bg-fainter);
+	}
+	td.chapter-details-cell {
+		padding: 0.5rem 0.75rem;
+		border-left: 3px solid var(--otodb-color-content-faint);
+	}
+	table.chapter-details-table {
+		border-collapse: collapse;
+		background-color: var(--otodb-color-bg-primary);
+	}
+	table.chapter-details-table th {
+		padding: 0.25rem 0.5rem;
+		color: var(--otodb-color-content-faint);
+		background-color: var(--otodb-color-bg-primary);
+	}
+	table.chapter-details-table td {
+		padding: 0.25rem 0.5rem;
+		vertical-align: middle;
+	}
+	td.chapter-name-cell {
+		min-width: 10rem;
+		overflow-wrap: anywhere;
 	}
 </style>
