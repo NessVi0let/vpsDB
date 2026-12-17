@@ -275,6 +275,37 @@ https://{settings.OTODB_FRONTEND_DOMAIN or 'localhost'}/
 }
 
 
+def _parse_accept_language(header: str) -> LanguageTypes | None:
+	candidates: list[tuple[float, int, str]] = []
+	for idx, part in enumerate(header.split(',')):
+		part = part.strip()
+		if not part:
+			continue
+		segments = [s.strip() for s in part.split(';')]
+		tag = segments[0].lower()
+		if not tag or tag == '*':
+			continue
+		q = 1.0
+		for param in segments[1:]:
+			if param.lower().startswith('q='):
+				try:
+					q = float(param[2:].strip())
+				except ValueError:
+					q = 0.0
+				break
+		if q > 0:
+			candidates.append((q, idx, tag))
+
+	candidates.sort(key=lambda item: (-item[0], item[1]))
+	for _, _, tag in candidates:
+		for value, label in LanguageTypes.choices[1:]:
+			if tag == label or tag.startswith(f'{label}-'):
+				return LanguageTypes(value)
+		if tag == 'zh' or tag.startswith('zh-'):
+			return LanguageTypes.SIMPLIFIED_CHINESE
+	return None
+
+
 def get_user_language(user, request):
 	if (
 		user
@@ -286,14 +317,15 @@ def get_user_language(user, request):
 		return LanguageTypes(pref.value)
 	if request:
 		if locale := request.COOKIES.get('PARAGLIDE_LOCALE'):
+			normalized_locale = locale.strip().lower()
 			for value, label in LanguageTypes.choices[1:]:
-				if label == locale:
-					return value
-		if header := request.headers.get('Accept-Language'):
-			for value, label in LanguageTypes.choices[1:]:
-				if label in header:  # lol
-					return value
-	return LanguageTypes.ENGLISH
+				if label == normalized_locale:
+					return LanguageTypes(value)
+		if (header := request.headers.get('Accept-Language')) and (
+			matched := _parse_accept_language(header)
+		):
+			return matched
+	return LanguageTypes.JAPANESE
 
 
 class SendResetTokenRequestSchema(Schema):

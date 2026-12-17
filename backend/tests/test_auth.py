@@ -81,22 +81,22 @@ def test_password_reset_email_uses_default_from_email(auth_client, member):
 def test_password_reset_email_uses_language_preference(auth_client, member):
 	"""Reset email is localized to the user's saved language preference."""
 	UserPreference.objects.create(
-		user=member, setting=Preferences.LANGUAGE, value=LanguageTypes.JAPANESE
+		user=member, setting=Preferences.LANGUAGE, value=LanguageTypes.ENGLISH
 	)
 
 	response = auth_client.put('/reset_password', json={'email': 'user@test.com'})
 
 	assert response.status_code == 200
 	assert len(mail.outbox) == 1
-	assert mail.outbox[0].subject == PASSWORD_RESET_EMAIL[LanguageTypes.JAPANESE][0]
+	assert mail.outbox[0].subject == PASSWORD_RESET_EMAIL[LanguageTypes.ENGLISH][0]
 	member.refresh_from_db()
 	assert member.reset_token in mail.outbox[0].body
 
 
 @pytest.mark.django_db
 @override_settings(OTODB_TURNSTILE_SECRET_KEY=None)
-def test_password_reset_email_na_language_falls_back_to_english(auth_client, member):
-	"""A NOT_APPLICABLE language preference falls back to English instead of crashing."""
+def test_password_reset_email_na_language_falls_back_to_japanese(auth_client, member):
+	"""A NOT_APPLICABLE language preference falls back to Japanese instead of crashing."""
 	UserPreference.objects.create(
 		user=member, setting=Preferences.LANGUAGE, value=LanguageTypes.NOT_APPLICABLE
 	)
@@ -105,7 +105,36 @@ def test_password_reset_email_na_language_falls_back_to_english(auth_client, mem
 
 	assert response.status_code == 200
 	assert len(mail.outbox) == 1
-	assert mail.outbox[0].subject == PASSWORD_RESET_EMAIL[LanguageTypes.ENGLISH][0]
+	assert mail.outbox[0].subject == PASSWORD_RESET_EMAIL[LanguageTypes.JAPANESE][0]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+	('accept_language', 'expected_lang'),
+	[
+		('ja,en-US;q=0.9,en;q=0.8', LanguageTypes.JAPANESE),
+		('ja-JP,ja;q=0.9,en-US;q=0.8,en;q=0.7', LanguageTypes.JAPANESE),
+		('en-US,en;q=0.9,ja;q=0.8', LanguageTypes.ENGLISH),
+		('en;q=0.5,ja;q=0.9', LanguageTypes.JAPANESE),
+		('ko-KR,ko;q=0.9,en-US;q=0.8', LanguageTypes.KOREAN),
+		('zh-CN,zh;q=0.9,en;q=0.8', LanguageTypes.SIMPLIFIED_CHINESE),
+		('ja;q=0,en;q=0.8', LanguageTypes.ENGLISH),
+	],
+)
+@override_settings(OTODB_TURNSTILE_SECRET_KEY=None)
+def test_password_reset_email_respects_accept_language_priority(
+	auth_client, member, accept_language, expected_lang
+):
+	"""Accept-Language header priority and quality values select the right email language."""
+	response = auth_client.put(
+		'/reset_password',
+		json={'email': 'user@test.com'},
+		headers={'Accept-Language': accept_language},
+	)
+
+	assert response.status_code == 200
+	assert len(mail.outbox) == 1
+	assert mail.outbox[0].subject == PASSWORD_RESET_EMAIL[expected_lang][0]
 
 
 @pytest.mark.django_db
